@@ -14,6 +14,10 @@ app.use(express.static('public'));
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY);
 const JWT_SECRET = process.env.JWT_SECRET || 'your_jwt_secret_here_change_in_production';
 
+// ═══════════════════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════════════════
+
 function getTableForProcess(processType) {
   if (!processType) return 'rolling_inspections';
   const lower = processType.toLowerCase();
@@ -45,15 +49,41 @@ function computeCumulativePoints(acceptanceData) {
   return +(ratings.reduce((s, r) => s + (scoreMap[r] ?? 0), 0) / ratings.length).toFixed(3);
 }
 
-function buildInspectionRow(req) {
+// Look up the next operation in the workshop sequence based on a current op.
+// Returns null if the process type isn't sequenced, the current op isn't found,
+// or the current op is the last in the sequence. Never throws.
+async function getNextOperationFromSequence(processType, currentOp) {
+  if (!processType || !currentOp) return null;
+  try {
+    const { data, error } = await supabase
+      .from('process_sequences')
+      .select('sequence_order, operation_name')
+      .eq('process_type', processType)
+      .order('sequence_order', { ascending: true });
+    if (error || !data || !data.length) return null;
+    const target = String(currentOp).trim().toLowerCase();
+    const idx = data.findIndex(
+      row => String(row.operation_name || '').trim().toLowerCase() === target
+    );
+    if (idx === -1) return null;
+    if (idx < data.length - 1) return data[idx + 1].operation_name;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+// Build the row that goes into rolling_inspections / assembly_inspections.
+// Now async because it may hit process_sequences to fill suggested_next_operation.
+async function buildInspectionRow(req) {
   const extra = req.body.extra_fields || {};
   const processT = req.body.process_type;
   const table = getTableForProcess(processT);
   const isAsm = table === 'assembly_inspections';
 
   const acceptance = req.body.acceptance_data || {};
-  
-  // Ensure all numeric fields are parsed as floats (decimals)
+
+  // Numeric fields (parsed as floats so decimals are preserved)
   const accepted = parseFloat(req.body.accepted_qty) || 0;
   const rework = parseFloat(req.body.rework_qty) || 0;
   const reject = parseFloat(req.body.reject_qty) || 0;
@@ -62,11 +92,30 @@ function buildInspectionRow(req) {
 
   const selectedPartNames = Array.isArray(extra.selectedPartNames)
     ? extra.selectedPartNames.filter(n => n && n.trim())
-    : (extra.selectedParts && typeof extra.selectedParts === 'object' ? Object.keys(extra.selectedParts).filter(n => n && n.trim()) : []);
-  
+    : (extra.selectedParts && typeof extra.selectedParts === 'object'
+        ? Object.keys(extra.selectedParts).filter(n => n && n.trim())
+        : []);
+
   const assemblyPartsCount = isAsm ? selectedPartNames.length : 0;
   const assemblyTotalParts = isAsm ? (parseFloat(extra.totalPartsCount) || 0) : 0;
-  const assemblyCompletion = (isAsm && assemblyTotalParts > 0) ? +((assemblyPartsCount / assemblyTotalParts) * 100).toFixed(1) : null;
+  const assemblyCompletion = (isAsm && assemblyTotalParts > 0)
+    ? +((assemblyPartsCount / assemblyTotalParts) * 100).toFixed(1)
+    : null;
+
+  // ─── Current operation & suggested next ────────────────────────────────
+  // current_operation: what the inspector is inspecting right now.
+  const currentOp =
+    req.body.current_operation ||
+    extra['Operation'] ||
+    extra['Process'] ||
+    null;
+
+  // Manual suggestion wins; sequence fills the gap.
+  const manualNext = req.body.suggested_next_operation || extra['process order'] || null;
+  let suggestedNext = manualNext;
+  if (!suggestedNext && currentOp && processT) {
+    suggestedNext = await getNextOperationFromSequence(processT, currentOp);
+  }
 
   return {
     ...req.body,
@@ -80,11 +129,11 @@ function buildInspectionRow(req) {
     tag_no: extra['Tag No.'] || null,
     work_station: extra['Work Station'] || null,
     location: extra['Location'] || null,
-    suggested_next_operation: req.body.suggested_next_operation || extra['process order'] || null,
+    current_operation: currentOp,
+    suggested_next_operation: suggestedNext,
     operation_status: normaliseOperationStatus(req.body.operation_status),
     normalised_operation: normaliseOperationStatus(req.body.operation_status),
-    
-    // Parse ALL numeric fields safely as floats to preserve decimals
+
     accepted_qty: accepted,
     rework_qty: rework,
     reject_qty: reject,
@@ -94,15 +143,15 @@ function buildInspectionRow(req) {
     selected_parts_count: req.body.selected_parts_count ? parseFloat(req.body.selected_parts_count) : null,
     assembly_progress_pct: req.body.assembly_progress_pct ? parseFloat(req.body.assembly_progress_pct) : null,
     total_minutes: parseFloat(req.body.total_minutes) || 0,
-    shift: req.body.shift ? parseInt(req.body.shift) : null, // Shift is usually integer
-    
+    shift: req.body.shift ? parseInt(req.body.shift) : null,
+
     defected_material_cost: parseFloat(req.body.defected_material_cost) || 0,
     labor_hours: parseFloat(req.body.labor_hours) || 0,
     salary_per_hour: parseFloat(req.body.salary_per_hour) || 0,
     machining_hours: parseFloat(req.body.machining_hours) || 0,
     machining_cost_per_hr: parseFloat(req.body.machining_cost_per_hr) || 0,
     total_internal_failure_cost: parseFloat(req.body.total_internal_failure_cost) || 0,
-    
+
     severity: (req.body.severity || extra['Severity'] || 'major').toLowerCase(),
     is_final_op: !!req.body.is_final_op,
     total_outcomes_qty: totalOutcomes,
@@ -122,13 +171,22 @@ function validateTelegramData(data, botToken) {
   return computedHash === hash;
 }
 
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
-app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'admin.html')));
-app.get('/login', (req, res) => res.sendFile(path.join(__dirname, 'login.html')));
-app.get('/list', (req, res) => res.sendFile(path.join(__dirname, 'list.html')));
-app.get('/up', (req, res) => res.sendFile(path.join(__dirname, 'up.html')));
-app.get('/tools', (req, res) => res.sendFile(path.join(__dirname, 'tools.html')));
-app.get('/dash', (req, res) => res.sendFile(path.join(__dirname, 'dash.html')));
+// ═══════════════════════════════════════════════════════════════════════════
+// PAGE ROUTES
+// ═══════════════════════════════════════════════════════════════════════════
+
+app.get('/',       (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+app.get('/admin',  (req, res) => res.sendFile(path.join(__dirname, 'admin.html')));
+app.get('/login',  (req, res) => res.sendFile(path.join(__dirname, 'login.html')));
+app.get('/list',   (req, res) => res.sendFile(path.join(__dirname, 'list.html')));
+app.get('/up',     (req, res) => res.sendFile(path.join(__dirname, 'up.html')));
+app.get('/tools',  (req, res) => res.sendFile(path.join(__dirname, 'tools.html')));
+app.get('/dash',   (req, res) => res.sendFile(path.join(__dirname, 'dash.html')));
+app.get('/opr',    (req, res) => res.sendFile(path.join(__dirname, 'opr.html')));
+
+// ═══════════════════════════════════════════════════════════════════════════
+// INSPECTIONS
+// ═══════════════════════════════════════════════════════════════════════════
 
 app.get('/api/inspections', async (req, res) => {
   try {
@@ -146,7 +204,7 @@ app.get('/api/inspections', async (req, res) => {
 
 app.get('/api/inspections/:id', async (req, res) => {
   const { id } = req.params;
-  let { data, error } = await supabase.from('rolling_inspections').select('*').eq('id', id).single();
+  const { data, error } = await supabase.from('rolling_inspections').select('*').eq('id', id).single();
   if (error && error.code !== 'PGRST116') return res.status(404).json({ error: error.message });
   if (data) return res.json(data);
   const { data: ad, error: ae } = await supabase.from('assembly_inspections').select('*').eq('id', id).single();
@@ -156,7 +214,7 @@ app.get('/api/inspections/:id', async (req, res) => {
 
 app.post('/api/inspections', async (req, res) => {
   try {
-    const row = buildInspectionRow(req);
+    const row = await buildInspectionRow(req);
     const table = getTableForProcess(req.body.process_type);
     const { data, error } = await supabase.from(table).insert([row]).select();
     if (error) return res.status(400).json({ error: error.message });
@@ -171,17 +229,17 @@ app.put('/api/inspections/:id', async (req, res) => {
     const { data: r } = await supabase.from('rolling_inspections').select('id').eq('id', id).maybeSingle();
     const { data: a } = await supabase.from('assembly_inspections').select('id').eq('id', id).maybeSingle();
     const oldTable = r ? 'rolling_inspections' : (a ? 'assembly_inspections' : null);
-    
+
     if (!oldTable) return res.status(404).json({ error: 'Not found' });
-    
-    const row = buildInspectionRow(req);
-    
+
+    const row = await buildInspectionRow(req);
+
     if (oldTable === newTable) {
       const { data, error } = await supabase.from(newTable).update(row).eq('id', id).select();
       if (error) return res.status(400).json({ error: error.message });
       return res.json(data[0]);
     }
-    
+
     await supabase.from(oldTable).delete().eq('id', id);
     const { data, error } = await supabase.from(newTable).insert([row]).select();
     if (error) return res.status(400).json({ error: error.message });
@@ -191,25 +249,27 @@ app.put('/api/inspections/:id', async (req, res) => {
 
 app.delete('/api/inspections/:id', async (req, res) => {
   const { id } = req.params;
-  let { error: e1 } = await supabase.from('rolling_inspections').delete().eq('id', id);
+  const { error: e1 } = await supabase.from('rolling_inspections').delete().eq('id', id);
   if (e1 && e1.code !== 'PGRST116') return res.status(400).json({ error: e1.message });
   const { error: e2 } = await supabase.from('assembly_inspections').delete().eq('id', id);
   if (e2 && e2.code !== 'PGRST116') return res.status(400).json({ error: e2.message });
   res.status(204).send();
 });
 
+// Last operation for a part — now includes current_operation and uses the
+// sequence table as a fallback when the previous inspector left suggested_next blank.
 app.post('/api/inspections/last-operation', async (req, res) => {
   const { part_name, project_name, subtitle, sub_sub_assembly, drawing_no, tag_no, exclude_id } = req.body;
   if (!part_name) return res.json({ last_operation: null });
   try {
     const buildQ = q => {
       let r = q.select('*').eq('part_name', part_name).order('submitted_at', { ascending: false }).limit(1);
-      if (project_name) r = r.eq('project_name', project_name);
-      if (subtitle) r = r.eq('subtitle', subtitle);
+      if (project_name)     r = r.eq('project_name', project_name);
+      if (subtitle)         r = r.eq('subtitle', subtitle);
       if (sub_sub_assembly) r = r.eq('sub_sub_assembly', sub_sub_assembly);
-      if (drawing_no) r = r.eq('drawing_no', drawing_no);
-      if (tag_no) r = r.eq('tag_no', tag_no);
-      if (exclude_id) r = r.neq('id', exclude_id);
+      if (drawing_no)       r = r.eq('drawing_no', drawing_no);
+      if (tag_no)           r = r.eq('tag_no', tag_no);
+      if (exclude_id)       r = r.neq('id', exclude_id);
       return r;
     };
     const [r, a] = await Promise.all([
@@ -219,14 +279,131 @@ app.post('/api/inspections/last-operation', async (req, res) => {
     const all = [...(r.data || []), ...(a.data || [])];
     if (!all.length) return res.json({ last_operation: null });
     const rec = all.sort((x, y) => new Date(y.submitted_at) - new Date(x.submitted_at))[0];
+
+    // Compute current op + suggested next (sequence fallback)
+    const currentOp = rec.current_operation
+                   || rec.extra_fields?.['Operation']
+                   || rec.extra_fields?.['Process']
+                   || null;
+    let suggestedNext = rec.suggested_next_operation;
+    if (!suggestedNext && currentOp && rec.process_type) {
+      suggestedNext = await getNextOperationFromSequence(rec.process_type, currentOp);
+    }
+
     res.json({ last_operation: {
-      process_type: rec.process_type, operation_status: rec.normalised_operation || rec.operation_status,
-      submitted_at: rec.submitted_at, acceptance_rating: rec.derived_result || rec.acceptance_data?.p0?.rating || '—',
-      suggested_next: rec.suggested_next_operation, delivered_qty: rec.delivered_qty,
-      accepted_qty: rec.accepted_qty, rework_qty: rec.rework_qty, reject_qty: rec.reject_qty
+      process_type: rec.process_type,
+      current_operation: currentOp,
+      operation_status: rec.normalised_operation || rec.operation_status,
+      submitted_at: rec.submitted_at,
+      acceptance_rating: rec.derived_result || rec.acceptance_data?.p0?.rating || '—',
+      suggested_next: suggestedNext,
+      delivered_qty: rec.delivered_qty,
+      accepted_qty: rec.accepted_qty,
+      rework_qty: rec.rework_qty,
+      reject_qty: rec.reject_qty
     }});
   } catch (err) { res.status(400).json({ error: err.message }); }
 });
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PROCESS SEQUENCES  (workshop operational sequence)
+// Used by /opr page AND by the inspection "Suggest" section.
+// ═══════════════════════════════════════════════════════════════════════════
+
+// List every operation row across all process types
+app.get('/api/process-sequences', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('process_sequences')
+      .select('*')
+      .order('process_type', { ascending: true })
+      .order('sequence_order', { ascending: true });
+    if (error) throw error;
+    res.json(data || []);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// Get one process type's sequence
+app.get('/api/process-sequences/:process_type', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('process_sequences')
+      .select('*')
+      .eq('process_type', req.params.process_type)
+      .order('sequence_order', { ascending: true });
+    if (error) throw error;
+    res.json(data || []);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// Replace the whole sequence for a process type (save / reorder / delete-ops)
+app.put('/api/process-sequences/:process_type', async (req, res) => {
+  try {
+    const { process_type } = req.params;
+    const { operations } = req.body || {};
+    if (!Array.isArray(operations)) {
+      return res.status(400).json({ error: 'operations array is required' });
+    }
+
+    // Wipe existing rows first (sequence_order is UNIQUE per process_type)
+    const { error: delErr } = await supabase
+      .from('process_sequences')
+      .delete()
+      .eq('process_type', process_type);
+    if (delErr) throw delErr;
+
+    if (operations.length === 0) {
+      return res.json({ ok: true, count: 0, sequence: [] });
+    }
+
+    const rows = operations
+      .map((op, idx) => ({
+        process_type,
+        sequence_order: idx + 1,
+        operation_name: String(op.operation_name || '').trim(),
+        department: op.department ? String(op.department).trim() : null,
+        notes: op.notes ? String(op.notes).trim() : null,
+      }))
+      .filter(r => r.operation_name);
+
+    if (!rows.length) return res.json({ ok: true, count: 0, sequence: [] });
+
+    const { data, error } = await supabase
+      .from('process_sequences')
+      .insert(rows)
+      .select();
+    if (error) throw error;
+    res.json({ ok: true, count: data.length, sequence: data });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// Delete an entire process type
+app.delete('/api/process-sequences/:process_type', async (req, res) => {
+  try {
+    const { error } = await supabase
+      .from('process_sequences')
+      .delete()
+      .eq('process_type', req.params.process_type);
+    if (error) throw error;
+    res.status(204).send();
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// Next operation in a sequence — used by the inspection "Suggest" box.
+app.get('/api/sequence/next', async (req, res) => {
+  try {
+    const { process_type, current_operation } = req.query;
+    if (!process_type || !current_operation) {
+      return res.status(400).json({ error: 'process_type and current_operation required' });
+    }
+    const next = await getNextOperationFromSequence(process_type, current_operation);
+    res.json({ next_operation: next });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// THRESHOLDS & OVERRIDES
+// ═══════════════════════════════════════════════════════════════════════════
 
 app.get('/api/thresholds', async (req, res) => {
   try {
@@ -257,9 +434,18 @@ app.post('/api/overrides', async (req, res) => {
     return res.json({ ok: true });
   }
   _ov[fk] = { parts: +parts, delivered: +delivered };
-  try { await supabase.from('report_overrides').upsert([{ level, override_id: id, parts: +parts, delivered: +delivered, updated_at: new Date() }], { onConflict: 'level,override_id' }); } catch {}
+  try {
+    await supabase.from('report_overrides').upsert(
+      [{ level, override_id: id, parts: +parts, delivered: +delivered, updated_at: new Date() }],
+      { onConflict: 'level,override_id' }
+    );
+  } catch {}
   res.json({ ok: true });
 });
+
+// ═══════════════════════════════════════════════════════════════════════════
+// TELEGRAM AUTH
+// ═══════════════════════════════════════════════════════════════════════════
 
 app.post('/api/telegram-auth', async (req, res) => {
   const td = req.body;
@@ -267,20 +453,37 @@ app.post('/api/telegram-auth', async (req, res) => {
   if (!botToken) return res.status(500).json({ error: 'Bot token not configured' });
   if (!validateTelegramData(td, botToken)) return res.status(401).json({ error: 'Invalid auth' });
   const authDate = new Date(td.auth_date * 1000);
-  if (new Date() - authDate > 24*60*60*1000) return res.status(401).json({ error: 'Auth too old' });
+  if (new Date() - authDate > 24 * 60 * 60 * 1000) return res.status(401).json({ error: 'Auth too old' });
   const { data: ex, error: fe } = await supabase.from('telegram_users').select('*').eq('telegram_id', td.id).maybeSingle();
   if (fe && fe.code !== 'PGRST116') return res.status(500).json({ error: 'DB error' });
   let user = ex;
   if (!user) {
-    const { data: nu, error: ie } = await supabase.from('telegram_users').insert([{ telegram_id: td.id, first_name: td.first_name, last_name: td.last_name || '', username: td.username || '', photo_url: td.photo_url || '', auth_date: new Date(td.auth_date * 1000) }]).select().single();
+    const { data: nu, error: ie } = await supabase.from('telegram_users')
+      .insert([{
+        telegram_id: td.id,
+        first_name: td.first_name,
+        last_name: td.last_name || '',
+        username: td.username || '',
+        photo_url: td.photo_url || '',
+        auth_date: new Date(td.auth_date * 1000)
+      }])
+      .select().single();
     if (ie) return res.status(500).json({ error: 'Could not create user' });
     user = nu;
   } else {
     await supabase.from('telegram_users').update({ auth_date: new Date(td.auth_date * 1000) }).eq('telegram_id', td.id);
   }
-  const token = jwt.sign({ telegram_id: user.telegram_id, username: user.username || `${user.first_name} ${user.last_name}` }, JWT_SECRET, { expiresIn: '7d' });
+  const token = jwt.sign(
+    { telegram_id: user.telegram_id, username: user.username || `${user.first_name} ${user.last_name}` },
+    JWT_SECRET,
+    { expiresIn: '7d' }
+  );
   res.json({ success: true, token, user: { id: user.telegram_id, name: `${user.first_name} ${user.last_name}`, username: user.username } });
 });
+
+// ═══════════════════════════════════════════════════════════════════════════
+// START
+// ═══════════════════════════════════════════════════════════════════════════
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
