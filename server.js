@@ -59,7 +59,6 @@ function computeCumulativePoints(acceptanceData) {
   return +(ratings.reduce((s, r) => s + (scoreMap[r] ?? 0), 0) / ratings.length).toFixed(3);
 }
 
-// Map inspection process_type to common workshop sequence operation names
 const PROCESS_SYNONYMS = {
   'lathe': ['turning', 'turn', 'lathe'],
   'milling': ['milling', 'mill'],
@@ -78,7 +77,7 @@ const PROCESS_SYNONYMS = {
   'fastenersassembly': ['fastener', 'assembling', 'assembly', 'bolting', 'torque'],
   'testing': ['testing', 'test', 'inspection', 'torque check'],
   'painting': ['painting', 'paint', 'coating'],
-  'coating': ['coating', 'coating'],
+  'coating': ['coating'],
   'packaging': ['packaging', 'packing', 'shopping', 'dispatch'],
   'polishing': ['polishing', 'polish', 'finishing'],
   'hardening': ['hardening', 'quenching', 'heat treatment'],
@@ -95,7 +94,6 @@ function normaliseKey(s) {
 function findOperationIndex(operations, processType, currentOp) {
   if (!operations || !operations.length) return -1;
   const targetKey = normaliseKey(processType);
-  const opKey = normaliseKey(currentOp);
   const candidates = new Set();
 
   if (processType) {
@@ -103,16 +101,11 @@ function findOperationIndex(operations, processType, currentOp) {
     const syn = PROCESS_SYNONYMS[targetKey];
     if (syn) syn.forEach(s => candidates.add(normaliseKey(s)));
   }
-  if (currentOp) {
-    candidates.add(normaliseKey(currentOp));
-  }
+  if (currentOp) candidates.add(normaliseKey(currentOp));
 
-  // Exact match first
   for (let i = 0; i < operations.length; i++) {
-    const nameKey = normaliseKey(operations[i].operation_name);
-    if (candidates.has(nameKey)) return i;
+    if (candidates.has(normaliseKey(operations[i].operation_name))) return i;
   }
-  // Substring match
   for (let i = 0; i < operations.length; i++) {
     const nameKey = normaliseKey(operations[i].operation_name);
     for (const c of candidates) {
@@ -125,14 +118,13 @@ function findOperationIndex(operations, processType, currentOp) {
 
 async function fetchSequenceRows({ partName, processType, projectName }) {
   try {
-    let query = supabase
-      .from('process_sequences')
-      .select('*')
-      .order('sequence_order', { ascending: true });
-
     if (partName) {
       const clean = String(partName).trim();
-      const { data, error } = await query.ilike('part_name', clean);
+      const { data, error } = await supabase
+        .from('process_sequences')
+        .select('*')
+        .ilike('part_name', clean)
+        .order('sequence_order', { ascending: true });
       if (!error && data && data.length) {
         if (projectName) {
           const filtered = data.filter(r =>
@@ -142,7 +134,6 @@ async function fetchSequenceRows({ partName, processType, projectName }) {
         }
         return data;
       }
-      // Fallback: process_type match
       const { data: d2, error: e2 } = await supabase
         .from('process_sequences')
         .select('*')
@@ -150,7 +141,6 @@ async function fetchSequenceRows({ partName, processType, projectName }) {
         .order('sequence_order', { ascending: true });
       if (!e2 && d2 && d2.length) return d2;
     }
-
     if (processType) {
       const { data: d3, error: e3 } = await supabase
         .from('process_sequences')
@@ -159,24 +149,17 @@ async function fetchSequenceRows({ partName, processType, projectName }) {
         .order('sequence_order', { ascending: true });
       if (!e3 && d3 && d3.length) return d3;
     }
-
     return [];
   } catch {
     return [];
   }
 }
 
-/**
- * Next operation from sequence.
- * Accepts process_type, current_operation (or process type), and part_name.
- */
 async function getNextOperationFromSequence(processType, currentOp, partName) {
   const rows = await fetchSequenceRows({ partName, processType });
   if (!rows.length) return null;
-
   const idx = findOperationIndex(rows, processType, currentOp);
   if (idx === -1) {
-    // If no match, return first op only if currentOp is blank
     if (!currentOp && rows.length) return rows[0].operation_name;
     return null;
   }
@@ -403,7 +386,7 @@ app.post('/api/inspections/last-operation', async (req, res) => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
-// PROCESS SEQUENCES (Operation Sequence Builder)
+// PROCESS SEQUENCES
 // ═══════════════════════════════════════════════════════════════════════════
 
 app.get('/api/process-sequences', async (req, res) => {
@@ -418,7 +401,6 @@ app.get('/api/process-sequences', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// Lookup sequence by part name (used by inspection form)
 app.get('/api/sequence/by-part', async (req, res) => {
   try {
     const { part_name, project_name } = req.query;
@@ -439,7 +421,8 @@ app.get('/api/sequence/by-part', async (req, res) => {
         part_drawing: first.part_drawing || '',
         tag_no: first.tag_no || '',
         work_station: first.work_station || '',
-        location: first.location || ''
+        location: first.location || '',
+        quantity: first.quantity != null ? first.quantity : 0
       },
       operations: rows.map(r => ({
         sequence_order: r.sequence_order,
@@ -488,6 +471,10 @@ app.put('/api/process-sequences/:process_type', async (req, res) => {
       return res.json({ ok: true, count: 0, sequence: [], process_type: newType });
     }
 
+    const qtyVal = meta.quantity !== undefined && meta.quantity !== null && meta.quantity !== ''
+      ? parseFloat(meta.quantity) || 0
+      : 0;
+
     const rows = operations
       .map((op, idx) => ({
         process_type: newType,
@@ -507,6 +494,7 @@ app.put('/api/process-sequences/:process_type', async (req, res) => {
         tag_no: meta.tag_no ? String(meta.tag_no).trim() : null,
         work_station: meta.work_station ? String(meta.work_station).trim() : null,
         location: meta.location ? String(meta.location).trim() : null,
+        quantity: qtyVal
       }))
       .filter(r => r.operation_name);
 
