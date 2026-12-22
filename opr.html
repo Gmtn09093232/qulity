@@ -7,378 +7,91 @@
 <style>
   * { box-sizing: border-box; }
   :root {
-    --bg: #f1f5f9;
-    --surface: #ffffff;
-    --surface-2: #f8fafc;
-    --border: #e2e8f0;
-    --border-strong: #cbd5e1;
-    --text: #0f172a;
-    --text-muted: #64748b;
-    --primary: #2563eb;
-    --primary-hover: #1d4ed8;
-    --danger: #dc2626;
-    --success: #16a34a;
-    --warning: #d97706;
-    --radius: 8px;
-    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --bg: #f1f5f9; --surface: #ffffff; --surface-2: #f8fafc;
+    --border: #e2e8f0; --border-strong: #cbd5e1;
+    --text: #0f172a; --text-muted: #64748b;
+    --primary: #2563eb; --primary-hover: #1d4ed8;
+    --danger: #dc2626; --success: #16a34a; --warning: #d97706;
+    --radius: 8px; --shadow: 0 1px 3px rgba(0,0,0,0.06);
   }
-  body {
-    margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    font-size: 14px;
-    line-height: 1.5;
-  }
-
-  /* Topbar: only title, no other pages */
-  .topbar {
-    display: flex; align-items: center;
-    padding: 12px 16px;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    position: sticky; top: 0; z-index: 10;
-  }
+  body { margin: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
+  .topbar { display: flex; align-items: center; padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
   .topbar h1 { margin: 0; font-size: 16px; font-weight: 600; }
-
   .layout { display: grid; grid-template-columns: 270px 1fr; min-height: calc(100vh - 49px); }
-
-  /* Sidebar */
-  .sidebar {
-    background: var(--surface);
-    border-right: 1px solid var(--border);
-    padding: 14px 12px;
-    display: flex; flex-direction: column; gap: 8px;
-  }
-  .sidebar h3 {
-    margin: 0 0 2px 4px;
-    font-size: 11px; font-weight: 600;
-    text-transform: uppercase; letter-spacing: .05em;
-    color: var(--text-muted);
-  }
+  .sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .sidebar h3 { margin: 0 0 2px 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); }
   .process-list { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; flex: 1; }
-  .process-item {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 8px 10px; border-radius: 6px;
-    cursor: pointer; user-select: none;
-    transition: background .12s;
-  }
+  .process-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 6px; cursor: pointer; user-select: none; }
   .process-item:hover { background: var(--surface-2); }
   .process-item.active { background: #eff6ff; color: var(--primary); font-weight: 600; }
   .process-item .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .process-item .count {
-    font-size: 11px; padding: 1px 7px; border-radius: 10px;
-    background: var(--surface-2); color: var(--text-muted);
-    font-weight: 500; margin-left: 6px;
-  }
+  .process-item .count { font-size: 11px; padding: 1px 7px; border-radius: 10px; background: var(--surface-2); color: var(--text-muted); font-weight: 500; margin-left: 6px; }
   .process-item.active .count { background: #dbeafe; color: var(--primary); }
-
-  .add-process {
-    display: flex; gap: 6px; align-items: center;
-    padding-top: 10px; margin-top: 6px;
-    border-top: 1px solid var(--border);
-  }
-  .add-process input {
-    flex: 1; min-width: 0;
-    height: 38px; padding: 0 10px;
-    border: 1px solid var(--border); border-radius: 6px;
-    font-size: 13px;
-    background: var(--surface-2);
-  }
-  .add-process input:focus {
-    outline: none; border-color: var(--primary); background: var(--surface);
-  }
-  .add-process button {
-    height: 38px; width: 42px; flex-shrink: 0;
-    border-radius: 6px; border: none;
-    background: var(--primary); color: #fff;
-    font-size: 18px; font-weight: 500; line-height: 1;
-    cursor: pointer;
-  }
-  .add-process button:hover { background: var(--primary-hover); }
-
-  /* Main */
+  .add-process { display: flex; gap: 6px; align-items: center; padding-top: 10px; margin-top: 6px; border-top: 1px solid var(--border); }
+  .add-process input { flex: 1; min-width: 0; height: 38px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; background: var(--surface-2); }
+  .add-process input:focus { outline: none; border-color: var(--primary); background: var(--surface); }
+  .add-process button { height: 38px; width: 42px; flex-shrink: 0; border-radius: 6px; border: none; background: var(--primary); color: #fff; font-size: 18px; cursor: pointer; }
   .main { padding: 20px 24px 48px; overflow-y: auto; }
   .empty { text-align: center; padding: 70px 20px; color: var(--text-muted); }
-  .empty h2 { margin: 0 0 8px 0; color: var(--text); font-size: 18px; }
-
-  .process-header {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 12px; margin-bottom: 14px; flex-wrap: wrap;
-  }
+  .process-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
   .process-header h2 { margin: 0; font-size: 19px; }
   .process-header .meta { color: var(--text-muted); font-size: 12.5px; margin-top: 2px; }
-
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 14px 16px;
-    box-shadow: var(--shadow);
-    margin-bottom: 16px;
-  }
-  .card h3 {
-    margin: 0 0 12px 0;
-    font-size: 12px; font-weight: 600;
-    text-transform: uppercase; letter-spacing: .05em;
-    color: var(--text-muted);
-  }
-
-  .meta-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px 12px;
-  }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); margin-bottom: 16px; }
+  .card h3 { margin: 0 0 12px 0; font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); }
+  .meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 12px; }
   .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .field label {
-    font-size: 11px; font-weight: 600;
-    color: var(--text-muted);
-    text-transform: uppercase; letter-spacing: .03em;
-  }
-  .field input {
-    width: 100%; height: 36px;
-    padding: 0 10px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--surface-2);
-    font-size: 13px; color: var(--text);
-  }
-  .field input:focus {
-    outline: none; border-color: var(--primary);
-    background: #fff;
-    box-shadow: 0 0 0 3px rgba(37,99,235,.12);
-  }
-
-  /* Buttons */
-  .btn {
-    height: 36px; padding: 0 14px;
-    border-radius: 6px; border: 1px solid var(--border);
-    background: var(--surface); color: var(--text);
-    font-weight: 500; cursor: pointer; font-size: 13px;
-    display: inline-flex; align-items: center; gap: 6px;
-    transition: all .12s;
-  }
-  .btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+  .field label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; }
+  .field input, .field select { width: 100%; height: 36px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); font-size: 13px; color: var(--text); }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+  .btn { height: 36px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 500; cursor: pointer; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
   .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-  .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
   .btn-danger { color: var(--danger); border-color: #fee2e2; }
-  .btn-danger:hover { background: #fef2f2; border-color: #fecaca; }
   .btn:disabled { opacity: .45; cursor: not-allowed; }
-
-  .btn-icon {
-    width: 30px; height: 30px; padding: 0; flex-shrink: 0;
-    display: inline-flex; align-items: center; justify-content: center;
-    border: 1px solid var(--border); background: var(--surface);
-    border-radius: 6px; cursor: pointer; font-size: 13px;
-    color: var(--text-muted); transition: all .12s;
-  }
-  .btn-icon:hover { background: var(--surface-2); color: var(--text); border-color: var(--border-strong); }
-  .btn-icon.danger:hover { background: #fef2f2; color: var(--danger); border-color: #fecaca; }
+  .btn-icon { width: 30px; height: 30px; padding: 0; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); background: var(--surface); border-radius: 6px; cursor: pointer; color: var(--text-muted); }
   .btn-icon:disabled { opacity: .3; cursor: not-allowed; }
-
-  /* Operation cards */
   .sequence-list { display: flex; flex-direction: column; gap: 10px; }
-  .seq-item {
-    display: flex; flex-direction: column; gap: 10px;
-    padding: 12px 14px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-  }
-  .seq-item-top {
-    display: flex; align-items: center; gap: 8px;
-  }
-  .seq-order {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 26px; height: 26px; border-radius: 50%;
-    background: #eff6ff; color: var(--primary);
-    font-size: 12px; font-weight: 700;
-    flex-shrink: 0;
-  }
-  .seq-name-input {
-    flex: 1; min-width: 0;
-    height: 36px; padding: 0 10px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    font-size: 14px; font-weight: 600;
-    color: var(--text);
-    background: var(--surface-2);
-  }
-  .seq-name-input:focus {
-    outline: none; border-color: var(--primary); background: #fff;
-    box-shadow: 0 0 0 3px rgba(37,99,235,.12);
-  }
-
-  .seq-fields {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px 10px;
-  }
-
-  /* Add operation */
-  .add-op-card {
-    margin-top: 12px;
-    padding: 14px;
-    border: 1px dashed var(--border-strong);
-    border-radius: var(--radius);
-    background: var(--surface-2);
-  }
-  .add-op-grid {
-    display: grid;
-    grid-template-columns: 1.4fr 1fr 1fr 1.2fr 1fr auto;
-    gap: 8px;
-    align-items: end;
-  }
-  .add-op-grid input {
-    height: 36px; padding: 0 10px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--surface);
-    font-size: 13px;
-    width: 100%;
-  }
-  .add-op-grid input:focus {
-    outline: none; border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(37,99,235,.12);
-  }
-
-  /* Summary + Save bar */
-  .summary-row {
-    display: flex; flex-wrap: wrap; gap: 8px;
-    margin-top: 12px;
-  }
-  .pill {
-    padding: 5px 10px; border-radius: 999px;
-    background: var(--surface-2); border: 1px solid var(--border);
-    font-size: 12px; color: var(--text-muted);
-    font-weight: 500;
-  }
+  .seq-item { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .seq-item-top { display: flex; align-items: center; gap: 8px; }
+  .seq-order { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: #eff6ff; color: var(--primary); font-size: 12px; font-weight: 700; flex-shrink: 0; }
+  .seq-name-input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; font-weight: 600; background: var(--surface-2); }
+  .seq-fields { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 10px; }
+  .add-op-card { margin-top: 12px; padding: 14px; border: 1px dashed var(--border-strong); border-radius: var(--radius); background: var(--surface-2); }
+  .add-op-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.2fr 1fr auto; gap: 8px; align-items: end; }
+  .add-op-grid input { height: 36px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); font-size: 13px; width: 100%; }
+  .summary-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .pill { padding: 5px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); font-size: 12px; color: var(--text-muted); font-weight: 500; }
   .pill b { color: var(--text); }
-
-  .save-bar {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 12px; margin-top: 18px; padding-top: 16px;
-    border-top: 1px solid var(--border);
-    flex-wrap: wrap;
-  }
-  .dirty-indicator {
-    font-size: 13px; color: var(--warning);
-    display: none; align-items: center; gap: 6px;
-  }
+  .save-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .dirty-indicator { font-size: 13px; color: var(--warning); display: none; align-items: center; gap: 6px; }
   .dirty-indicator.show { display: inline-flex; }
-  .dirty-indicator::before {
-    content: ''; width: 8px; height: 8px; border-radius: 50%;
-    background: var(--warning);
-  }
-
-  /* Flow preview */
-  .preview {
-    margin-top: 16px; padding: 14px 16px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-  }
-  .preview h4 {
-    margin: 0 0 10px 0; font-size: 12px; font-weight: 600;
-    text-transform: uppercase; letter-spacing: .05em;
-    color: var(--text-muted);
-  }
-  .flow {
-    display: flex; flex-wrap: wrap; gap: 6px;
-    align-items: center; font-size: 13px;
-  }
-  .flow .node {
-    padding: 5px 10px; border-radius: 6px;
-    background: var(--surface); border: 1px solid var(--border);
-    color: var(--text);
-    display: inline-flex; flex-direction: column; gap: 2px;
-  }
+  .preview { margin-top: 16px; padding: 14px 16px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); }
+  .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
+  .flow .node { padding: 5px 10px; border-radius: 6px; background: var(--surface); border: 1px solid var(--border); display: inline-flex; flex-direction: column; gap: 2px; }
   .flow .node .node-name { font-weight: 600; }
   .flow .node .node-sub { font-size: 11px; color: var(--text-muted); }
-  .flow .node:last-child {
-    background: #dcfce7; border-color: #86efac; color: #166534;
-  }
-  .flow .node:last-child .node-sub { color: #15803d; }
+  .flow .node:last-child { background: #dcfce7; border-color: #86efac; color: #166534; }
   .flow .arrow { color: var(--text-muted); font-size: 14px; }
-  .flow-empty { color: var(--text-muted); font-style: italic; }
-
-  /* Toast */
-  .toast {
-    position: fixed; bottom: 20px; right: 20px;
-    padding: 12px 16px; border-radius: 8px;
-    background: #1e293b; color: #fff;
-    font-size: 13px; font-weight: 500;
-    box-shadow: 0 10px 25px rgba(0,0,0,.15);
-    transform: translateY(80px); opacity: 0;
-    transition: all .25s ease;
-    z-index: 100; max-width: 320px;
-  }
+  .toast { position: fixed; bottom: 20px; right: 20px; padding: 12px 16px; border-radius: 8px; background: #1e293b; color: #fff; font-size: 13px; font-weight: 500; box-shadow: 0 10px 25px rgba(0,0,0,.15); transform: translateY(80px); opacity: 0; transition: all .25s ease; z-index: 100; max-width: 320px; }
   .toast.show { transform: translateY(0); opacity: 1; }
   .toast.success { background: var(--success); }
   .toast.error { background: var(--danger); }
   .toast.warn { background: var(--warning); }
-
-  /* Responsive */
   @media (max-width: 960px) {
     .meta-grid { grid-template-columns: repeat(2, 1fr); }
     .seq-fields { grid-template-columns: repeat(2, 1fr); }
     .add-op-grid { grid-template-columns: 1fr 1fr; }
     .add-op-grid .add-op-btn { grid-column: 1 / -1; justify-content: center; }
   }
-
   @media (max-width: 760px) {
     .layout { grid-template-columns: 1fr; min-height: auto; }
-
-    .sidebar {
-      border-right: none;
-      border-bottom: 1px solid var(--border);
-      padding: 12px;
-      gap: 10px;
-    }
-    .sidebar h3 { margin-left: 0; }
-    .process-list {
-      flex-direction: row;
-      overflow-x: auto;
-      padding-bottom: 4px;
-      -webkit-overflow-scrolling: touch;
-    }
-    .process-item {
-      white-space: nowrap;
-      flex-shrink: 0;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-    }
-    .process-item.active {
-      background: #eff6ff;
-      border-color: #bfdbfe;
-    }
-
-    .add-process {
-      padding-top: 8px;
-      margin-top: 2px;
-    }
-    .add-process input {
-      font-size: 16px; /* prevents mobile zoom */
-    }
-
+    .sidebar { border-right: none; border-bottom: 1px solid var(--border); padding: 12px; }
+    .process-list { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+    .process-item { white-space: nowrap; flex-shrink: 0; border: 1px solid var(--border); background: var(--surface-2); }
     .main { padding: 14px 12px 40px; }
-
     .meta-grid { grid-template-columns: 1fr; }
-    .field input { font-size: 16px; height: 40px; }
-
+    .field input, .field select, .add-process input, .seq-name-input, .add-op-grid input { font-size: 16px; height: 40px; }
     .seq-fields { grid-template-columns: 1fr 1fr; }
-    .seq-name-input { font-size: 16px; height: 40px; }
-    .seq-item .field input { font-size: 15px; height: 38px; }
-
     .add-op-grid { grid-template-columns: 1fr; }
-    .add-op-grid input { font-size: 16px; height: 40px; }
-    .add-op-btn { width: 100%; height: 40px; justify-content: center; }
-  }
-
-  @media (max-width: 420px) {
-    .seq-fields { grid-template-columns: 1fr; }
-    .process-header { align-items: flex-start; }
   }
 </style>
 </head>
@@ -390,7 +103,7 @@
 
 <div class="layout">
   <aside class="sidebar">
-    <h3>Part Names</h3>
+    <h3>Parts</h3>
     <div class="process-list" id="processList"></div>
     <div class="add-process">
       <input id="newPartInput" placeholder="New part name..." />
@@ -401,7 +114,7 @@
   <main class="main" id="main">
     <div class="empty" id="emptyState">
       <h2>No part selected</h2>
-      <p>Choose a part on the left, or enter a new part name to build its operation sequence.</p>
+      <p>Choose a part on the left, or enter a new part name to define its operation sequence.</p>
     </div>
     <div id="mainContent" style="display:none;"></div>
   </main>
@@ -415,15 +128,18 @@
 
   const state = {
     rows: [],
-    parts: [],          // [{ process_type, count }]
+    parts: [],
     currentType: null,
     meta: {
+      client_name: '',
       project_name: '',
       sub_assembly_name: '',
       sub_sub_assembly_name: '',
       part_name: '',
       part_drawing: '',
-      location: '',
+      tag_no: '',
+      work_station: '',
+      location: ''
     },
     operations: [],
     dirty: false,
@@ -435,7 +151,6 @@
     for (const [k, v] of Object.entries(attrs || {})) {
       if (k === 'class') node.className = v;
       else if (k === 'textContent') node.textContent = v;
-      else if (k === 'dataset') Object.assign(node.dataset, v);
       else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2), v);
       else if (v === true) node.setAttribute(k, '');
       else if (v !== false && v != null) node.setAttribute(k, v);
@@ -456,13 +171,8 @@
   }
 
   async function api(path, options = {}) {
-    const opts = {
-      headers: { 'Content-Type': 'application/json' },
-      ...options,
-    };
-    if (opts.body && typeof opts.body !== 'string') {
-      opts.body = JSON.stringify(opts.body);
-    }
+    const opts = { headers: { 'Content-Type': 'application/json' }, ...options };
+    if (opts.body && typeof opts.body !== 'string') opts.body = JSON.stringify(opts.body);
     const res = await fetch(path, opts);
     if (res.status === 204) return null;
     const text = await res.text();
@@ -475,8 +185,9 @@
   function groupRows(rows) {
     const map = new Map();
     for (const r of rows) {
-      if (!map.has(r.process_type)) map.set(r.process_type, 0);
-      map.set(r.process_type, map.get(r.process_type) + 1);
+      const key = r.process_type || r.part_name || 'Unnamed';
+      if (!map.has(key)) map.set(key, 0);
+      map.set(key, map.get(key) + 1);
     }
     return Array.from(map.entries())
       .map(([process_type, count]) => ({ process_type, count }))
@@ -493,16 +204,18 @@
 
   function emptyMeta(partName = '') {
     return {
+      client_name: '',
       project_name: '',
       sub_assembly_name: '',
       sub_sub_assembly_name: '',
       part_name: partName,
       part_drawing: '',
-      location: '',
+      tag_no: '',
+      work_station: '',
+      location: ''
     };
   }
 
-  // ─── Load ─────────────────────────────────────────────────────────────────
   async function loadAll(preferType) {
     try {
       const rows = await api('/api/process-sequences');
@@ -510,43 +223,32 @@
       state.parts = groupRows(state.rows);
       renderSidebar();
 
-      const target = preferType
-        || state.currentType
-        || (state.parts[0] && state.parts[0].process_type)
-        || null;
-
-      if (target) {
-        selectPart(target);
-      } else {
+      const target = preferType || state.currentType || (state.parts[0] && state.parts[0].process_type) || null;
+      if (target) selectPart(target);
+      else {
         state.currentType = null;
-        state.meta = emptyMeta();
-        state.operations = [];
         $('#emptyState').style.display = '';
         $('#mainContent').style.display = 'none';
       }
-    } catch (err) {
-      toast('Failed to load: ' + err.message, 'error');
-      console.error(err);
-    }
+    } catch (err) { toast('Failed to load: ' + err.message, 'error'); }
   }
 
   function selectPart(type) {
     state.currentType = type;
-
-    const rows = state.rows
-      .filter(r => r.process_type === type)
+    const rows = state.rows.filter(r => r.process_type === type)
       .sort((a, b) => a.sequence_order - b.sequence_order);
-
     const first = rows[0] || {};
     state.meta = {
+      client_name: first.client_name || '',
       project_name: first.project_name || '',
       sub_assembly_name: first.sub_assembly_name || '',
       sub_sub_assembly_name: first.sub_sub_assembly_name || '',
       part_name: first.part_name || type || '',
       part_drawing: first.part_drawing || '',
-      location: first.location || '',
+      tag_no: first.tag_no || '',
+      work_station: first.work_station || '',
+      location: first.location || ''
     };
-
     state.operations = rows.map(r => ({
       id: r.id,
       operation_name: r.operation_name || '',
@@ -554,114 +256,100 @@
       operational_time: r.operational_time != null ? String(r.operational_time) : '',
       setup_time: r.setup_time != null ? String(r.setup_time) : '',
       operator_name: r.operator_name || '',
-      notes: r.notes || '',
+      notes: r.notes || ''
     }));
-
     setDirty(false);
     renderSidebar();
     renderMain();
   }
 
-  // ─── Render sidebar ───────────────────────────────────────────────────────
   function renderSidebar() {
     const list = $('#processList');
     list.innerHTML = '';
     if (!state.parts.length) {
-      list.appendChild(el('div', {
-        style: 'padding:8px 10px;color:#94a3b8;font-size:12px;'
-      }, 'No parts yet'));
+      list.appendChild(el('div', { style: 'padding:8px 10px;color:#94a3b8;font-size:12px;' }, 'No parts yet'));
       return;
     }
     for (const p of state.parts) {
-      const item = el('div', {
+      list.appendChild(el('div', {
         class: 'process-item' + (p.process_type === state.currentType ? ' active' : ''),
         onclick: () => {
           if (state.dirty && !confirm('Discard unsaved changes?')) return;
           selectPart(p.process_type);
-        },
+        }
       },
         el('span', { class: 'name' }, p.process_type),
         el('span', { class: 'count' }, String(p.count))
-      );
-      list.appendChild(item);
+      ));
     }
   }
 
-  // ─── Render main ──────────────────────────────────────────────────────────
   function renderMain() {
     const main = $('#mainContent');
     const empty = $('#emptyState');
+    if (!state.currentType) { empty.style.display = ''; main.style.display = 'none'; return; }
+    empty.style.display = 'none'; main.style.display = ''; main.innerHTML = '';
 
-    if (!state.currentType) {
-      empty.style.display = '';
-      main.style.display = 'none';
-      return;
-    }
-    empty.style.display = 'none';
-    main.style.display = '';
-    main.innerHTML = '';
-
-    // Header
     const totalOps = state.operations.length;
     const totalOpTime = state.operations.reduce((s, o) => s + (parseFloat(o.operational_time) || 0), 0);
     const totalSetup = state.operations.reduce((s, o) => s + (parseFloat(o.setup_time) || 0), 0);
 
-    const header = el('div', { class: 'process-header' },
+    main.appendChild(el('div', { class: 'process-header' },
       el('div', {},
         el('h2', {}, state.meta.part_name || state.currentType),
-        el('div', { class: 'meta' },
-          `${totalOps} operation${totalOps === 1 ? '' : 's'}` +
-          ` · Op time: ${totalOpTime.toFixed(2)} min` +
-          ` · Setup: ${totalSetup.toFixed(2)} min`
-        )
+        el('div', { class: 'meta' }, `${totalOps} operations · Op time: ${totalOpTime.toFixed(2)} min · Setup: ${totalSetup.toFixed(2)} min`)
       ),
-      el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;' },
-        el('button', {
-          class: 'btn btn-danger',
-          onclick: deleteCurrentPart,
-        }, '🗑 Delete Part')
-      )
-    );
-    main.appendChild(header);
+      el('div', {}, el('button', { class: 'btn btn-danger', onclick: deleteCurrentPart }, '🗑 Delete Part'))
+    ));
 
-    // Part / Project details card
     const metaCard = el('div', { class: 'card' });
-    metaCard.appendChild(el('h3', {}, 'Part / Project Details'));
-
+    metaCard.appendChild(el('h3', {}, 'Part / Project Details (Matches Inspection Form)'));
     const metaGrid = el('div', { class: 'meta-grid' });
 
     const metaFields = [
-      { key: 'project_name',          label: 'Project Name' },
-      { key: 'sub_assembly_name',     label: 'Sub Assembly Name' },
-      { key: 'sub_sub_assembly_name', label: 'Sub Sub Assembly Name' },
-      { key: 'part_name',             label: 'Part Name' },
-      { key: 'part_drawing',          label: 'Part Drawing' },
-      { key: 'location',              label: 'Location (Shop)' },
+      { key: 'client_name', label: 'Client Name' },
+      { key: 'project_name', label: 'Title (Project Name)' },
+      { key: 'sub_assembly_name', label: 'Subtitle (Sub Assembly)' },
+      { key: 'sub_sub_assembly_name', label: 'Sub Sub Assembly' },
+      { key: 'part_drawing', label: 'DWG No.' },
+      { key: 'part_name', label: 'Part Name' },
+      { key: 'tag_no', label: 'Tag No.' },
+      { key: 'work_station', label: 'Work Station' },
+      { key: 'location', label: 'Location' }
     ];
 
     for (const f of metaFields) {
-      const input = el('input', {
-        type: 'text',
-        value: state.meta[f.key] || '',
-        placeholder: f.label,
-        oninput: (e) => {
-          state.meta[f.key] = e.target.value;
-          if (f.key === 'part_name') {
-            const h2 = main.querySelector('.process-header h2');
-            if (h2) h2.textContent = e.target.value || state.currentType;
+      let input;
+      if (f.key === 'work_station') {
+        input = el('select', { onchange: e => { state.meta[f.key] = e.target.value; setDirty(true); } },
+          ...['','machine shop','fabrication','assembling','forging','foundry','finishing','heat treatment','testing lab','packaging','other'].map(v =>
+            el('option', { value: v, selected: (state.meta[f.key] || '') === v }, v ? (v.charAt(0).toUpperCase() + v.slice(1)) : '-- Select --')
+          )
+        );
+      } else if (f.key === 'location') {
+        input = el('select', { onchange: e => { state.meta[f.key] = e.target.value; setDirty(true); } },
+          ...['','bahir dar flexible','kombolcha','transformer','other'].map(v =>
+            el('option', { value: v, selected: (state.meta[f.key] || '') === v }, v ? (v.charAt(0).toUpperCase() + v.slice(1)) : '-- Select --')
+          )
+        );
+      } else {
+        input = el('input', {
+          type: 'text', value: state.meta[f.key] || '', placeholder: f.label,
+          oninput: e => {
+            state.meta[f.key] = e.target.value;
+            if (f.key === 'part_name') {
+              const h2 = main.querySelector('.process-header h2');
+              if (h2) h2.textContent = e.target.value || state.currentType;
+            }
+            setDirty(true);
           }
-          setDirty(true);
-        },
-      });
-      metaGrid.appendChild(el('div', { class: 'field' },
-        el('label', {}, f.label),
-        input
-      ));
+        });
+      }
+      metaGrid.appendChild(el('div', { class: 'field' }, el('label', {}, f.label), input));
     }
     metaCard.appendChild(metaGrid);
     main.appendChild(metaCard);
 
-    // Operations header
     main.appendChild(el('div', { class: 'card', style: 'margin-bottom:10px;padding:12px 16px;' },
       el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;' },
         el('h3', { style: 'margin:0;' }, 'Operations'),
@@ -672,47 +360,25 @@
       )
     ));
 
-    // Sequence list
     const listEl = el('div', { class: 'sequence-list' });
     if (!state.operations.length) {
-      listEl.appendChild(el('div', {
-        style: 'text-align:center;padding:32px 16px;color:#94a3b8;border:1px dashed #cbd5e1;border-radius:8px;'
-      }, 'No operations yet. Add the first operation below.'));
+      listEl.appendChild(el('div', { style: 'text-align:center;padding:32px 16px;color:#94a3b8;border:1px dashed #cbd5e1;border-radius:8px;' }, 'No operations yet. Add the first operation below.'));
     } else {
-      state.operations.forEach((op, idx) => {
-        listEl.appendChild(renderSeqItem(op, idx));
-      });
+      state.operations.forEach((op, idx) => listEl.appendChild(renderSeqItem(op, idx)));
     }
     main.appendChild(listEl);
-
-    // Add operation card
     main.appendChild(renderAddOpCard());
 
-    // Save bar
     const saveBar = el('div', { class: 'save-bar' },
       el('span', { class: 'dirty-indicator' }, 'Unsaved changes'),
       el('div', { style: 'display:flex;gap:8px;' },
-        el('button', {
-          class: 'btn',
-          onclick: () => {
-            if (state.dirty && !confirm('Discard unsaved changes?')) return;
-            selectPart(state.currentType);
-          },
-        }, '↺ Reset'),
-        el('button', {
-          id: 'saveBtn',
-          class: 'btn btn-primary',
-          onclick: saveCurrent,
-          disabled: !state.dirty,
-        }, '💾 Save Sequence')
+        el('button', { class: 'btn', onclick: () => { if (state.dirty && !confirm('Discard unsaved changes?')) return; selectPart(state.currentType); } }, '↺ Reset'),
+        el('button', { id: 'saveBtn', class: 'btn btn-primary', onclick: saveCurrent, disabled: !state.dirty }, '💾 Save Sequence')
       )
     );
     main.appendChild(saveBar);
 
-    // Flow preview
-    const preview = el('div', { class: 'preview' },
-      el('h4', {}, 'Flow Preview')
-    );
+    const preview = el('div', { class: 'preview' }, el('h4', { style: 'margin:0 0 10px 0;font-size:12px;text-transform:uppercase;color:#64748b;' }, 'Flow Preview'));
     const flow = el('div', { class: 'flow' });
     if (state.operations.length) {
       state.operations.forEach((op, idx) => {
@@ -722,16 +388,14 @@
         if (opTime) subParts.push(`Op ${opTime}m`);
         if (setup) subParts.push(`Setup ${setup}m`);
         if (op.operator_name) subParts.push(op.operator_name);
-
-        const node = el('span', { class: 'node' },
+        flow.appendChild(el('span', { class: 'node' },
           el('span', { class: 'node-name' }, op.operation_name || `(op ${idx + 1})`),
           subParts.length ? el('span', { class: 'node-sub' }, subParts.join(' · ')) : null
-        );
-        flow.appendChild(node);
+        ));
         if (idx < state.operations.length - 1) flow.appendChild(el('span', { class: 'arrow' }, '→'));
       });
     } else {
-      flow.appendChild(el('span', { class: 'flow-empty' }, 'Add operations to see the flow.'));
+      flow.appendChild(el('span', { style: 'color:#64748b;font-style:italic;' }, 'Add operations to see the flow.'));
     }
     preview.appendChild(flow);
     main.appendChild(preview);
@@ -739,89 +403,34 @@
 
   function renderSeqItem(op, idx) {
     const item = el('div', { class: 'seq-item' });
-
     const top = el('div', { class: 'seq-item-top' });
     top.appendChild(el('span', { class: 'seq-order' }, String(idx + 1)));
-
-    const nameInput = el('input', {
-      type: 'text',
-      class: 'seq-name-input',
-      value: op.operation_name || '',
-      placeholder: 'Operation name (e.g. Turning)',
-      oninput: (e) => { op.operation_name = e.target.value; setDirty(true); },
-    });
-    top.appendChild(nameInput);
-
-    top.appendChild(el('button', {
-      class: 'btn-icon',
-      title: 'Move up',
-      disabled: idx === 0,
-      onclick: () => moveOp(idx, -1),
-    }, '↑'));
-    top.appendChild(el('button', {
-      class: 'btn-icon',
-      title: 'Move down',
-      disabled: idx === state.operations.length - 1,
-      onclick: () => moveOp(idx, 1),
-    }, '↓'));
-    top.appendChild(el('button', {
-      class: 'btn-icon danger',
-      title: 'Delete',
-      onclick: () => deleteOp(idx),
-    }, '✕'));
-
+    top.appendChild(el('input', {
+      type: 'text', class: 'seq-name-input', value: op.operation_name || '', placeholder: 'Operation name (e.g. Turning)',
+      oninput: e => { op.operation_name = e.target.value; setDirty(true); }
+    }));
+    top.appendChild(el('button', { class: 'btn-icon', title: 'Move up', disabled: idx === 0, onclick: () => moveOp(idx, -1) }, '↑'));
+    top.appendChild(el('button', { class: 'btn-icon', title: 'Move down', disabled: idx === state.operations.length - 1, onclick: () => moveOp(idx, 1) }, '↓'));
+    top.appendChild(el('button', { class: 'btn-icon', title: 'Delete', onclick: () => deleteOp(idx) }, '✕'));
     item.appendChild(top);
 
     const fields = el('div', { class: 'seq-fields' });
-
-    // Operational Time
     fields.appendChild(el('div', { class: 'field' },
       el('label', {}, 'Operational Time (min)'),
-      el('input', {
-        type: 'number',
-        step: '0.1',
-        min: '0',
-        value: op.operational_time || '',
-        placeholder: 'e.g. 15',
-        oninput: (e) => { op.operational_time = e.target.value; setDirty(true); },
-      })
+      el('input', { type: 'number', step: '0.1', min: '0', value: op.operational_time || '', placeholder: 'e.g. 15', oninput: e => { op.operational_time = e.target.value; setDirty(true); } })
     ));
-
-    // Setup Time
     fields.appendChild(el('div', { class: 'field' },
       el('label', {}, 'Setup Time (min)'),
-      el('input', {
-        type: 'number',
-        step: '0.1',
-        min: '0',
-        value: op.setup_time || '',
-        placeholder: 'e.g. 5',
-        oninput: (e) => { op.setup_time = e.target.value; setDirty(true); },
-      })
+      el('input', { type: 'number', step: '0.1', min: '0', value: op.setup_time || '', placeholder: 'e.g. 5', oninput: e => { op.setup_time = e.target.value; setDirty(true); } })
     ));
-
-    // Operator Name
     fields.appendChild(el('div', { class: 'field' },
       el('label', {}, 'Operator Name'),
-      el('input', {
-        type: 'text',
-        value: op.operator_name || '',
-        placeholder: 'e.g. Abebe',
-        oninput: (e) => { op.operator_name = e.target.value; setDirty(true); },
-      })
+      el('input', { type: 'text', value: op.operator_name || '', placeholder: 'e.g. Abebe', oninput: e => { op.operator_name = e.target.value; setDirty(true); } })
     ));
-
-    // Department
     fields.appendChild(el('div', { class: 'field' },
       el('label', {}, 'Department'),
-      el('input', {
-        type: 'text',
-        value: op.department || '',
-        placeholder: 'Optional',
-        oninput: (e) => { op.department = e.target.value; setDirty(true); },
-      })
+      el('input', { type: 'text', value: op.department || '', placeholder: 'Optional', oninput: e => { op.department = e.target.value; setDirty(true); } })
     ));
-
     item.appendChild(fields);
     return item;
   }
@@ -829,69 +438,42 @@
   function renderAddOpCard() {
     const card = el('div', { class: 'add-op-card' });
     card.appendChild(el('h3', { style: 'margin:0 0 10px 0;font-size:11px;' }, 'Add New Operation'));
-
     const grid = el('div', { class: 'add-op-grid' });
-
     const nameInput = el('input', { type: 'text', placeholder: 'Operation name' });
     const opTimeInput = el('input', { type: 'number', step: '0.1', min: '0', placeholder: 'Op time (min)' });
     const setupInput = el('input', { type: 'number', step: '0.1', min: '0', placeholder: 'Setup (min)' });
     const operatorInput = el('input', { type: 'text', placeholder: 'Operator name' });
     const deptInput = el('input', { type: 'text', placeholder: 'Department' });
-
     const addBtn = el('button', {
       class: 'btn btn-primary add-op-btn',
       onclick: () => {
-        addOperation({
-          operation_name: nameInput.value,
-          operational_time: opTimeInput.value,
-          setup_time: setupInput.value,
-          operator_name: operatorInput.value,
-          department: deptInput.value,
-        });
-        nameInput.value = '';
-        opTimeInput.value = '';
-        setupInput.value = '';
-        operatorInput.value = '';
-        deptInput.value = '';
+        addOperation({ operation_name: nameInput.value, operational_time: opTimeInput.value, setup_time: setupInput.value, operator_name: operatorInput.value, department: deptInput.value });
+        nameInput.value = ''; opTimeInput.value = ''; setupInput.value = ''; operatorInput.value = ''; deptInput.value = '';
         nameInput.focus();
-      },
+      }
     }, '+ Add');
-
     [nameInput, opTimeInput, setupInput, operatorInput, deptInput].forEach(inp => {
-      inp.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          addBtn.click();
-        }
-      });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addBtn.click(); } });
       grid.appendChild(inp);
     });
-
     grid.appendChild(addBtn);
     card.appendChild(grid);
     return card;
   }
 
-  // ─── Actions ──────────────────────────────────────────────────────────────
   function addOperation(data) {
     const name = String(data.operation_name || '').trim();
     if (!name) { toast('Enter an operation name', 'warn'); return; }
-
     state.operations.push({
       operation_name: name,
       department: String(data.department || '').trim(),
       operational_time: data.operational_time !== '' ? String(data.operational_time) : '',
       setup_time: data.setup_time !== '' ? String(data.setup_time) : '',
       operator_name: String(data.operator_name || '').trim(),
-      notes: '',
+      notes: ''
     });
-
     setDirty(true);
     renderMain();
-    setTimeout(() => {
-      const inputs = document.querySelectorAll('.add-op-card input');
-      if (inputs[0]) inputs[0].focus();
-    }, 30);
   }
 
   function moveOp(idx, dir) {
@@ -904,8 +486,7 @@
   }
 
   function deleteOp(idx) {
-    const op = state.operations[idx];
-    if (!confirm(`Delete operation "${op.operation_name || `#${idx + 1}`}"?`)) return;
+    if (!confirm(`Delete operation "${state.operations[idx].operation_name || '#' + (idx + 1)}"?`)) return;
     state.operations.splice(idx, 1);
     setDirty(true);
     renderMain();
@@ -913,101 +494,56 @@
 
   async function saveCurrent() {
     if (!state.currentType) return;
-
     const targetPartName = String(state.meta.part_name || '').trim() || state.currentType;
     state.meta.part_name = targetPartName;
-
-    if (!state.operations.length) {
-      if (!confirm(`"${targetPartName}" has no operations. Delete this part sequence?`)) return;
-    }
-
+    if (!state.operations.length && !confirm(`"${targetPartName}" has no operations. Delete this sequence?`)) return;
     try {
       const saveBtn = document.querySelector('#saveBtn');
       if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
-
       const res = await api(`/api/process-sequences/${encodeURIComponent(state.currentType)}`, {
-        method: 'PUT',
-        body: {
-          meta: state.meta,
-          operations: state.operations,
-        },
+        method: 'PUT', body: { meta: state.meta, operations: state.operations }
       });
-
       const newType = (res && res.process_type) || targetPartName;
       toast('Sequence saved ✓', 'success');
       setDirty(false);
       await loadAll(newType);
-    } catch (err) {
-      toast('Save failed: ' + err.message, 'error');
-    } finally {
+    } catch (err) { toast('Save failed: ' + err.message, 'error'); }
+    finally {
       const saveBtn = document.querySelector('#saveBtn');
-      if (saveBtn) {
-        saveBtn.disabled = !state.dirty;
-        saveBtn.textContent = '💾 Save Sequence';
-      }
+      if (saveBtn) { saveBtn.disabled = !state.dirty; saveBtn.textContent = '💾 Save Sequence'; }
     }
   }
 
   async function deleteCurrentPart() {
-    if (!state.currentType) return;
-    if (!confirm(`Delete the entire sequence for "${state.currentType}"? This cannot be undone.`)) return;
+    if (!state.currentType || !confirm(`Delete entire sequence for "${state.currentType}"?`)) return;
     try {
       await api(`/api/process-sequences/${encodeURIComponent(state.currentType)}`, { method: 'DELETE' });
       toast('Part sequence deleted', 'success');
       state.currentType = null;
       setDirty(false);
       await loadAll(null);
-    } catch (err) {
-      toast('Delete failed: ' + err.message, 'error');
-    }
+    } catch (err) { toast('Delete failed: ' + err.message, 'error'); }
   }
 
   function addNewPart(name) {
     const trimmed = String(name || '').trim();
     if (!trimmed) return;
-    if (state.parts.some(p => p.process_type === trimmed)) {
-      toast('That part name already exists', 'warn');
-      selectPart(trimmed);
-      return;
-    }
+    if (state.parts.some(p => p.process_type === trimmed)) { toast('That part already exists', 'warn'); selectPart(trimmed); return; }
     if (state.dirty && !confirm('Discard unsaved changes?')) return;
-
     state.currentType = trimmed;
     state.meta = emptyMeta(trimmed);
     state.operations = [];
     setDirty(false);
     renderSidebar();
     renderMain();
-
-    setTimeout(() => {
-      const inp = document.querySelector('.add-op-card input');
-      if (inp) inp.focus();
-    }, 50);
+    setTimeout(() => { const inp = document.querySelector('.add-op-card input'); if (inp) inp.focus(); }, 50);
   }
 
-  // ─── Sidebar add part ─────────────────────────────────────────────────────
   const newPartInput = $('#newPartInput');
-  const addPartBtn = $('#addPartBtn');
+  $('#addPartBtn').addEventListener('click', () => { addNewPart(newPartInput.value); newPartInput.value = ''; });
+  newPartInput.addEventListener('keydown', e => { if (e.key === 'Enter') { addNewPart(newPartInput.value); newPartInput.value = ''; } });
+  window.addEventListener('beforeunload', e => { if (state.dirty) { e.preventDefault(); e.returnValue = ''; } });
 
-  addPartBtn.addEventListener('click', () => {
-    addNewPart(newPartInput.value);
-    newPartInput.value = '';
-  });
-  newPartInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      addNewPart(newPartInput.value);
-      newPartInput.value = '';
-    }
-  });
-
-  window.addEventListener('beforeunload', (e) => {
-    if (state.dirty) {
-      e.preventDefault();
-      e.returnValue = '';
-    }
-  });
-
-  // ─── Boot ─────────────────────────────────────────────────────────────────
   loadAll();
 })();
 </script>
