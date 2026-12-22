@@ -7,7 +7,11 @@ const jwt = require('jsonwebtoken');
 const { createClient } = require('@supabase/supabase-js');
 
 const app = express();
-app.use(cors({ origin: '*', methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'], allowedHeaders: ['Content-Type', 'Authorization'] }));
+app.use(cors({
+  origin: '*',
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
 app.use(express.json());
 app.use(express.static('public'));
 
@@ -22,7 +26,9 @@ function getTableForProcess(processType) {
   if (!processType) return 'rolling_inspections';
   const lower = processType.toLowerCase();
   if (lower.includes('assembling (welding)') || lower.includes('assembling (fastener)') ||
-      lower.includes('assembling(welding)') || lower.includes('assembling(fastener)')) return 'assembly_inspections';
+      lower.includes('assembling(welding)') || lower.includes('assembling(fastener)')) {
+    return 'assembly_inspections';
+  }
   return 'rolling_inspections';
 }
 
@@ -34,7 +40,9 @@ function normaliseOperationStatus(raw) {
 }
 
 function deriveResult(acceptanceData) {
-  const ratings = Object.values(acceptanceData || {}).map(p => (p && p.rating) || '').filter(Boolean);
+  const ratings = Object.values(acceptanceData || {})
+    .map(p => (p && p.rating) || '')
+    .filter(Boolean);
   if (ratings.length === 0) return null;
   if (ratings.includes('Reject')) return 'Reject';
   if (ratings.includes('Rework')) return 'Rework';
@@ -43,38 +51,58 @@ function deriveResult(acceptanceData) {
 }
 
 function computeCumulativePoints(acceptanceData) {
-  const ratings = Object.values(acceptanceData || {}).map(p => (p && p.rating) || '').filter(Boolean);
+  const ratings = Object.values(acceptanceData || {})
+    .map(p => (p && p.rating) || '')
+    .filter(Boolean);
   if (ratings.length === 0) return 0;
   const scoreMap = { 'Accepted': 1, 'Conditional Accept': 0.5, 'Rework': 0.25, 'Reject': 0 };
   return +(ratings.reduce((s, r) => s + (scoreMap[r] ?? 0), 0) / ratings.length).toFixed(3);
 }
 
-// Look up the next operation in the workshop sequence based on a current op.
-// Returns null if the process type isn't sequenced, the current op isn't found,
-// or the current op is the last in the sequence. Never throws.
-async function getNextOperationFromSequence(processType, currentOp) {
-  if (!processType || !currentOp) return null;
+/**
+ * Look up next operation in process_sequences.
+ * identifier can be process_type OR part_name (e.g. "Shaft").
+ */
+async function getNextOperationFromSequence(identifier, currentOp) {
+  if (!identifier || !currentOp) return null;
+  const cleanId = String(identifier).trim();
+  const targetOp = String(currentOp).trim().toLowerCase();
+  if (!cleanId || !targetOp) return null;
+
   try {
-    const { data, error } = await supabase
+    // Try exact match on process_type first, then fallback to part_name
+    let rows = [];
+
+    const { data: byType, error: e1 } = await supabase
       .from('process_sequences')
-      .select('sequence_order, operation_name')
-      .eq('process_type', processType)
+      .select('sequence_order, operation_name, process_type, part_name')
+      .eq('process_type', cleanId)
       .order('sequence_order', { ascending: true });
-    if (error || !data || !data.length) return null;
-    const target = String(currentOp).trim().toLowerCase();
-    const idx = data.findIndex(
-      row => String(row.operation_name || '').trim().toLowerCase() === target
+
+    if (!e1 && byType && byType.length) {
+      rows = byType;
+    } else {
+      const { data: byPart, error: e2 } = await supabase
+        .from('process_sequences')
+        .select('sequence_order, operation_name, process_type, part_name')
+        .ilike('part_name', cleanId)
+        .order('sequence_order', { ascending: true });
+      if (!e2 && byPart) rows = byPart;
+    }
+
+    if (!rows.length) return null;
+
+    const idx = rows.findIndex(
+      row => String(row.operation_name || '').trim().toLowerCase() === targetOp
     );
     if (idx === -1) return null;
-    if (idx < data.length - 1) return data[idx + 1].operation_name;
+    if (idx < rows.length - 1) return rows[idx + 1].operation_name;
     return null;
   } catch {
     return null;
   }
 }
 
-// Build the row that goes into rolling_inspections / assembly_inspections.
-// Now async because it may hit process_sequences to fill suggested_next_operation.
 async function buildInspectionRow(req) {
   const extra = req.body.extra_fields || {};
   const processT = req.body.process_type;
@@ -83,7 +111,6 @@ async function buildInspectionRow(req) {
 
   const acceptance = req.body.acceptance_data || {};
 
-  // Numeric fields (parsed as floats so decimals are preserved)
   const accepted = parseFloat(req.body.accepted_qty) || 0;
   const rework = parseFloat(req.body.rework_qty) || 0;
   const reject = parseFloat(req.body.reject_qty) || 0;
@@ -102,19 +129,20 @@ async function buildInspectionRow(req) {
     ? +((assemblyPartsCount / assemblyTotalParts) * 100).toFixed(1)
     : null;
 
-  // ─── Current operation & suggested next ────────────────────────────────
-  // current_operation: what the inspector is inspecting right now.
   const currentOp =
     req.body.current_operation ||
     extra['Operation'] ||
     extra['Process'] ||
     null;
 
-  // Manual suggestion wins; sequence fills the gap.
   const manualNext = req.body.suggested_next_operation || extra['process order'] || null;
   let suggestedNext = manualNext;
-  if (!suggestedNext && currentOp && processT) {
-    suggestedNext = await getNextOperationFromSequence(processT, currentOp);
+
+  if (!suggestedNext && currentOp) {
+    // Try by process_type, then by part_name from inspection
+    suggestedNext =
+      await getNextOperationFromSequence(processT, currentOp) ||
+      await getNextOperationFromSequence(extra['Part Name'] || req.body.part_name, currentOp);
   }
 
   return {
@@ -256,8 +284,6 @@ app.delete('/api/inspections/:id', async (req, res) => {
   res.status(204).send();
 });
 
-// Last operation for a part — now includes current_operation and uses the
-// sequence table as a fallback when the previous inspector left suggested_next blank.
 app.post('/api/inspections/last-operation', async (req, res) => {
   const { part_name, project_name, subtitle, sub_sub_assembly, drawing_no, tag_no, exclude_id } = req.body;
   if (!part_name) return res.json({ last_operation: null });
@@ -280,14 +306,16 @@ app.post('/api/inspections/last-operation', async (req, res) => {
     if (!all.length) return res.json({ last_operation: null });
     const rec = all.sort((x, y) => new Date(y.submitted_at) - new Date(x.submitted_at))[0];
 
-    // Compute current op + suggested next (sequence fallback)
     const currentOp = rec.current_operation
                    || rec.extra_fields?.['Operation']
                    || rec.extra_fields?.['Process']
                    || null;
+
     let suggestedNext = rec.suggested_next_operation;
-    if (!suggestedNext && currentOp && rec.process_type) {
-      suggestedNext = await getNextOperationFromSequence(rec.process_type, currentOp);
+    if (!suggestedNext && currentOp) {
+      suggestedNext =
+        await getNextOperationFromSequence(rec.process_type, currentOp) ||
+        await getNextOperationFromSequence(rec.part_name, currentOp);
     }
 
     res.json({ last_operation: {
@@ -306,11 +334,9 @@ app.post('/api/inspections/last-operation', async (req, res) => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
-// PROCESS SEQUENCES  (workshop operational sequence)
-// Used by /opr page AND by the inspection "Suggest" section.
+// PROCESS SEQUENCES
 // ═══════════════════════════════════════════════════════════════════════════
 
-// List every operation row across all process types
 app.get('/api/process-sequences', async (req, res) => {
   try {
     const { data, error } = await supabase
@@ -323,7 +349,6 @@ app.get('/api/process-sequences', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// Get one process type's sequence
 app.get('/api/process-sequences/:process_type', async (req, res) => {
   try {
     const { data, error } = await supabase
@@ -336,48 +361,62 @@ app.get('/api/process-sequences/:process_type', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// Replace the whole sequence for a process type (save / reorder / delete-ops)
 app.put('/api/process-sequences/:process_type', async (req, res) => {
   try {
-    const { process_type } = req.params;
-    const { operations } = req.body || {};
+    const oldType = req.params.process_type;
+    const { meta = {}, operations } = req.body || {};
+
     if (!Array.isArray(operations)) {
       return res.status(400).json({ error: 'operations array is required' });
     }
 
-    // Wipe existing rows first (sequence_order is UNIQUE per process_type)
-    const { error: delErr } = await supabase
-      .from('process_sequences')
-      .delete()
-      .eq('process_type', process_type);
-    if (delErr) throw delErr;
+    const newType = (meta.part_name && String(meta.part_name).trim())
+      ? String(meta.part_name).trim()
+      : oldType;
+
+    // Delete old rows (and new rows if renamed)
+    await supabase.from('process_sequences').delete().eq('process_type', oldType);
+    if (newType !== oldType) {
+      await supabase.from('process_sequences').delete().eq('process_type', newType);
+    }
 
     if (operations.length === 0) {
-      return res.json({ ok: true, count: 0, sequence: [] });
+      return res.json({ ok: true, count: 0, sequence: [], process_type: newType });
     }
 
     const rows = operations
       .map((op, idx) => ({
-        process_type,
+        process_type: newType,
         sequence_order: idx + 1,
         operation_name: String(op.operation_name || '').trim(),
         department: op.department ? String(op.department).trim() : null,
         notes: op.notes ? String(op.notes).trim() : null,
+        operational_time: parseFloat(op.operational_time) || 0,
+        setup_time: parseFloat(op.setup_time) || 0,
+        operator_name: op.operator_name ? String(op.operator_name).trim() : null,
+        project_name: meta.project_name ? String(meta.project_name).trim() : null,
+        sub_assembly_name: meta.sub_assembly_name ? String(meta.sub_assembly_name).trim() : null,
+        sub_sub_assembly_name: meta.sub_sub_assembly_name ? String(meta.sub_sub_assembly_name).trim() : null,
+        part_name: meta.part_name ? String(meta.part_name).trim() : newType,
+        part_drawing: meta.part_drawing ? String(meta.part_drawing).trim() : null,
+        location: meta.location ? String(meta.location).trim() : null,
       }))
       .filter(r => r.operation_name);
 
-    if (!rows.length) return res.json({ ok: true, count: 0, sequence: [] });
+    if (!rows.length) {
+      return res.json({ ok: true, count: 0, sequence: [], process_type: newType });
+    }
 
     const { data, error } = await supabase
       .from('process_sequences')
       .insert(rows)
       .select();
     if (error) throw error;
-    res.json({ ok: true, count: data.length, sequence: data });
+
+    res.json({ ok: true, count: data.length, sequence: data, process_type: newType });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// Delete an entire process type
 app.delete('/api/process-sequences/:process_type', async (req, res) => {
   try {
     const { error } = await supabase
@@ -389,14 +428,14 @@ app.delete('/api/process-sequences/:process_type', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// Next operation in a sequence — used by the inspection "Suggest" box.
 app.get('/api/sequence/next', async (req, res) => {
   try {
-    const { process_type, current_operation } = req.query;
-    if (!process_type || !current_operation) {
-      return res.status(400).json({ error: 'process_type and current_operation required' });
+    const { process_type, part_name, current_operation } = req.query;
+    if (!current_operation || (!process_type && !part_name)) {
+      return res.status(400).json({ error: 'part_name (or process_type) and current_operation required' });
     }
-    const next = await getNextOperationFromSequence(process_type, current_operation);
+    const identifier = part_name || process_type;
+    const next = await getNextOperationFromSequence(identifier, current_operation);
     res.json({ next_operation: next });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
