@@ -32,15 +32,46 @@
   /* ── Main layout ────────────────────────────────────────── */
   .main { padding: 20px 18px 60px; max-width: 1100px; margin: 0 auto; }
 
-  /* ── List view ──────────────────────────────────────────── */
-  .list-toolbar { margin-bottom: 14px; }
-  .search-input {
-    width: 100%; height: 40px; padding: 0 14px;
-    border: 1px solid var(--border); border-radius: 10px;
-    background: var(--surface); font-size: 14px; color: var(--text);
+  /* ── Filters ────────────────────────────────────────────── */
+  .filter-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px;
+    box-shadow: var(--shadow); margin-bottom: 14px;
   }
-  .search-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+  .filter-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 10px; margin-bottom: 10px;
+  }
+  .filter-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .filter-field label {
+    font-size: 11px; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: .03em;
+  }
+  .filter-field select, .filter-field input[type="date"] {
+    width: 100%; height: 38px; padding: 0 10px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface-2); font-size: 13.5px; color: var(--text);
+  }
+  .filter-field select:focus, .filter-field input:focus {
+    outline: none; border-color: var(--primary); background: #fff;
+    box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+  }
+  .filter-bottom { display: flex; gap: 8px; align-items: center; }
+  .search-input {
+    flex: 1; height: 40px; padding: 0 14px;
+    border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface-2); font-size: 14px; color: var(--text);
+  }
+  .search-input:focus {
+    outline: none; border-color: var(--primary); background: #fff;
+    box-shadow: 0 0 0 3px rgba(37,99,235,.1);
+  }
+  .list-info {
+    font-size: 12.5px; color: var(--text-muted);
+    margin-bottom: 10px; padding-left: 2px;
+  }
 
+  /* ── List view ──────────────────────────────────────────── */
   .seq-list { display: flex; flex-direction: column; gap: 10px; }
 
   .list-card {
@@ -72,7 +103,7 @@
   .list-card-actions { display: flex; gap: 6px; flex-shrink: 0; }
 
   .empty {
-    text-align: center; padding: 80px 20px; color: var(--text-muted);
+    text-align: center; padding: 60px 20px; color: var(--text-muted);
     background: var(--surface); border: 1px dashed var(--border-strong);
     border-radius: var(--radius);
   }
@@ -229,7 +260,7 @@
     background: var(--surface); color: var(--text);
     font-weight: 600; font-size: 13px; cursor: pointer;
     display: inline-flex; align-items: center; gap: 6px;
-    transition: all .12s;
+    transition: all .12s; white-space: nowrap;
   }
   .btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
   .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
@@ -267,6 +298,7 @@
 
   /* ── Responsive ─────────────────────────────────────────── */
   @media (max-width: 900px) {
+    .filter-grid { grid-template-columns: repeat(2, 1fr); }
     .meta-grid { grid-template-columns: repeat(2, 1fr); }
     .seq-fields { grid-template-columns: repeat(2, 1fr); }
     .add-op-grid { grid-template-columns: 1fr 1fr; }
@@ -277,12 +309,15 @@
     .topbar h1 { font-size: 15px; }
     .main { padding: 14px 12px 50px; }
     .meta-grid { grid-template-columns: 1fr; }
+    .filter-field select, .filter-field input[type="date"],
     .field .input, .field select, .search-input,
     .seq-name-input, .add-op-grid input { font-size: 16px; height: 40px; }
     .seq-fields { grid-template-columns: 1fr 1fr; }
     .add-op-grid { grid-template-columns: 1fr; }
     .list-card { flex-direction: column; align-items: stretch; }
     .list-card-actions { justify-content: flex-end; }
+    .filter-bottom { flex-direction: column; align-items: stretch; }
+    .filter-bottom .btn { width: 100%; justify-content: center; }
   }
   @media (max-width: 420px) {
     .seq-fields { grid-template-columns: 1fr; }
@@ -298,9 +333,31 @@
 
 <main class="main">
   <div id="listView">
-    <div class="list-toolbar">
-      <input id="searchInput" class="search-input" placeholder="Search by part, project, client, location…" />
+    <div class="filter-card">
+      <div class="filter-grid">
+        <div class="filter-field">
+          <label>Client</label>
+          <select id="filterClient"><option value="">All Clients</option></select>
+        </div>
+        <div class="filter-field">
+          <label>Project</label>
+          <select id="filterProject"><option value="">All Projects</option></select>
+        </div>
+        <div class="filter-field">
+          <label>Part</label>
+          <select id="filterPart"><option value="">All Parts</option></select>
+        </div>
+        <div class="filter-field">
+          <label>Date</label>
+          <input type="date" id="filterDate" />
+        </div>
+      </div>
+      <div class="filter-bottom">
+        <input id="searchInput" class="search-input" placeholder="Search by part, project, client, drawing, location…" />
+        <button id="clearFiltersBtn" class="btn">✕ Clear</button>
+      </div>
     </div>
+    <div id="listInfo" class="list-info"></div>
     <div id="seqList" class="seq-list"></div>
   </div>
   <div id="editorView" style="display:none;"></div>
@@ -314,10 +371,12 @@
 
   // ─── State ────────────────────────────────────────────────────────────────
   const state = {
-    view: 'list',            // 'list' | 'editor'
+    view: 'list',
     rows: [],
+    inspections: [],
     parts: [],
     search: '',
+    filters: { client: '', project: '', part: '', date: '' },
     currentType: null,
     meta: {
       client_name: '',
@@ -337,13 +396,13 @@
   const NEW_KEY = '__new__';
 
   const META_FIELDS = [
-    { key: 'client_name',           label: 'Client Name',             type: 'text' },
-    { key: 'project_name',          label: 'Title (Project Name)',    type: 'text' },
-    { key: 'sub_assembly_name',     label: 'Subtitle (Sub Assembly)', type: 'text' },
-    { key: 'sub_sub_assembly_name', label: 'Sub Sub Assembly',        type: 'text' },
-    { key: 'part_drawing',          label: 'DWG No.',                 type: 'text' },
-    { key: 'part_name',             label: 'Part Name',               type: 'text', required: true },
-    { key: 'tag_no',                label: 'Tag No.',                 type: 'text' },
+    { key: 'client_name',           label: 'Client Name',             type: 'text', datalist: 'dl_client_name' },
+    { key: 'project_name',          label: 'Title (Project Name)',    type: 'text', datalist: 'dl_project_name' },
+    { key: 'sub_assembly_name',     label: 'Subtitle (Sub Assembly)', type: 'text', datalist: 'dl_sub_assembly_name' },
+    { key: 'sub_sub_assembly_name', label: 'Sub Sub Assembly',        type: 'text', datalist: 'dl_sub_sub_assembly_name' },
+    { key: 'part_drawing',          label: 'DWG No. (Part Drawing)',  type: 'text', datalist: 'dl_part_drawing' },
+    { key: 'part_name',             label: 'Part Name',               type: 'text', datalist: 'dl_part_name', required: true },
+    { key: 'tag_no',                label: 'Tag No.',                 type: 'text', datalist: 'dl_tag_no' },
     { key: 'work_station',          label: 'Work Station',            type: 'select',
       options: ['', 'machine shop', 'fabrication', 'assembling', 'forging', 'foundry',
                 'finishing', 'heat treatment', 'testing lab', 'packaging', 'other'] },
@@ -358,6 +417,20 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[m]));
+  }
+
+  function norm(s) {
+    return String(s == null ? '' : s).trim().toLowerCase();
+  }
+
+  function localDateStr(ts) {
+    if (!ts) return '';
+    const d = new Date(ts);
+    if (isNaN(d.getTime())) return '';
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
   }
 
   function toast(message, kind = '') {
@@ -391,7 +464,14 @@
     const ops = rows.length;
     const opTime = rows.reduce((s, r) => s + (parseFloat(r.operational_time) || 0), 0);
     const setup = rows.reduce((s, r) => s + (parseFloat(r.setup_time) || 0), 0);
-    return { ops, opTime, setup, first: rows[0] || {} };
+    // latest timestamp among rows
+    let latest = 0;
+    for (const r of rows) {
+      const ts = new Date(r.updated_at || r.created_at || r.submitted_at || 0).getTime();
+      if (ts > latest) latest = ts;
+    }
+    const dateStr = latest ? localDateStr(latest) : '';
+    return { ops, opTime, setup, first: rows[0] || {}, updatedAt: latest, dateStr };
   }
 
   function buildParts(rows) {
@@ -422,12 +502,135 @@
     if (saveBtn) saveBtn.disabled = !val;
   }
 
+  // ─── Suggestion Index (from sequences + inspections) ─────────────────────
+  function newMapOfSets() {
+    return new Map();
+  }
+  function mapAdd(map, keyRaw, valRaw) {
+    const k = norm(keyRaw);
+    const v = String(valRaw || '').trim();
+    if (!k || !v) return;
+    if (!map.has(k)) map.set(k, new Set());
+    map.get(k).add(v);
+  }
+
+  function buildSuggestionIndex() {
+    const idx = {
+      clients: new Set(),
+      projects: new Set(),
+      subAssemblies: new Set(),
+      subSubAssemblies: new Set(),
+      drawings: new Set(),
+      parts: new Set(),
+      tags: new Set(),
+      operators: new Set(),
+      departments: new Set(),
+      operationNames: new Set(),
+      clientToProjects: newMapOfSets(),
+      projectToSubAssemblies: newMapOfSets(),
+      subAssemblyToSubSubs: newMapOfSets(),
+      subSubToDrawings: newMapOfSets(),
+      subSubToParts: newMapOfSets(),
+      partToMeta: new Map() // norm(part) -> meta object (latest wins)
+    };
+
+    let lastPartTs = new Map();
+
+    function ingest({ client, project, subAssembly, subSubAssembly, drawing, part, tag, ts }) {
+      const c = String(client || '').trim();
+      const p = String(project || '').trim();
+      const sa = String(subAssembly || '').trim();
+      const ssa = String(subSubAssembly || '').trim();
+      const d = String(drawing || '').trim();
+      const pt = String(part || '').trim();
+      const tg = String(tag || '').trim();
+
+      if (c) idx.clients.add(c);
+      if (p) idx.projects.add(p);
+      if (sa) idx.subAssemblies.add(sa);
+      if (ssa) idx.subSubAssemblies.add(ssa);
+      if (d) idx.drawings.add(d);
+      if (pt) idx.parts.add(pt);
+      if (tg) idx.tags.add(tg);
+
+      if (c && p) mapAdd(idx.clientToProjects, c, p);
+      if (p && sa) mapAdd(idx.projectToSubAssemblies, p, sa);
+      if (sa && ssa) mapAdd(idx.subAssemblyToSubSubs, sa, ssa);
+      if (ssa && d) mapAdd(idx.subSubToDrawings, ssa, d);
+      if (ssa && pt) mapAdd(idx.subSubToParts, ssa, pt);
+
+      if (pt) {
+        const prevTs = lastPartTs.get(norm(pt)) || 0;
+        if (ts >= prevTs) {
+          lastPartTs.set(norm(pt), ts);
+          idx.partToMeta.set(norm(pt), {
+            client_name: c, project_name: p, sub_assembly_name: sa,
+            sub_sub_assembly_name: ssa, part_drawing: d, tag_no: tg
+          });
+        }
+      }
+    }
+
+    // Saved sequences
+    for (const r of state.rows) {
+      const ts = new Date(r.updated_at || r.created_at || 0).getTime();
+      ingest({
+        client: r.client_name,
+        project: r.project_name,
+        subAssembly: r.sub_assembly_name,
+        subSubAssembly: r.sub_sub_assembly_name,
+        drawing: r.part_drawing,
+        part: r.part_name || r.process_type,
+        tag: r.tag_no,
+        ts
+      });
+      if (r.operator_name) idx.operators.add(String(r.operator_name).trim());
+      if (r.department) idx.departments.add(String(r.department).trim());
+      if (r.operation_name) idx.operationNames.add(String(r.operation_name).trim());
+    }
+
+    // Existing inspections
+    for (const r of state.inspections) {
+      const extra = r.extra_fields || {};
+      const ts = new Date(r.submitted_at || 0).getTime();
+      ingest({
+        client: extra['Customer Name'],
+        project: extra['Project Name'],
+        subAssembly: extra['Subtitle'],
+        subSubAssembly: extra['Sub Sub Assembly'],
+        drawing: extra['Drawing No.'],
+        part: extra['Part Name'],
+        tag: extra['Tag No.'],
+        ts
+      });
+    }
+
+    // Clean empties in operator/dept/opName
+    const clean = set => {
+      for (const v of Array.from(set)) if (!v || !v.trim()) set.delete(v);
+      return set;
+    };
+    clean(idx.operators); clean(idx.departments); clean(idx.operationNames);
+
+    return idx;
+  }
+
+  function sortedSet(set) {
+    return Array.from(set || []).filter(Boolean).sort((a, b) => a.localeCompare(b));
+  }
+
   // ─── Load & View ──────────────────────────────────────────────────────────
   async function loadAll() {
     try {
-      const rows = await api('/api/process-sequences');
-      state.rows = rows || [];
+      const [seqRows, inspRows] = await Promise.all([
+        api('/api/process-sequences'),
+        api('/api/inspections').catch(() => [])
+      ]);
+      state.rows = seqRows || [];
+      state.inspections = inspRows || [];
       state.parts = buildParts(state.rows);
+      state.suggestionIndex = buildSuggestionIndex();
+      populateListFilters();
       render();
     } catch (err) {
       toast('Failed to load: ' + err.message, 'error');
@@ -447,27 +650,93 @@
     else renderEditor();
   }
 
+  // ─── List Filters ─────────────────────────────────────────────────────────
+  function populateListFilters() {
+    const clientSel = document.getElementById('filterClient');
+    const projSel = document.getElementById('filterProject');
+    const partSel = document.getElementById('filterPart');
+    const dateInp = document.getElementById('filterDate');
+
+    const clients = new Set();
+    const projects = new Set();
+    const parts = new Set();
+
+    for (const p of state.parts) {
+      const f = p.summary.first || {};
+      if (f.client_name) clients.add(f.client_name);
+      if (f.project_name) projects.add(f.project_name);
+      const pn = f.part_name || p.type;
+      if (pn) parts.add(pn);
+    }
+
+    function fillSelect(sel, values, placeholder, currentVal) {
+      sel.innerHTML = '';
+      const optAll = document.createElement('option');
+      optAll.value = '';
+      optAll.textContent = placeholder;
+      sel.appendChild(optAll);
+      sortedSet(values).forEach(v => {
+        const o = document.createElement('option');
+        o.value = v;
+        o.textContent = v;
+        if (v === currentVal) o.selected = true;
+        sel.appendChild(o);
+      });
+      // If currentVal not in list, reset
+      if (currentVal && !values.has(currentVal)) sel.value = '';
+    }
+
+    fillSelect(clientSel, clients, 'All Clients', state.filters.client);
+    fillSelect(projSel, projects, 'All Projects', state.filters.project);
+    fillSelect(partSel, parts, 'All Parts', state.filters.part);
+
+    state.filters.client = clientSel.value;
+    state.filters.project = projSel.value;
+    state.filters.part = partSel.value;
+
+    dateInp.value = state.filters.date || '';
+  }
+
+  function getFilteredParts() {
+    const q = state.search.trim().toLowerCase();
+    const { client, project, part, date } = state.filters;
+
+    return state.parts.filter(p => {
+      const f = p.summary.first || {};
+      const pn = f.part_name || p.type || '';
+      if (client && (f.client_name || '') !== client) return false;
+      if (project && (f.project_name || '') !== project) return false;
+      if (part && pn !== part) return false;
+      if (date && p.summary.dateStr !== date) return false;
+
+      if (q) {
+        const hay = [
+          f.part_name, f.project_name, f.client_name, f.sub_assembly_name,
+          f.sub_sub_assembly_name, f.part_drawing, f.tag_no,
+          f.location, f.work_station, p.type
+        ].filter(Boolean).join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
   // ─── List View ────────────────────────────────────────────────────────────
   function renderList() {
     const container = document.getElementById('seqList');
-    const q = state.search.trim().toLowerCase();
+    const info = document.getElementById('listInfo');
+    const items = getFilteredParts();
 
-    let items = state.parts;
-    if (q) {
-      items = items.filter(p => {
-        const f = p.summary.first;
-        return [
-          f.part_name, f.project_name, f.client_name, f.sub_assembly_name,
-          f.part_drawing, f.location, f.work_station, p.type
-        ].filter(Boolean).some(v => String(v).toLowerCase().includes(q));
-      });
-    }
+    const hasFilters = state.search.trim() || state.filters.client || state.filters.project || state.filters.part || state.filters.date;
+    info.textContent = state.parts.length
+      ? `Showing ${items.length} of ${state.parts.length} sequence${state.parts.length === 1 ? '' : 's'}${hasFilters ? ' (filtered)' : ''}`
+      : '';
 
     if (!items.length) {
       container.innerHTML = `<div class="empty">
         <h2>${state.parts.length ? 'No matching sequences' : 'No operation sequences yet'}</h2>
         <p>${state.parts.length
-          ? 'Try a different search term.'
+          ? 'Try adjusting or clearing the filters.'
           : 'Click "+ New Sequence" to create your first part sequence.'}</p>
       </div>`;
       return;
@@ -481,6 +750,8 @@
       const chips = [];
       if (f.location)     chips.push(`<span class="chip">📍 ${esc(f.location)}</span>`);
       if (f.work_station) chips.push(`<span class="chip">🏭 ${esc(f.work_station)}</span>`);
+      if (f.part_drawing) chips.push(`<span class="chip">📐 ${esc(f.part_drawing)}</span>`);
+      if (p.summary.dateStr) chips.push(`<span class="chip">📅 ${esc(p.summary.dateStr)}</span>`);
       chips.push(`<span class="chip">${p.summary.ops} op${p.summary.ops === 1 ? '' : 's'}</span>`);
       chips.push(`<span class="chip">Op ${p.summary.opTime.toFixed(1)}m</span>`);
       chips.push(`<span class="chip">Setup ${p.summary.setup.toFixed(1)}m</span>`);
@@ -602,6 +873,20 @@
         <div class="preview-title">Flow Preview</div>
         <div class="flow" id="flowPreview"></div>
       </div>
+
+      <!-- Datalists for autocomplete suggestions -->
+      <div id="editorDatalists" style="display:none">
+        <datalist id="dl_client_name"></datalist>
+        <datalist id="dl_project_name"></datalist>
+        <datalist id="dl_sub_assembly_name"></datalist>
+        <datalist id="dl_sub_sub_assembly_name"></datalist>
+        <datalist id="dl_part_drawing"></datalist>
+        <datalist id="dl_part_name"></datalist>
+        <datalist id="dl_tag_no"></datalist>
+        <datalist id="dl_operation_name"></datalist>
+        <datalist id="dl_operator_name"></datalist>
+        <datalist id="dl_department"></datalist>
+      </div>
     `;
 
     document.getElementById('backBtn').addEventListener('click', () => {
@@ -615,6 +900,7 @@
     if (delBtn) delBtn.addEventListener('click', () => deleteSequence(state.currentType));
 
     renderMetaGrid();
+    populateEditorDatalists();
     renderOpsList();
     renderAddOpCard();
     renderFlowPreview();
@@ -626,6 +912,97 @@
     document.getElementById('saveBtn').addEventListener('click', saveCurrent);
 
     setDirty(state.dirty);
+  }
+
+  function fillDatalist(id, values) {
+    const dl = document.getElementById(id);
+    if (!dl) return;
+    dl.innerHTML = '';
+    values.forEach(v => {
+      if (!v) return;
+      const o = document.createElement('option');
+      o.value = v;
+      dl.appendChild(o);
+    });
+  }
+
+  function populateEditorDatalists() {
+    const idx = state.suggestionIndex;
+    if (!idx) return;
+
+    const client = state.meta.client_name.trim();
+    const project = state.meta.project_name.trim();
+    const subAssembly = state.meta.sub_assembly_name.trim();
+    const subSub = state.meta.sub_sub_assembly_name.trim();
+
+    fillDatalist('dl_client_name', sortedSet(idx.clients));
+
+    const projSet = client && idx.clientToProjects.get(norm(client))?.size
+      ? idx.clientToProjects.get(norm(client))
+      : idx.projects;
+    fillDatalist('dl_project_name', sortedSet(projSet));
+
+    const subSet = project && idx.projectToSubAssemblies.get(norm(project))?.size
+      ? idx.projectToSubAssemblies.get(norm(project))
+      : idx.subAssemblies;
+    fillDatalist('dl_sub_assembly_name', sortedSet(subSet));
+
+    const subSubSet = subAssembly && idx.subAssemblyToSubSubs.get(norm(subAssembly))?.size
+      ? idx.subAssemblyToSubSubs.get(norm(subAssembly))
+      : idx.subSubAssemblies;
+    fillDatalist('dl_sub_sub_assembly_name', sortedSet(subSubSet));
+
+    const drawSet = subSub && idx.subSubToDrawings.get(norm(subSub))?.size
+      ? idx.subSubToDrawings.get(norm(subSub))
+      : idx.drawings;
+    fillDatalist('dl_part_drawing', sortedSet(drawSet));
+
+    const partSet = subSub && idx.subSubToParts.get(norm(subSub))?.size
+      ? idx.subSubToParts.get(norm(subSub))
+      : idx.parts;
+    fillDatalist('dl_part_name', sortedSet(partSet));
+
+    fillDatalist('dl_tag_no', sortedSet(idx.tags));
+    fillDatalist('dl_operation_name', sortedSet(idx.operationNames));
+    fillDatalist('dl_operator_name', sortedSet(idx.operators));
+    fillDatalist('dl_department', sortedSet(idx.departments));
+  }
+
+  function autoFillMetaFromPart(partVal) {
+    const idx = state.suggestionIndex;
+    if (!idx || !partVal || !partVal.trim()) return;
+    const known = idx.partToMeta.get(norm(partVal));
+    if (!known) return;
+
+    const map = {
+      client_name: known.client_name,
+      project_name: known.project_name,
+      sub_assembly_name: known.sub_assembly_name,
+      sub_sub_assembly_name: known.sub_sub_assembly_name,
+      part_drawing: known.part_drawing,
+      tag_no: known.tag_no
+    };
+
+    let changed = false;
+    for (const [key, val] of Object.entries(map)) {
+      if (!val) continue;
+      if (!state.meta[key] || !String(state.meta[key]).trim()) {
+        state.meta[key] = val;
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      // Update DOM inputs without full re-render
+      document.querySelectorAll('#metaGrid input[data-meta-key], #metaGrid select[data-meta-key]').forEach(el => {
+        const k = el.dataset.metaKey;
+        if (k && el.value !== state.meta[k]) {
+          el.value = state.meta[k] || '';
+        }
+      });
+      populateEditorDatalists();
+      setDirty(true);
+    }
   }
 
   function renderMetaGrid() {
@@ -662,6 +1039,8 @@
         input.type = 'text';
         input.value = state.meta[f.key] || '';
         input.placeholder = f.label;
+        input.autocomplete = 'off';
+        if (f.datalist) input.setAttribute('list', f.datalist);
         input.addEventListener('input', () => {
           state.meta[f.key] = input.value;
           if (f.key === 'part_name') {
@@ -669,10 +1048,19 @@
             if (h) {
               h.textContent = input.value || (state.currentType === NEW_KEY ? 'New Sequence' : state.currentType);
             }
+            autoFillMetaFromPart(input.value);
           }
+          populateEditorDatalists();
           setDirty(true);
         });
+        input.addEventListener('change', () => {
+          if (f.key === 'part_name') {
+            autoFillMetaFromPart(input.value);
+          }
+          populateEditorDatalists();
+        });
       }
+      input.dataset.metaKey = f.key;
       wrap.appendChild(input);
       grid.appendChild(wrap);
     }
@@ -705,6 +1093,7 @@
     nameInput.className = 'seq-name-input';
     nameInput.value = op.operation_name || '';
     nameInput.placeholder = 'Operation name (e.g. Turning)';
+    nameInput.setAttribute('list', 'dl_operation_name');
     nameInput.addEventListener('input', () => {
       op.operation_name = nameInput.value;
       setDirty(true);
@@ -742,21 +1131,24 @@
     fields.appendChild(makeField('Operational Time (min)',
       op.operational_time || '', 'number', v => { op.operational_time = v; refreshTotals(); setDirty(true); },
       'e.g. 15'));
+
     fields.appendChild(makeField('Setup Time (min)',
       op.setup_time || '', 'number', v => { op.setup_time = v; refreshTotals(); setDirty(true); },
       'e.g. 5'));
+
     fields.appendChild(makeField('Operator Name',
       op.operator_name || '', 'text', v => { op.operator_name = v; refreshTotals(); setDirty(true); },
-      'e.g. Abebe'));
+      'e.g. Abebe', 'dl_operator_name'));
+
     fields.appendChild(makeField('Department',
       op.department || '', 'text', v => { op.department = v; setDirty(true); },
-      'Optional'));
+      'Optional', 'dl_department'));
 
     item.appendChild(fields);
     return item;
   }
 
-  function makeField(labelText, value, type, onChange, placeholder = '') {
+  function makeField(labelText, value, type, onChange, placeholder = '', datalistId = '') {
     const wrap = document.createElement('div');
     wrap.className = 'field';
 
@@ -765,10 +1157,13 @@
     wrap.appendChild(label);
 
     const input = document.createElement('input');
+    input.className = 'input';
     input.type = type;
     if (type === 'number') { input.step = '0.1'; input.min = '0'; }
     input.value = value;
     input.placeholder = placeholder;
+    input.autocomplete = 'off';
+    if (datalistId) input.setAttribute('list', datalistId);
     input.addEventListener('input', () => onChange(input.value));
     wrap.appendChild(input);
 
@@ -785,6 +1180,7 @@
     const nameInput = document.createElement('input');
     nameInput.type = 'text';
     nameInput.placeholder = 'Operation name';
+    nameInput.setAttribute('list', 'dl_operation_name');
 
     const opTimeInput = document.createElement('input');
     opTimeInput.type = 'number';
@@ -801,10 +1197,12 @@
     const operatorInput = document.createElement('input');
     operatorInput.type = 'text';
     operatorInput.placeholder = 'Operator name';
+    operatorInput.setAttribute('list', 'dl_operator_name');
 
     const deptInput = document.createElement('input');
     deptInput.type = 'text';
     deptInput.placeholder = 'Department';
+    deptInput.setAttribute('list', 'dl_department');
 
     const addBtn = document.createElement('button');
     addBtn.className = 'btn btn-primary add-op-btn';
@@ -905,8 +1303,16 @@
       operator_name: String(data.operator_name || '').trim(),
       notes: ''
     });
+    // Add new suggestions for future use
+    if (state.suggestionIndex) {
+      if (name) state.suggestionIndex.operationNames.add(name);
+      if (data.operator_name) state.suggestionIndex.operators.add(String(data.operator_name).trim());
+      if (data.department) state.suggestionIndex.departments.add(String(data.department).trim());
+      populateEditorDatalists();
+    }
     setDirty(true);
-    renderEditor();
+    renderOpsList();
+    refreshTotals();
     return true;
   }
 
@@ -916,7 +1322,8 @@
     const [moved] = state.operations.splice(idx, 1);
     state.operations.splice(j, 0, moved);
     setDirty(true);
-    renderEditor();
+    renderOpsList();
+    refreshTotals();
   }
 
   function deleteOp(idx) {
@@ -924,7 +1331,8 @@
     if (!confirm(`Delete operation "${op.operation_name || '#' + (idx + 1)}"?`)) return;
     state.operations.splice(idx, 1);
     setDirty(true);
-    renderEditor();
+    renderOpsList();
+    refreshTotals();
   }
 
   async function saveCurrent() {
@@ -960,9 +1368,9 @@
 
       toast('Sequence saved ✓', 'success');
       state.dirty = false;
-      state.view = 'list';      // 👈 Return to list after saving
+      state.view = 'list';
       state.currentType = null;
-      await loadAll();          // Reload list from DB
+      await loadAll();
     } catch (err) {
       toast('Save failed: ' + err.message, 'error');
       const saveBtn = document.getElementById('saveBtn');
@@ -996,6 +1404,30 @@
 
   document.getElementById('searchInput').addEventListener('input', (e) => {
     state.search = e.target.value;
+    renderList();
+  });
+
+  ['filterClient', 'filterProject', 'filterPart', 'filterDate'].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener('change', () => {
+      state.filters = {
+        client: document.getElementById('filterClient').value,
+        project: document.getElementById('filterProject').value,
+        part: document.getElementById('filterPart').value,
+        date: document.getElementById('filterDate').value
+      };
+      renderList();
+    });
+  });
+
+  document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+    state.search = '';
+    state.filters = { client: '', project: '', part: '', date: '' };
+    document.getElementById('searchInput').value = '';
+    document.getElementById('filterClient').value = '';
+    document.getElementById('filterProject').value = '';
+    document.getElementById('filterPart').value = '';
+    document.getElementById('filterDate').value = '';
     renderList();
   });
 
