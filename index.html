@@ -119,7 +119,6 @@
 
     <div id="mainContent">
 
-        <!-- NAVIGATION BAR: Only Inspection tab remains -->
         <div class="nav-bar no-print">
             <div class="nav-brand"><i class="fa-solid fa-industry"></i> AMIMTDE</div>
             <a href="/" class="active">Inspection</a>
@@ -243,6 +242,19 @@
 
                 <div id="dynamicFieldsContainer"><div class="text-slate-500 text-center py-6 text-sm"><i class="fa-solid fa-circle-notch fa-spin mr-2"></i>Loading inspection table…</div></div>
 
+                <!-- Sequence preview from Operation Sequence (opr.html) -->
+                <div id="sequencePreviewContainer" class="hidden">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <h4 class="font-bold text-emerald-800 text-sm flex items-center gap-2">
+                                <i class="fa-solid fa-diagram-project"></i> Workshop Operation Sequence (from Operation Sequence Builder)
+                            </h4>
+                            <span id="sequenceSummaryMeta" class="text-xs text-emerald-700 font-medium"></span>
+                        </div>
+                        <div id="sequenceFlowDisplay" class="flex flex-wrap gap-2 items-center mt-3 text-sm"></div>
+                    </div>
+                </div>
+
                 <div id="lastOperationContainer" class="mt-2 hidden">
                     <div class="bg-blue-50 border border-blue-200 rounded-xl p-4">
                         <h4 class="font-bold text-blue-800 text-sm flex items-center gap-2"><i class="fa-solid fa-rotate-left"></i> Last Operation for this Part</h4>
@@ -311,7 +323,7 @@
             <div class="card-body"><div id="inspectionHistory" class="max-h-72 overflow-y-auto scrollbar-thin text-sm space-y-1"></div></div>
         </div>
 
-        <div class="text-center text-xs text-slate-400 mt-6 no-print">AMIMTDE · Quality Assurance Directorate v3.1</div>
+        <div class="text-center text-xs text-slate-400 mt-6 no-print">AMIMTDE · Quality Assurance Directorate v3.2</div>
     </div>
 
     <script>
@@ -366,12 +378,264 @@
         let currentProcess = document.getElementById("processType").value;
         let isEditMode = false, editId = null, currentEngineer = '';
         let g_allInspections = [], selectedParts = [], historicalPartQtyMap = new Map();
+        let currentPartSequence = null; // from /api/sequence/by-part
+        let sequencePartsList = [];     // part names from process_sequences
+
         const engineerFromUrl = new URLSearchParams(window.location.search).get('engineer');
         if (engineerFromUrl) {
             currentEngineer = decodeURIComponent(engineerFromUrl);
             const f = document.getElementById('qcEngineerName');
             f.value = currentEngineer; f.readOnly = true; f.classList.add('bg-slate-100', 'cursor-not-allowed');
         }
+
+        // ═════════════════════════════════════════════════════════════════════
+        // SEQUENCE INTEGRATION
+        // ═════════════════════════════════════════════════════════════════════
+
+        function normaliseKey(s) {
+            return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+        }
+
+        const PROCESS_SYNONYMS_JS = {
+            lathe: ['turning', 'turn', 'lathe'],
+            milling: ['milling', 'mill'],
+            drilling: ['drilling', 'drill'],
+            boringhoning: ['boring', 'honing'],
+            grinding: ['grinding', 'grind'],
+            gascutting: ['gas cutting', 'cutting', 'cut'],
+            shearing: ['shearing', 'shear', 'cutting'],
+            punching: ['punching', 'punch'],
+            bending: ['bending', 'bend'],
+            rolling: ['rolling', 'roll'],
+            pressing: ['pressing', 'press'],
+            forging: ['forging', 'forge'],
+            welding: ['welding', 'weld'],
+            assembling: ['assembling', 'assembly', 'fit-up', 'fitup', 'bolting'],
+            fastenersassembly: ['fastener', 'assembling', 'assembly', 'bolting', 'torque'],
+            testing: ['testing', 'test', 'inspection', 'torque check'],
+            painting: ['painting', 'paint', 'coating'],
+            coating: ['coating'],
+            packaging: ['packaging', 'packing', 'shopping', 'dispatch'],
+            polishing: ['polishing', 'polish', 'finishing'],
+            hardening: ['hardening', 'quenching', 'heat treatment'],
+            tempering: ['tempering', 'temper'],
+            casting: ['casting', 'cast'],
+            molding: ['molding', 'moulding', 'mold'],
+            patterncore: ['pattern', 'core']
+        };
+
+        function findSequenceIndex(ops, processTypeVal, processTypeText) {
+            if (!ops || !ops.length) return -1;
+            const candidates = new Set();
+            const vKey = normaliseKey(processTypeVal);
+            const tKey = normaliseKey(processTypeText);
+            if (vKey) {
+                candidates.add(vKey);
+                if (PROCESS_SYNONYMS_JS[vKey]) PROCESS_SYNONYMS_JS[vKey].forEach(x => candidates.add(normaliseKey(x)));
+            }
+            if (tKey) {
+                candidates.add(tKey);
+                const withoutSuffix = tKey.replace(/process|operation/g, '');
+                candidates.add(withoutSuffix);
+                if (PROCESS_SYNONYMS_JS[withoutSuffix]) PROCESS_SYNONYMS_JS[withoutSuffix].forEach(x => candidates.add(normaliseKey(x)));
+            }
+            // Exact
+            for (let i = 0; i < ops.length; i++) {
+                const nKey = normaliseKey(ops[i].operation_name);
+                if (candidates.has(nKey)) return i;
+            }
+            // Substring
+            for (let i = 0; i < ops.length; i++) {
+                const nKey = normaliseKey(ops[i].operation_name);
+                for (const c of candidates) {
+                    if (!c) continue;
+                    if (nKey.includes(c) || c.includes(nKey)) return i;
+                }
+            }
+            return -1;
+        }
+
+        async function loadSequencePartsList() {
+            try {
+                const resp = await fetch('/api/process-sequences');
+                if (!resp.ok) return;
+                const rows = await resp.json();
+                const set = new Set();
+                (rows || []).forEach(r => {
+                    const pn = (r.part_name || r.process_type || '').trim();
+                    if (pn) set.add(pn);
+                });
+                sequencePartsList = Array.from(set);
+                // Merge into allPartNames so datalist shows them
+                sequencePartsList.forEach(p => allPartNames.add(p));
+                refreshAllDatalists();
+            } catch (e) { /* ignore */ }
+        }
+
+        function renderSequencePreview() {
+            const container = document.getElementById('sequencePreviewContainer');
+            const flow = document.getElementById('sequenceFlowDisplay');
+            const summaryMeta = document.getElementById('sequenceSummaryMeta');
+            if (!container || !flow) return;
+
+            if (!currentPartSequence || !currentPartSequence.found || !currentPartSequence.operations?.length) {
+                container.classList.add('hidden');
+                flow.innerHTML = '';
+                summaryMeta.textContent = '';
+                return;
+            }
+
+            container.classList.remove('hidden');
+            const ops = currentPartSequence.operations;
+            const totalOp = ops.reduce((s, o) => s + (+o.operational_time || 0), 0);
+            const totalSetup = ops.reduce((s, o) => s + (+o.setup_time || 0), 0);
+            summaryMeta.textContent = `${ops.length} ops · Op ${totalOp.toFixed(1)}m · Setup ${totalSetup.toFixed(1)}m`;
+
+            flow.innerHTML = '';
+            ops.forEach((op, idx) => {
+                const div = document.createElement('div');
+                div.className = 'bg-white border border-emerald-200 rounded-lg px-3 py-2 text-xs';
+                const sub = [];
+                if (+op.operational_time) sub.push(`Op ${op.operational_time}m`);
+                if (+op.setup_time) sub.push(`Setup ${op.setup_time}m`);
+                if (op.operator_name) sub.push(op.operator_name);
+                div.innerHTML = `<div class="font-semibold text-slate-800">${idx + 1}. ${escapeHtml(op.operation_name)}</div>` +
+                                (sub.length ? `<div class="text-[11px] text-slate-500">${escapeHtml(sub.join(' · '))}</div>` : '');
+                flow.appendChild(div);
+                if (idx < ops.length - 1) {
+                    const arrow = document.createElement('span');
+                    arrow.className = 'text-emerald-600 font-bold';
+                    arrow.textContent = '→';
+                    flow.appendChild(arrow);
+                }
+            });
+        }
+
+        function applySequenceSuggestion({ keepManual = false } = {}) {
+            const input = document.getElementById('suggestedNextOp');
+            const dl = document.getElementById('suggestedNextList');
+            if (!input || !dl) return;
+
+            const ops = currentPartSequence?.found ? currentPartSequence.operations : null;
+            if (!ops || !ops.length) {
+                // fallback to static PROCESS_ORDER
+                populateSuggestedNextOps();
+                return;
+            }
+
+            dl.innerHTML = '';
+            ops.forEach(op => {
+                const o = document.createElement('option');
+                o.value = op.operation_name;
+                dl.appendChild(o);
+            });
+
+            const sel = document.getElementById('processType');
+            const val = sel.value;
+            const txt = sel.options[sel.selectedIndex]?.text || val;
+            const idx = findSequenceIndex(ops, val, txt);
+
+            if (idx >= 0 && idx < ops.length - 1) {
+                const nextOp = ops[idx + 1].operation_name;
+                if (!keepManual || !input.value.trim()) {
+                    input.value = nextOp;
+                }
+            } else if (idx === ops.length - 1) {
+                // Last operation
+                if (!keepManual || !input.value.trim()) input.value = 'Dispatch / Final Inspection';
+            } else if (!keepManual || !input.value.trim()) {
+                // No match yet: suggest first operation if blank
+                if (!input.value.trim()) input.value = ops[0].operation_name;
+            }
+        }
+
+        async function applySequenceDataForPart({ autoFillMeta = true } = {}) {
+            const partInput = document.getElementById('extra_Part_Name');
+            const partName = partInput?.value?.trim();
+            if (!partName) {
+                currentPartSequence = null;
+                renderSequencePreview();
+                populateSuggestedNextOps();
+                return;
+            }
+
+            const projectName = document.getElementById('extra_Project_Name')?.value?.trim() || '';
+            try {
+                const url = `/api/sequence/by-part?part_name=${encodeURIComponent(partName)}` +
+                            (projectName ? `&project_name=${encodeURIComponent(projectName)}` : '');
+                const resp = await fetch(url);
+                if (!resp.ok) return;
+                const data = await resp.json();
+
+                if (!data.found) {
+                    currentPartSequence = null;
+                    renderSequencePreview();
+                    populateSuggestedNextOps();
+                    return;
+                }
+
+                currentPartSequence = data;
+                const meta = data.meta || {};
+
+                if (autoFillMeta) {
+                    const setIfEmpty = (id, val) => {
+                        const el = document.getElementById(id);
+                        if (el && (!el.value || !el.value.trim()) && val) {
+                            el.value = val;
+                        }
+                    };
+                    setIfEmpty('extra_Customer_Name', meta.client_name);
+                    setIfEmpty('extra_Project_Name', meta.project_name);
+                    setIfEmpty('extra_Subtitle', meta.sub_assembly_name);
+                    setIfEmpty('extra_Sub_Sub_Assembly', meta.sub_sub_assembly_name);
+                    setIfEmpty('extra_Drawing_No_', meta.part_drawing);
+                    setIfEmpty('extra_Tag_No_', meta.tag_no);
+                    if (meta.work_station) {
+                        const ws = document.getElementById('extra_Work_Station');
+                        if (ws && (!ws.value || ws.value === 'general')) {
+                            ws.value = meta.work_station.toLowerCase();
+                        }
+                    }
+                    if (meta.location) {
+                        const loc = document.getElementById('extra_Location');
+                        if (loc) {
+                            const foundOpt = Array.from(loc.options).some(o => o.value === meta.location);
+                            if (!foundOpt) {
+                                const opt = document.createElement('option');
+                                opt.value = meta.location;
+                                opt.textContent = meta.location;
+                                loc.appendChild(opt);
+                            }
+                            if (!loc.value) loc.value = meta.location;
+                        }
+                    }
+                    refreshAllDatalists();
+                }
+
+                renderSequencePreview();
+                applySequenceSuggestion({ keepManual: false });
+                if (isAssemblyProcess()) setTimeout(() => { populatePartListMultiSelect(); renderSelectedPartsTable(); updateAssemblyProgress(); }, 200);
+            } catch (e) {
+                console.error('Sequence lookup failed', e);
+            }
+        }
+
+        function attachPartNameSequenceListener() {
+            const pn = document.getElementById('extra_Part_Name');
+            if (!pn) return;
+            let timer = null;
+            pn.addEventListener('change', () => { applySequenceDataForPart({ autoFillMeta: true }); fetchLastOperation(); });
+            pn.addEventListener('input', () => {
+                clearTimeout(timer);
+                timer = setTimeout(() => {
+                    if (pn.value.trim().length >= 2) applySequenceDataForPart({ autoFillMeta: true });
+                }, 400);
+            });
+        }
+
+        // ═════════════════════════════════════════════════════════════════════
+        // EXISTING INSPECTION LOGIC (updated hooks)
+        // ═════════════════════════════════════════════════════════════════════
 
         function getPartListFilters() {
             return {
@@ -511,6 +775,8 @@
                 if (drawing) { allDrawingNos.add(drawing); if (!lastUsedMap.drawing.has(drawing) || ts > lastUsedMap.drawing.get(drawing)) lastUsedMap.drawing.set(drawing, ts); if (!subSubDrawingMap.has(k3)) subSubDrawingMap.set(k3, new Set()); subSubDrawingMap.get(k3).add(drawing); }
                 if (part) { allPartNames.add(part); if (!lastUsedMap.part.has(part) || ts > lastUsedMap.part.get(part)) lastUsedMap.part.set(part, ts); if (!subSubPartMap.has(k3)) subSubPartMap.set(k3, new Set()); subSubPartMap.get(k3).add(part); }
             }
+            // include sequence parts
+            sequencePartsList.forEach(p => allPartNames.add(p));
             refreshAllDatalists();
         }
         function getSortedValues(set, map) { const arr = Array.from(set); arr.sort((a,b) => (map.get(b) || 0) - (map.get(a) || 0)); return arr; }
@@ -528,7 +794,9 @@
             fill('subSubDatalist', getSortedValues(client && title && subtitle && subtitleSubSubMap.has(k2) ? subtitleSubSubMap.get(k2) : allSubSubAssemblies, lastUsedMap.subSub));
             const k3 = k2 + '|' + subSub;
             fill('drawingNoDatalist', getSortedValues(client && title && subtitle && subSub && subSubDrawingMap.has(k3) ? subSubDrawingMap.get(k3) : allDrawingNos, lastUsedMap.drawing));
-            fill('partNameDatalist', getSortedValues(client && title && subtitle && subSub && subSubPartMap.has(k3) ? subSubPartMap.get(k3) : allPartNames, lastUsedMap.part));
+            const partSet = new Set(allPartNames);
+            sequencePartsList.forEach(p => partSet.add(p));
+            fill('partNameDatalist', getSortedValues(partSet, lastUsedMap.part));
         }
         function attachCascadingListeners() {
             ['extra_Customer_Name', 'extra_Project_Name', 'extra_Subtitle', 'extra_Sub_Sub_Assembly'].forEach(id => {
@@ -713,6 +981,7 @@
             html += `</tbody></table></div>`;
             container.innerHTML = html;
             attachCascadingListeners();
+            attachPartNameSequenceListener();
             refreshAllDatalists();
             attachPartListListeners();
             updateVisibility();
@@ -735,6 +1004,9 @@
             populateMachineDropdown();
             populateSuggestedNextOps();
             updateVisibility();
+            if (currentPartSequence?.found) {
+                applySequenceSuggestion({ keepManual: false });
+            }
             if (isAssemblyProcess()) setTimeout(() => { populatePartListMultiSelect(); renderSelectedPartsTable(); updateAssemblyProgress(); }, 300);
         }
 
@@ -804,26 +1076,18 @@
                 }
             }
         }
-        
+
         function computeFailureCost() {
             const mat = parseFloat(document.getElementById("defectedMaterialCost").value) || 0;
             const lab = parseFloat(document.getElementById("laborHours").value) || 0;
             const sal = parseFloat(document.getElementById("salaryPerHour").value) || 0;
             const mh = parseFloat(document.getElementById("machiningHours").value) || 0;
             const mr = parseFloat(document.getElementById("machiningCostPerHr").value) || 0;
-            
-            // Get the defective quantities
             const rework = parseFloat(document.getElementById("reworkQty").value) || 0;
             const reject = parseFloat(document.getElementById("rejectQty").value) || 0;
             const defectiveQty = rework + reject;
-
-            // Base cost per unit/batch
             const baseCost = mat + (lab * sal) + (mh * mr);
-            
-            // Multiply base cost by the total number of defective parts
-            // If defectiveQty is 0, cost is 0
             const total = defectiveQty > 0 ? (baseCost * defectiveQty) : 0;
-            
             document.getElementById("totalInternalFailureCost").value = total.toFixed(2);
             document.getElementById("totalFailureCostDisplay").innerText = total.toFixed(2);
             return total;
@@ -853,6 +1117,9 @@
                     document.getElementById('lastOpRating').textContent = op.acceptance_rating || '—';
                     document.getElementById('lastOpSuggested').textContent = op.suggested_next || '—';
                     dd.classList.remove('hidden'); nd.classList.add('hidden');
+                    // If sequence hasn't provided a suggestion, use last op suggestion
+                    const sug = document.getElementById('suggestedNextOp');
+                    if (sug && !sug.value.trim() && op.suggested_next) sug.value = op.suggested_next;
                 } else { dd.classList.add('hidden'); nd.classList.remove('hidden'); }
             } catch { document.getElementById('lastOpData').classList.add('hidden'); document.getElementById('lastOpNoData').classList.remove('hidden'); }
         }
@@ -870,6 +1137,7 @@
         function resetForm() {
             document.getElementById("inspectionForm").reset();
             selectedParts = [];
+            currentPartSequence = null;
             document.getElementById('totalDeliveredQty').value = 0;
             renderDynamicFields();
             computeFailureCost();
@@ -883,6 +1151,7 @@
             populateSuggestedNextOps();
             document.getElementById('suggestedNextOp').value = '';
             document.getElementById('lastOperationContainer').classList.add('hidden');
+            renderSequencePreview();
             updateVisibility();
             if (isAssemblyProcess()) setTimeout(() => { populatePartListMultiSelect(); renderSelectedPartsTable(); updateAssemblyProgress(); }, 300);
         }
@@ -951,6 +1220,7 @@
                     machining_cost_per_hr: +document.getElementById("machiningCostPerHr").value || 0,
                     total_internal_failure_cost: +document.getElementById("totalInternalFailureCost").value || 0,
                     delivered_qty, accepted_qty, rework_qty, reject_qty, conditional_accept_qty,
+                    current_operation: processTypeText,
                     suggested_next_operation: document.getElementById("suggestedNextOp").value || null
                 };
                 if (isAssemblyProcess()) { payload.total_delivered_qty = total_delivered_qty; payload.selected_parts_count = selected_parts_count; payload.assembly_progress_pct = assembly_progress_pct; }
@@ -1032,16 +1302,32 @@
             if (inspection.suggested_next_operation) sug.value = inspection.suggested_next_operation;
             else populateSuggestedNextOps();
             const pn = document.getElementById('extra_Part_Name')?.value?.trim();
-            if (pn) fetchLastOperation();
+            if (pn) { fetchLastOperation(); applySequenceDataForPart({ autoFillMeta: false }); }
             if (isAssemblyProcess()) setTimeout(() => { populatePartListMultiSelect(); renderSelectedPartsTable(); updateAssemblyProgress(); }, 300);
             updateVisibility();
         }
+
         const PROCESS_ORDER = ["Punching","Rolling","Bending","Welding","Pressing","Milling","Casting","PatternCore","Assembling","Testing","Painting","Packaging","Shearing","Lathe","Drilling","BoringHoning","Grinding","Forging","Molding","Polishing","GasCutting","FastenersAssembly","Hardening","Tempering","Coating"];
+
         function populateSuggestedNextOps() {
             const cur = document.getElementById("processType").value;
             const input = document.getElementById("suggestedNextOp");
             const dl = document.getElementById("suggestedNextList");
             if (!dl || !input) return;
+
+            // If a part sequence exists, populate datalist with its operations
+            if (currentPartSequence?.found && currentPartSequence.operations?.length) {
+                dl.innerHTML = '';
+                currentPartSequence.operations.forEach(op => {
+                    const o = document.createElement('option');
+                    o.value = op.operation_name;
+                    dl.appendChild(o);
+                });
+                applySequenceSuggestion({ keepManual: true });
+                return;
+            }
+
+            // Fallback: static PROCESS_ORDER
             dl.innerHTML = '';
             const idx = PROCESS_ORDER.indexOf(cur);
             if (idx === -1) return;
@@ -1052,6 +1338,7 @@
             }
             if (!input.value.trim() && first) input.value = first;
         }
+
         function attachPartListListeners() {
             const s = document.getElementById('extra_Tag_No_');
             if (s && isAssemblyProcess()) { s.removeEventListener('change', onPartListSelectChange); s.addEventListener('change', onPartListSelectChange); }
@@ -1093,7 +1380,8 @@
         ["defectedMaterialCost","laborHours","salaryPerHour","machiningHours","machiningCostPerHr", "reworkQty", "rejectQty"].forEach(id => document.getElementById(id)?.addEventListener("input", computeFailureCost));
         document.getElementById("startTime")?.addEventListener("change", updateTotalTime);
         document.getElementById("endTime")?.addEventListener("change", updateTotalTime);
-        function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m])); }
+        function escapeHtml(str) { if (!str) return ''; return String(str).replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m])); }
+
         async function scanDocumentAndFill() {
             const fi = document.createElement('input');
             fi.type = 'file'; fi.accept = 'image/*'; fi.capture = 'environment'; fi.style.display = 'none';
@@ -1103,23 +1391,42 @@
                 if (!file) { document.body.removeChild(fi); return; }
                 showToast('Scanning document…', 'info');
                 try {
-                    if (typeof Tesseract === 'undefined') { showToast('OCR not loaded. Please fill manually.', 'error'); document.body.removeChild(fi); return; }
+                    if (typeof Tesseract === 'undefined') {
+                        const script = document.createElement('script');
+                        script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+                        script.onload = async () => {
+                            try {
+                                const { data: { text } } = await Tesseract.recognize(file, 'eng');
+                                fillFromOcr(text);
+                            } catch { showToast('OCR failed. Please fill manually.', 'error'); }
+                            document.body.removeChild(fi);
+                        };
+                        script.onerror = () => { showToast('OCR load failed.', 'error'); document.body.removeChild(fi); };
+                        document.head.appendChild(script);
+                        return;
+                    }
                     const { data: { text } } = await Tesseract.recognize(file, 'eng');
-                    const ext = parseFieldsFromText(text);
-                    const ci = document.getElementById("extra_Customer_Name");
-                    const ti = document.getElementById("extra_Project_Name");
-                    const di = document.getElementById("extra_Drawing_No_");
-                    const pi = document.getElementById("extra_Part_Name");
-                    if (ci && ext.clientName) { ci.value = ext.clientName; refreshAllDatalists(); }
-                    if (ti && ext.projectTitle) ti.value = ext.projectTitle;
-                    if (di && ext.drawingNo) di.value = ext.drawingNo;
-                    if (pi && ext.partName) pi.value = ext.partName;
-                    showToast('Document scanned successfully', 'success');
-                    if (isAssemblyProcess()) setTimeout(() => { populatePartListMultiSelect(); renderSelectedPartsTable(); updateAssemblyProgress(); }, 300);
+                    fillFromOcr(text);
                 } catch { showToast('OCR failed. Please fill manually.', 'error'); }
-                finally { document.body.removeChild(fi); }
+                finally { if (document.body.contains(fi)) document.body.removeChild(fi); }
             };
             fi.click();
+        }
+        function fillFromOcr(text) {
+            const ext = parseFieldsFromText(text);
+            const ci = document.getElementById("extra_Customer_Name");
+            const ti = document.getElementById("extra_Project_Name");
+            const di = document.getElementById("extra_Drawing_No_");
+            const pi = document.getElementById("extra_Part_Name");
+            if (ci && ext.clientName) { ci.value = ext.clientName; refreshAllDatalists(); }
+            if (ti && ext.projectTitle) ti.value = ext.projectTitle;
+            if (di && ext.drawingNo) di.value = ext.drawingNo;
+            if (pi && ext.partName) pi.value = ext.partName;
+            showToast('Document scanned successfully', 'success');
+            if (pi && pi.value.trim()) {
+                applySequenceDataForPart({ autoFillMeta: true }).then(() => fetchLastOperation());
+            }
+            if (isAssemblyProcess()) setTimeout(() => { populatePartListMultiSelect(); renderSelectedPartsTable(); updateAssemblyProgress(); }, 300);
         }
         function parseFieldsFromText(t) {
             const r = { clientName: '', projectTitle: '', drawingNo: '', partName: '' };
@@ -1138,13 +1445,16 @@
             }
             return r;
         }
+
         function initApp() {
+            loadSequencePartsList();
             renderDynamicFields();
             loadHistory();
             populateMachineDropdown();
             populateSuggestedNextOps();
             attachPartListListeners();
             updateVisibility();
+            renderSequencePreview();
             if (isAssemblyProcess()) setTimeout(() => { populatePartListMultiSelect(); renderSelectedPartsTable(); updateAssemblyProgress(); }, 300);
         }
     </script>
