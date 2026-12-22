@@ -59,48 +59,129 @@ function computeCumulativePoints(acceptanceData) {
   return +(ratings.reduce((s, r) => s + (scoreMap[r] ?? 0), 0) / ratings.length).toFixed(3);
 }
 
-/**
- * Look up next operation in process_sequences.
- * identifier can be process_type OR part_name (e.g. "Shaft").
- */
-async function getNextOperationFromSequence(identifier, currentOp) {
-  if (!identifier || !currentOp) return null;
-  const cleanId = String(identifier).trim();
-  const targetOp = String(currentOp).trim().toLowerCase();
-  if (!cleanId || !targetOp) return null;
+// Map inspection process_type to common workshop sequence operation names
+const PROCESS_SYNONYMS = {
+  'lathe': ['turning', 'turn', 'lathe'],
+  'milling': ['milling', 'mill'],
+  'drilling': ['drilling', 'drill'],
+  'boringhoning': ['boring', 'honing'],
+  'grinding': ['grinding', 'grind'],
+  'gascutting': ['gas cutting', 'cutting', 'cut'],
+  'shearing': ['shearing', 'shear', 'cutting'],
+  'punching': ['punching', 'punch'],
+  'bending': ['bending', 'bend'],
+  'rolling': ['rolling', 'roll'],
+  'pressing': ['pressing', 'press'],
+  'forging': ['forging', 'forge'],
+  'welding': ['welding', 'weld'],
+  'assembling': ['assembling', 'assembly', 'fit-up', 'fitup', 'bolting'],
+  'fastenersassembly': ['fastener', 'assembling', 'assembly', 'bolting', 'torque'],
+  'testing': ['testing', 'test', 'inspection', 'torque check'],
+  'painting': ['painting', 'paint', 'coating'],
+  'coating': ['coating', 'coating'],
+  'packaging': ['packaging', 'packing', 'shopping', 'dispatch'],
+  'polishing': ['polishing', 'polish', 'finishing'],
+  'hardening': ['hardening', 'quenching', 'heat treatment'],
+  'tempering': ['tempering', 'temper'],
+  'casting': ['casting', 'cast'],
+  'molding': ['molding', 'moulding', 'mold'],
+  'patterncore': ['pattern', 'core']
+};
 
+function normaliseKey(s) {
+  return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+}
+
+function findOperationIndex(operations, processType, currentOp) {
+  if (!operations || !operations.length) return -1;
+  const targetKey = normaliseKey(processType);
+  const opKey = normaliseKey(currentOp);
+  const candidates = new Set();
+
+  if (processType) {
+    candidates.add(normaliseKey(processType));
+    const syn = PROCESS_SYNONYMS[targetKey];
+    if (syn) syn.forEach(s => candidates.add(normaliseKey(s)));
+  }
+  if (currentOp) {
+    candidates.add(normaliseKey(currentOp));
+  }
+
+  // Exact match first
+  for (let i = 0; i < operations.length; i++) {
+    const nameKey = normaliseKey(operations[i].operation_name);
+    if (candidates.has(nameKey)) return i;
+  }
+  // Substring match
+  for (let i = 0; i < operations.length; i++) {
+    const nameKey = normaliseKey(operations[i].operation_name);
+    for (const c of candidates) {
+      if (!c) continue;
+      if (nameKey.includes(c) || c.includes(nameKey)) return i;
+    }
+  }
+  return -1;
+}
+
+async function fetchSequenceRows({ partName, processType, projectName }) {
   try {
-    // Try exact match on process_type first, then fallback to part_name
-    let rows = [];
-
-    const { data: byType, error: e1 } = await supabase
+    let query = supabase
       .from('process_sequences')
-      .select('sequence_order, operation_name, process_type, part_name')
-      .eq('process_type', cleanId)
+      .select('*')
       .order('sequence_order', { ascending: true });
 
-    if (!e1 && byType && byType.length) {
-      rows = byType;
-    } else {
-      const { data: byPart, error: e2 } = await supabase
+    if (partName) {
+      const clean = String(partName).trim();
+      const { data, error } = await query.ilike('part_name', clean);
+      if (!error && data && data.length) {
+        if (projectName) {
+          const filtered = data.filter(r =>
+            !r.project_name || normaliseKey(r.project_name) === normaliseKey(projectName)
+          );
+          if (filtered.length) return filtered;
+        }
+        return data;
+      }
+      // Fallback: process_type match
+      const { data: d2, error: e2 } = await supabase
         .from('process_sequences')
-        .select('sequence_order, operation_name, process_type, part_name')
-        .ilike('part_name', cleanId)
+        .select('*')
+        .ilike('process_type', clean)
         .order('sequence_order', { ascending: true });
-      if (!e2 && byPart) rows = byPart;
+      if (!e2 && d2 && d2.length) return d2;
     }
 
-    if (!rows.length) return null;
+    if (processType) {
+      const { data: d3, error: e3 } = await supabase
+        .from('process_sequences')
+        .select('*')
+        .ilike('process_type', String(processType).trim())
+        .order('sequence_order', { ascending: true });
+      if (!e3 && d3 && d3.length) return d3;
+    }
 
-    const idx = rows.findIndex(
-      row => String(row.operation_name || '').trim().toLowerCase() === targetOp
-    );
-    if (idx === -1) return null;
-    if (idx < rows.length - 1) return rows[idx + 1].operation_name;
-    return null;
+    return [];
   } catch {
+    return [];
+  }
+}
+
+/**
+ * Next operation from sequence.
+ * Accepts process_type, current_operation (or process type), and part_name.
+ */
+async function getNextOperationFromSequence(processType, currentOp, partName) {
+  const rows = await fetchSequenceRows({ partName, processType });
+  if (!rows.length) return null;
+
+  const idx = findOperationIndex(rows, processType, currentOp);
+  if (idx === -1) {
+    // If no match, return first op only if currentOp is blank
+    if (!currentOp && rows.length) return rows[0].operation_name;
     return null;
   }
+  if (idx < rows.length - 1) return rows[idx + 1].operation_name;
+  return null;
 }
 
 async function buildInspectionRow(req) {
@@ -129,20 +210,14 @@ async function buildInspectionRow(req) {
     ? +((assemblyPartsCount / assemblyTotalParts) * 100).toFixed(1)
     : null;
 
-  const currentOp =
-    req.body.current_operation ||
-    extra['Operation'] ||
-    extra['Process'] ||
-    null;
+  const partName = extra['Part Name'] || req.body.part_name || null;
+  const currentOp = req.body.current_operation || extra['Operation'] || extra['Process'] || processT || null;
 
   const manualNext = req.body.suggested_next_operation || extra['process order'] || null;
   let suggestedNext = manualNext;
 
-  if (!suggestedNext && currentOp) {
-    // Try by process_type, then by part_name from inspection
-    suggestedNext =
-      await getNextOperationFromSequence(processT, currentOp) ||
-      await getNextOperationFromSequence(extra['Part Name'] || req.body.part_name, currentOp);
+  if (!suggestedNext) {
+    suggestedNext = await getNextOperationFromSequence(processT, currentOp, partName);
   }
 
   return {
@@ -153,7 +228,7 @@ async function buildInspectionRow(req) {
     subtitle: extra['Subtitle'] || null,
     sub_sub_assembly: extra['Sub Sub Assembly'] || null,
     drawing_no: extra['Drawing No.'] || null,
-    part_name: extra['Part Name'] || null,
+    part_name: partName,
     tag_no: extra['Tag No.'] || null,
     work_station: extra['Work Station'] || null,
     location: extra['Location'] || null,
@@ -306,16 +381,10 @@ app.post('/api/inspections/last-operation', async (req, res) => {
     if (!all.length) return res.json({ last_operation: null });
     const rec = all.sort((x, y) => new Date(y.submitted_at) - new Date(x.submitted_at))[0];
 
-    const currentOp = rec.current_operation
-                   || rec.extra_fields?.['Operation']
-                   || rec.extra_fields?.['Process']
-                   || null;
-
+    const currentOp = rec.current_operation || rec.extra_fields?.['Operation'] || rec.process_type || null;
     let suggestedNext = rec.suggested_next_operation;
-    if (!suggestedNext && currentOp) {
-      suggestedNext =
-        await getNextOperationFromSequence(rec.process_type, currentOp) ||
-        await getNextOperationFromSequence(rec.part_name, currentOp);
+    if (!suggestedNext) {
+      suggestedNext = await getNextOperationFromSequence(rec.process_type, currentOp, rec.part_name);
     }
 
     res.json({ last_operation: {
@@ -334,7 +403,7 @@ app.post('/api/inspections/last-operation', async (req, res) => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
-// PROCESS SEQUENCES
+// PROCESS SEQUENCES (Operation Sequence Builder)
 // ═══════════════════════════════════════════════════════════════════════════
 
 app.get('/api/process-sequences', async (req, res) => {
@@ -346,6 +415,42 @@ app.get('/api/process-sequences', async (req, res) => {
       .order('sequence_order', { ascending: true });
     if (error) throw error;
     res.json(data || []);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// Lookup sequence by part name (used by inspection form)
+app.get('/api/sequence/by-part', async (req, res) => {
+  try {
+    const { part_name, project_name } = req.query;
+    if (!part_name) return res.json({ found: false, meta: null, operations: [] });
+
+    const rows = await fetchSequenceRows({ partName: part_name, projectName: project_name });
+    if (!rows.length) return res.json({ found: false, meta: null, operations: [] });
+
+    const first = rows[0];
+    res.json({
+      found: true,
+      meta: {
+        client_name: first.client_name || '',
+        project_name: first.project_name || '',
+        sub_assembly_name: first.sub_assembly_name || '',
+        sub_sub_assembly_name: first.sub_sub_assembly_name || '',
+        part_name: first.part_name || first.process_type || part_name,
+        part_drawing: first.part_drawing || '',
+        tag_no: first.tag_no || '',
+        work_station: first.work_station || '',
+        location: first.location || ''
+      },
+      operations: rows.map(r => ({
+        sequence_order: r.sequence_order,
+        operation_name: r.operation_name,
+        operational_time: +r.operational_time || 0,
+        setup_time: +r.setup_time || 0,
+        operator_name: r.operator_name || '',
+        department: r.department || '',
+        notes: r.notes || ''
+      }))
+    });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
@@ -374,7 +479,6 @@ app.put('/api/process-sequences/:process_type', async (req, res) => {
       ? String(meta.part_name).trim()
       : oldType;
 
-    // Delete old rows (and new rows if renamed)
     await supabase.from('process_sequences').delete().eq('process_type', oldType);
     if (newType !== oldType) {
       await supabase.from('process_sequences').delete().eq('process_type', newType);
@@ -394,11 +498,14 @@ app.put('/api/process-sequences/:process_type', async (req, res) => {
         operational_time: parseFloat(op.operational_time) || 0,
         setup_time: parseFloat(op.setup_time) || 0,
         operator_name: op.operator_name ? String(op.operator_name).trim() : null,
+        client_name: meta.client_name ? String(meta.client_name).trim() : null,
         project_name: meta.project_name ? String(meta.project_name).trim() : null,
         sub_assembly_name: meta.sub_assembly_name ? String(meta.sub_assembly_name).trim() : null,
         sub_sub_assembly_name: meta.sub_sub_assembly_name ? String(meta.sub_sub_assembly_name).trim() : null,
         part_name: meta.part_name ? String(meta.part_name).trim() : newType,
         part_drawing: meta.part_drawing ? String(meta.part_drawing).trim() : null,
+        tag_no: meta.tag_no ? String(meta.tag_no).trim() : null,
+        work_station: meta.work_station ? String(meta.work_station).trim() : null,
         location: meta.location ? String(meta.location).trim() : null,
       }))
       .filter(r => r.operation_name);
@@ -431,11 +538,10 @@ app.delete('/api/process-sequences/:process_type', async (req, res) => {
 app.get('/api/sequence/next', async (req, res) => {
   try {
     const { process_type, part_name, current_operation } = req.query;
-    if (!current_operation || (!process_type && !part_name)) {
-      return res.status(400).json({ error: 'part_name (or process_type) and current_operation required' });
+    if (!current_operation && !process_type) {
+      return res.status(400).json({ error: 'current_operation or process_type required' });
     }
-    const identifier = part_name || process_type;
-    const next = await getNextOperationFromSequence(identifier, current_operation);
+    const next = await getNextOperationFromSequence(process_type, current_operation || process_type, part_name);
     res.json({ next_operation: next });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
@@ -519,10 +625,6 @@ app.post('/api/telegram-auth', async (req, res) => {
   );
   res.json({ success: true, token, user: { id: user.telegram_id, name: `${user.first_name} ${user.last_name}`, username: user.username } });
 });
-
-// ═══════════════════════════════════════════════════════════════════════════
-// START
-// ═══════════════════════════════════════════════════════════════════════════
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
