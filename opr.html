@@ -39,7 +39,7 @@
     box-shadow: var(--shadow); margin-bottom: 14px;
   }
   .filter-grid {
-    display: grid; grid-template-columns: repeat(4, 1fr);
+    display: grid; grid-template-columns: repeat(3, 1fr);
     gap: 10px; margin-bottom: 10px;
   }
   .filter-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -86,20 +86,14 @@
 
   .list-card-main { min-width: 0; flex: 1; }
   .list-title {
-    font-size: 15px; font-weight: 700; color: var(--text);
+    font-size: 16px; font-weight: 700; color: var(--text);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .list-sub {
-    font-size: 12.5px; color: var(--text-muted); margin-top: 2px;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  .list-qty {
+    font-size: 13.5px; color: var(--text-muted); margin-top: 4px;
+    font-weight: 500;
   }
-  .list-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .chip {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 2px 8px; border-radius: 999px;
-    background: var(--surface-2); border: 1px solid var(--border);
-    font-size: 11.5px; color: var(--text-muted); font-weight: 500;
-  }
+  .list-qty b { color: var(--text); font-weight: 700; }
   .list-card-actions { display: flex; gap: 6px; flex-shrink: 0; }
 
   .empty {
@@ -344,6 +338,14 @@
           <select id="filterProject"><option value="">All Projects</option></select>
         </div>
         <div class="filter-field">
+          <label>Sub Assembly</label>
+          <select id="filterSubAssembly"><option value="">All Sub Assemblies</option></select>
+        </div>
+        <div class="filter-field">
+          <label>Sub Sub Assembly</label>
+          <select id="filterSubSubAssembly"><option value="">All Sub Sub Assemblies</option></select>
+        </div>
+        <div class="filter-field">
           <label>Part</label>
           <select id="filterPart"><option value="">All Parts</option></select>
         </div>
@@ -375,8 +377,9 @@
     rows: [],
     inspections: [],
     parts: [],
+    suggestionIndex: null,
     search: '',
-    filters: { client: '', project: '', part: '', date: '' },
+    filters: { client: '', project: '', subAssembly: '', subSubAssembly: '', part: '', date: '' },
     currentType: null,
     meta: {
       client_name: '',
@@ -387,7 +390,8 @@
       part_name: '',
       tag_no: '',
       work_station: '',
-      location: ''
+      location: '',
+      quantity: ''
     },
     operations: [],
     dirty: false
@@ -407,7 +411,8 @@
       options: ['', 'machine shop', 'fabrication', 'assembling', 'forging', 'foundry',
                 'finishing', 'heat treatment', 'testing lab', 'packaging', 'other'] },
     { key: 'location',              label: 'Location',                type: 'select',
-      options: ['', 'bahir dar flexible', 'kombolcha', 'transformer', 'other'] }
+      options: ['', 'bahir dar flexible', 'kombolcha', 'transformer', 'other'] },
+    { key: 'quantity',              label: 'Quantity',                type: 'number' }
   ];
 
   // ─── Helpers ──────────────────────────────────────────────────────────────
@@ -456,7 +461,8 @@
   function emptyMeta(partName = '') {
     return {
       client_name: '', project_name: '', sub_assembly_name: '', sub_sub_assembly_name: '',
-      part_drawing: '', part_name: partName, tag_no: '', work_station: '', location: ''
+      part_drawing: '', part_name: partName, tag_no: '', work_station: '', location: '',
+      quantity: ''
     };
   }
 
@@ -464,7 +470,6 @@
     const ops = rows.length;
     const opTime = rows.reduce((s, r) => s + (parseFloat(r.operational_time) || 0), 0);
     const setup = rows.reduce((s, r) => s + (parseFloat(r.setup_time) || 0), 0);
-    // latest timestamp among rows
     let latest = 0;
     for (const r of rows) {
       const ts = new Date(r.updated_at || r.created_at || r.submitted_at || 0).getTime();
@@ -502,10 +507,8 @@
     if (saveBtn) saveBtn.disabled = !val;
   }
 
-  // ─── Suggestion Index (from sequences + inspections) ─────────────────────
-  function newMapOfSets() {
-    return new Map();
-  }
+  // ─── Suggestion Index ─────────────────────────────────────────────────────
+  function newMapOfSets() { return new Map(); }
   function mapAdd(map, keyRaw, valRaw) {
     const k = norm(keyRaw);
     const v = String(valRaw || '').trim();
@@ -531,7 +534,7 @@
       subAssemblyToSubSubs: newMapOfSets(),
       subSubToDrawings: newMapOfSets(),
       subSubToParts: newMapOfSets(),
-      partToMeta: new Map() // norm(part) -> meta object (latest wins)
+      partToMeta: new Map()
     };
 
     let lastPartTs = new Map();
@@ -571,7 +574,6 @@
       }
     }
 
-    // Saved sequences
     for (const r of state.rows) {
       const ts = new Date(r.updated_at || r.created_at || 0).getTime();
       ingest({
@@ -589,7 +591,6 @@
       if (r.operation_name) idx.operationNames.add(String(r.operation_name).trim());
     }
 
-    // Existing inspections
     for (const r of state.inspections) {
       const extra = r.extra_fields || {};
       const ts = new Date(r.submitted_at || 0).getTime();
@@ -605,7 +606,6 @@
       });
     }
 
-    // Clean empties in operator/dept/opName
     const clean = set => {
       for (const v of Array.from(set)) if (!v || !v.trim()) set.delete(v);
       return set;
@@ -654,17 +654,23 @@
   function populateListFilters() {
     const clientSel = document.getElementById('filterClient');
     const projSel = document.getElementById('filterProject');
+    const subSel = document.getElementById('filterSubAssembly');
+    const subSubSel = document.getElementById('filterSubSubAssembly');
     const partSel = document.getElementById('filterPart');
     const dateInp = document.getElementById('filterDate');
 
     const clients = new Set();
     const projects = new Set();
+    const subAssemblies = new Set();
+    const subSubAssemblies = new Set();
     const parts = new Set();
 
     for (const p of state.parts) {
       const f = p.summary.first || {};
       if (f.client_name) clients.add(f.client_name);
       if (f.project_name) projects.add(f.project_name);
+      if (f.sub_assembly_name) subAssemblies.add(f.sub_assembly_name);
+      if (f.sub_sub_assembly_name) subSubAssemblies.add(f.sub_sub_assembly_name);
       const pn = f.part_name || p.type;
       if (pn) parts.add(pn);
     }
@@ -682,16 +688,19 @@
         if (v === currentVal) o.selected = true;
         sel.appendChild(o);
       });
-      // If currentVal not in list, reset
       if (currentVal && !values.has(currentVal)) sel.value = '';
     }
 
     fillSelect(clientSel, clients, 'All Clients', state.filters.client);
     fillSelect(projSel, projects, 'All Projects', state.filters.project);
+    fillSelect(subSel, subAssemblies, 'All Sub Assemblies', state.filters.subAssembly);
+    fillSelect(subSubSel, subSubAssemblies, 'All Sub Sub Assemblies', state.filters.subSubAssembly);
     fillSelect(partSel, parts, 'All Parts', state.filters.part);
 
     state.filters.client = clientSel.value;
     state.filters.project = projSel.value;
+    state.filters.subAssembly = subSel.value;
+    state.filters.subSubAssembly = subSubSel.value;
     state.filters.part = partSel.value;
 
     dateInp.value = state.filters.date || '';
@@ -699,13 +708,15 @@
 
   function getFilteredParts() {
     const q = state.search.trim().toLowerCase();
-    const { client, project, part, date } = state.filters;
+    const { client, project, subAssembly, subSubAssembly, part, date } = state.filters;
 
     return state.parts.filter(p => {
       const f = p.summary.first || {};
       const pn = f.part_name || p.type || '';
       if (client && (f.client_name || '') !== client) return false;
       if (project && (f.project_name || '') !== project) return false;
+      if (subAssembly && (f.sub_assembly_name || '') !== subAssembly) return false;
+      if (subSubAssembly && (f.sub_sub_assembly_name || '') !== subSubAssembly) return false;
       if (part && pn !== part) return false;
       if (date && p.summary.dateStr !== date) return false;
 
@@ -727,7 +738,9 @@
     const info = document.getElementById('listInfo');
     const items = getFilteredParts();
 
-    const hasFilters = state.search.trim() || state.filters.client || state.filters.project || state.filters.part || state.filters.date;
+    const hasFilters = state.search.trim() || state.filters.client || state.filters.project ||
+      state.filters.subAssembly || state.filters.subSubAssembly || state.filters.part || state.filters.date;
+
     info.textContent = state.parts.length
       ? `Showing ${items.length} of ${state.parts.length} sequence${state.parts.length === 1 ? '' : 's'}${hasFilters ? ' (filtered)' : ''}`
       : '';
@@ -745,22 +758,12 @@
     container.innerHTML = items.map(p => {
       const f = p.summary.first || {};
       const title = f.part_name || p.type;
-      const sub = [f.project_name, f.client_name].filter(Boolean).join(' · ');
-
-      const chips = [];
-      if (f.location)     chips.push(`<span class="chip">📍 ${esc(f.location)}</span>`);
-      if (f.work_station) chips.push(`<span class="chip">🏭 ${esc(f.work_station)}</span>`);
-      if (f.part_drawing) chips.push(`<span class="chip">📐 ${esc(f.part_drawing)}</span>`);
-      if (p.summary.dateStr) chips.push(`<span class="chip">📅 ${esc(p.summary.dateStr)}</span>`);
-      chips.push(`<span class="chip">${p.summary.ops} op${p.summary.ops === 1 ? '' : 's'}</span>`);
-      chips.push(`<span class="chip">Op ${p.summary.opTime.toFixed(1)}m</span>`);
-      chips.push(`<span class="chip">Setup ${p.summary.setup.toFixed(1)}m</span>`);
+      const qtyVal = f.quantity != null && f.quantity !== '' ? f.quantity : 0;
 
       return `<div class="list-card" data-type="${esc(p.type)}">
         <div class="list-card-main">
           <div class="list-title">${esc(title)}</div>
-          ${sub ? `<div class="list-sub">${esc(sub)}</div>` : ''}
-          <div class="list-chips">${chips.join('')}</div>
+          <div class="list-qty">Quantity: <b>${esc(qtyVal)}</b></div>
         </div>
         <div class="list-card-actions">
           <button class="btn btn-danger btn-sm delete-btn" data-type="${esc(p.type)}" title="Delete">🗑</button>
@@ -808,7 +811,8 @@
         part_name:             first.part_name || type || '',
         tag_no:                first.tag_no || '',
         work_station:          first.work_station || '',
-        location:              first.location || ''
+        location:              first.location || '',
+        quantity:              first.quantity != null ? String(first.quantity) : ''
       };
       state.operations = rows.map(r => ({
         operation_name: r.operation_name || '',
@@ -874,7 +878,6 @@
         <div class="flow" id="flowPreview"></div>
       </div>
 
-      <!-- Datalists for autocomplete suggestions -->
       <div id="editorDatalists" style="display:none">
         <datalist id="dl_client_name"></datalist>
         <datalist id="dl_project_name"></datalist>
@@ -993,7 +996,6 @@
     }
 
     if (changed) {
-      // Update DOM inputs without full re-render
       document.querySelectorAll('#metaGrid input[data-meta-key], #metaGrid select[data-meta-key]').forEach(el => {
         const k = el.dataset.metaKey;
         if (k && el.value !== state.meta[k]) {
@@ -1034,8 +1036,21 @@
           state.meta[f.key] = input.value;
           setDirty(true);
         });
+      } else if (f.type === 'number') {
+        input = document.createElement('input');
+        input.type = 'number';
+        input.className = 'input';
+        input.min = '0';
+        input.step = 'any';
+        input.value = state.meta[f.key] || '';
+        input.placeholder = f.label;
+        input.addEventListener('input', () => {
+          state.meta[f.key] = input.value;
+          setDirty(true);
+        });
       } else {
         input = document.createElement('input');
+        input.className = 'input';
         input.type = 'text';
         input.value = state.meta[f.key] || '';
         input.placeholder = f.label;
@@ -1303,7 +1318,6 @@
       operator_name: String(data.operator_name || '').trim(),
       notes: ''
     });
-    // Add new suggestions for future use
     if (state.suggestionIndex) {
       if (name) state.suggestionIndex.operationNames.add(name);
       if (data.operator_name) state.suggestionIndex.operators.add(String(data.operator_name).trim());
@@ -1345,7 +1359,6 @@
       if (!confirm(`"${partName}" has no operations. Save anyway?`)) return;
     }
 
-    // Overwrite check when creating or renaming
     if (partName !== state.currentType) {
       const existing = state.parts.find(p =>
         p.type === partName || (p.summary.first.part_name || '') === partName
@@ -1407,12 +1420,14 @@
     renderList();
   });
 
-  ['filterClient', 'filterProject', 'filterPart', 'filterDate'].forEach(id => {
+  ['filterClient', 'filterProject', 'filterSubAssembly', 'filterSubSubAssembly', 'filterPart', 'filterDate'].forEach(id => {
     const el = document.getElementById(id);
     el.addEventListener('change', () => {
       state.filters = {
         client: document.getElementById('filterClient').value,
         project: document.getElementById('filterProject').value,
+        subAssembly: document.getElementById('filterSubAssembly').value,
+        subSubAssembly: document.getElementById('filterSubSubAssembly').value,
         part: document.getElementById('filterPart').value,
         date: document.getElementById('filterDate').value
       };
@@ -1422,10 +1437,12 @@
 
   document.getElementById('clearFiltersBtn').addEventListener('click', () => {
     state.search = '';
-    state.filters = { client: '', project: '', part: '', date: '' };
+    state.filters = { client: '', project: '', subAssembly: '', subSubAssembly: '', part: '', date: '' };
     document.getElementById('searchInput').value = '';
     document.getElementById('filterClient').value = '';
     document.getElementById('filterProject').value = '';
+    document.getElementById('filterSubAssembly').value = '';
+    document.getElementById('filterSubSubAssembly').value = '';
     document.getElementById('filterPart').value = '';
     document.getElementById('filterDate').value = '';
     renderList();
