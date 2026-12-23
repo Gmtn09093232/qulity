@@ -20,7 +20,6 @@
     background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5;
   }
 
-  /* ── Topbar ─────────────────────────────────────────────── */
   .topbar {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
     padding: 12px 18px; background: var(--surface);
@@ -29,19 +28,14 @@
   }
   .topbar h1 { margin: 0; font-size: 16px; font-weight: 700; white-space: nowrap; }
 
-  /* ── Main layout ────────────────────────────────────────── */
   .main { padding: 20px 18px 60px; max-width: 1100px; margin: 0 auto; }
 
-  /* ── Filters ────────────────────────────────────────────── */
   .filter-card {
     background: var(--surface); border: 1px solid var(--border);
     border-radius: var(--radius); padding: 14px;
     box-shadow: var(--shadow); margin-bottom: 14px;
   }
-  .filter-grid {
-    display: grid; grid-template-columns: repeat(3, 1fr);
-    gap: 10px; margin-bottom: 10px;
-  }
+  .filter-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 10px; }
   .filter-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .filter-field label {
     font-size: 11px; font-weight: 700; color: var(--text-muted);
@@ -66,14 +60,9 @@
     outline: none; border-color: var(--primary); background: #fff;
     box-shadow: 0 0 0 3px rgba(37,99,235,.1);
   }
-  .list-info {
-    font-size: 12.5px; color: var(--text-muted);
-    margin-bottom: 10px; padding-left: 2px;
-  }
+  .list-info { font-size: 12.5px; color: var(--text-muted); margin-bottom: 10px; padding-left: 2px; }
 
-  /* ── List view ──────────────────────────────────────────── */
   .seq-list { display: flex; flex-direction: column; gap: 10px; }
-
   .list-card {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     padding: 14px 16px; background: var(--surface);
@@ -83,16 +72,12 @@
   }
   .list-card:hover { border-color: var(--primary); }
   .list-card:active { transform: scale(.995); }
-
   .list-card-main { min-width: 0; flex: 1; }
   .list-title {
     font-size: 16px; font-weight: 700; color: var(--text);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .list-qty {
-    font-size: 13.5px; color: var(--text-muted); margin-top: 4px;
-    font-weight: 500;
-  }
+  .list-qty { font-size: 13.5px; color: var(--text-muted); margin-top: 4px; font-weight: 500; }
   .list-qty b { color: var(--text); font-weight: 700; }
   .list-card-actions { display: flex; gap: 6px; flex-shrink: 0; }
 
@@ -104,11 +89,7 @@
   .empty h2 { margin: 0 0 6px 0; color: var(--text); font-size: 18px; }
   .empty p { margin: 0; font-size: 13.5px; }
 
-  /* ── Editor view ────────────────────────────────────────── */
-  .editor-top {
-    display: flex; align-items: center; gap: 12px;
-    margin-bottom: 16px; flex-wrap: wrap;
-  }
+  .editor-top { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
   .editor-title { flex: 1; min-width: 0; }
   .editor-title h2 {
     margin: 0; font-size: 20px; font-weight: 700;
@@ -209,7 +190,6 @@
     box-shadow: 0 0 0 3px rgba(37,99,235,.12);
   }
 
-  /* ── Save bar ───────────────────────────────────────────── */
   .save-bar {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border);
@@ -225,7 +205,6 @@
     content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--warning);
   }
 
-  /* ── Flow preview ───────────────────────────────────────── */
   .preview {
     margin-top: 16px; padding: 14px 16px;
     background: var(--surface); border: 1px solid var(--border);
@@ -247,7 +226,6 @@
   .flow .arrow { color: var(--text-muted); font-size: 14px; }
   .flow-empty { color: var(--text-muted); font-style: italic; }
 
-  /* ── Buttons ────────────────────────────────────────────── */
   .btn {
     height: 38px; padding: 0 14px;
     border-radius: 8px; border: 1px solid var(--border);
@@ -275,7 +253,6 @@
   .btn-icon.danger:hover { background: #fef2f2; color: var(--danger); border-color: #fecaca; }
   .btn-icon:disabled { opacity: .3; cursor: not-allowed; }
 
-  /* ── Toast ──────────────────────────────────────────────── */
   .toast {
     position: fixed; bottom: 20px; right: 20px;
     padding: 12px 16px; border-radius: 10px;
@@ -290,7 +267,118 @@
   .toast.error { background: var(--danger); }
   .toast.warn { background: var(--warning); }
 
-  /* ── Responsive ─────────────────────────────────────────── */
+  /* ── AI Generator ───────────────────────────────────── */
+  .ai-card {
+    position: relative; border-radius: 14px; padding: 1.5px;
+    background: linear-gradient(135deg, #6366f1, #a855f7 45%, #06b6d4);
+    box-shadow: 0 10px 30px rgba(99,102,241,.12);
+    margin-bottom: 16px;
+  }
+  .ai-card-inner { background: var(--surface); border-radius: 13px; padding: 16px; }
+  .ai-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .ai-title-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .ai-orb {
+    width: 38px; height: 38px; border-radius: 12px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 18px; color: #fff; flex-shrink: 0;
+    background: linear-gradient(135deg, #6366f1, #a855f7 55%, #06b6d4);
+    box-shadow: 0 4px 14px rgba(99,102,241,.35);
+    animation: aiPulse 2.6s ease-in-out infinite;
+  }
+  @keyframes aiPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  .ai-title { font-size: 14.5px; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 6px; }
+  .ai-badge {
+    font-size: 10px; font-weight: 800; letter-spacing: .04em; color: #fff;
+    padding: 1px 6px; border-radius: 999px;
+    background: linear-gradient(135deg, #6366f1, #a855f7);
+  }
+  .ai-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .ai-drop {
+    border: 1.5px dashed #a5b4fc; border-radius: 12px;
+    background: linear-gradient(180deg, rgba(99,102,241,.04), rgba(168,85,247,.03));
+    padding: 18px 14px; text-align: center; cursor: pointer; transition: all .15s;
+  }
+  .ai-drop:hover, .ai-drop.drag {
+    border-color: #6366f1;
+    background: linear-gradient(180deg, rgba(99,102,241,.09), rgba(168,85,247,.06));
+  }
+  .ai-drop-icon { font-size: 22px; margin-bottom: 4px; }
+  .ai-drop-text { font-size: 13px; color: var(--text); }
+  .ai-drop-hint { font-size: 11.5px; color: var(--text-muted); margin-top: 6px; line-height: 1.4; }
+  .ai-file-chip {
+    display: flex; align-items: center; gap: 8px; margin-top: 10px;
+    padding: 8px 10px; border: 1px solid var(--border);
+    border-radius: 10px; background: var(--surface-2);
+  }
+  .ai-file-chip .name { font-weight: 700; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .ai-file-chip .kind {
+    font-size: 10.5px; font-weight: 800; padding: 2px 6px; border-radius: 999px;
+    background: #eef2ff; color: #4338ca; text-transform: uppercase;
+  }
+  .ai-file-chip .size { font-size: 11.5px; color: var(--text-muted); }
+  .ai-file-chip .rm {
+    border: none; background: #fee2e2; color: #b91c1c;
+    border-radius: 8px; width: 26px; height: 26px; cursor: pointer; font-weight: 700;
+  }
+  .ai-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .ai-btn {
+    border: none; color: #fff; font-weight: 700;
+    background: linear-gradient(135deg, #6366f1, #a855f7 55%, #06b6d4);
+    box-shadow: 0 6px 16px rgba(99,102,241,.28);
+  }
+  .ai-btn:hover { filter: brightness(1.06); background: linear-gradient(135deg, #4f46e5, #9333ea 55%, #0891b2); }
+  .ai-btn:disabled { background: #cbd5e1; color: #fff; box-shadow: none; opacity: .85; }
+  .ai-spin {
+    display: inline-block; width: 14px; height: 14px; margin-right: 6px;
+    border: 2px solid rgba(255,255,255,.35); border-top-color: #fff;
+    border-radius: 50%; animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .ai-progress {
+    margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+    background: #0f172a; color: #e2e8f0; font-size: 12.5px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .ai-progress .step { display: flex; align-items: center; gap: 8px; opacity: .55; }
+  .ai-progress .step.active { opacity: 1; color: #fff; font-weight: 600; }
+  .ai-progress .step.done { opacity: .9; color: #86efac; }
+  .ai-progress .dot {
+    width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0;
+    border: 2px solid #64748b; display: inline-block;
+  }
+  .ai-progress .step.active .dot {
+    border-color: rgba(255,255,255,.25); border-top-color: #fff;
+    animation: spin .7s linear infinite;
+  }
+  .ai-progress .step.done .dot { border-color: #22c55e; background: #22c55e; }
+  .ai-result {
+    margin-top: 12px; padding: 12px 14px;
+    border: 1px solid #c7d2fe; border-radius: 12px;
+    background: linear-gradient(180deg, rgba(238,242,255,.7), rgba(255,255,255,.9));
+  }
+  .ai-res-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .ai-res-title { font-size: 13.5px; font-weight: 800; color: #1e1b4b; display: flex; align-items: center; gap: 8px; }
+  .ai-kind { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #e0e7ff; color: #3730a3; }
+  .ai-conf { font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+  .ai-conf.high { background: #dcfce7; color: #166534; }
+  .ai-conf.mid { background: #fef9c3; color: #854d0e; }
+  .ai-conf.low { background: #fee2e2; color: #991b1b; }
+  .ai-summary { font-size: 13px; color: #1e293b; margin: 8px 0 6px; }
+  .ai-conf-bar { height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .ai-conf-bar > div { height: 100%; background: linear-gradient(90deg, #6366f1, #a855f7, #06b6d4); border-radius: 999px; transition: width .5s ease; }
+  .ai-source { font-size: 11.5px; color: var(--text-muted); margin-top: 6px; }
+  .ai-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .ai-chip { font-size: 11.5px; padding: 3px 8px; border-radius: 8px; background: #fff; border: 1px solid #dbeafe; color: #1e3a8a; }
+  .ai-chip b { color: #3730a3; }
+  .ai-reason { margin-top: 10px; font-size: 12.5px; color: #334155; }
+  .ai-reason summary { cursor: pointer; font-weight: 700; color: #4338ca; }
+  .ai-reason ul { margin: 6px 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+  .ai-applied-note {
+    margin-top: 10px; font-size: 12.5px; color: #166534; font-weight: 600;
+    background: #dcfce7; border: 1px solid #86efac; border-radius: 8px; padding: 6px 10px;
+  }
+  .ai-err { color: #991b1b; background: #fee2e2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px; font-size: 13px; }
+
   @media (max-width: 900px) {
     .filter-grid { grid-template-columns: repeat(2, 1fr); }
     .meta-grid { grid-template-columns: repeat(2, 1fr); }
@@ -371,7 +459,6 @@
 (function() {
   'use strict';
 
-  // ─── State ────────────────────────────────────────────────────────────────
   const state = {
     view: 'list',
     rows: [],
@@ -382,20 +469,14 @@
     filters: { client: '', project: '', subAssembly: '', subSubAssembly: '', part: '', date: '' },
     currentType: null,
     meta: {
-      client_name: '',
-      project_name: '',
-      sub_assembly_name: '',
-      sub_sub_assembly_name: '',
-      part_drawing: '',
-      part_name: '',
-      tag_no: '',
-      work_station: '',
-      location: '',
-      quantity: ''
+      client_name: '', project_name: '', sub_assembly_name: '', sub_sub_assembly_name: '',
+      part_drawing: '', part_name: '', tag_no: '', work_station: '', location: '', quantity: ''
     },
     operations: [],
     dirty: false
   };
+
+  const aiState = { file: null, result: null, busy: false, _progressTimer: null, _finishProgress: null };
 
   const NEW_KEY = '__new__';
 
@@ -415,37 +496,27 @@
     { key: 'quantity',              label: 'Quantity',                type: 'number' }
   ];
 
-  // ─── Helpers ──────────────────────────────────────────────────────────────
   const $ = (sel, root = document) => root.querySelector(sel);
-
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[m]));
   }
-
-  function norm(s) {
-    return String(s == null ? '' : s).trim().toLowerCase();
-  }
-
+  function norm(s) { return String(s == null ? '' : s).trim().toLowerCase(); }
   function localDateStr(ts) {
     if (!ts) return '';
     const d = new Date(ts);
     if (isNaN(d.getTime())) return '';
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
+    const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, '0'), day = String(d.getDate()).padStart(2, '0');
     return `${y}-${m}-${day}`;
   }
-
   function toast(message, kind = '') {
     const node = $('#toast');
     node.textContent = message;
     node.className = 'toast show ' + kind;
     clearTimeout(node._timer);
-    node._timer = setTimeout(() => node.classList.remove('show'), 2600);
+    node._timer = setTimeout(() => node.classList.remove('show'), 3200);
   }
-
   async function api(path, options = {}) {
     const opts = { headers: { 'Content-Type': 'application/json' }, ...options };
     if (opts.body && typeof opts.body !== 'string') opts.body = JSON.stringify(opts.body);
@@ -457,15 +528,12 @@
     if (!res.ok) throw new Error((data && data.error) || `Request failed (${res.status})`);
     return data;
   }
-
   function emptyMeta(partName = '') {
     return {
       client_name: '', project_name: '', sub_assembly_name: '', sub_sub_assembly_name: '',
-      part_drawing: '', part_name: partName, tag_no: '', work_station: '', location: '',
-      quantity: ''
+      part_drawing: '', part_name: partName, tag_no: '', work_station: '', location: '', quantity: ''
     };
   }
-
   function summarise(rows) {
     const ops = rows.length;
     const opTime = rows.reduce((s, r) => s + (parseFloat(r.operational_time) || 0), 0);
@@ -475,10 +543,8 @@
       const ts = new Date(r.updated_at || r.created_at || r.submitted_at || 0).getTime();
       if (ts > latest) latest = ts;
     }
-    const dateStr = latest ? localDateStr(latest) : '';
-    return { ops, opTime, setup, first: rows[0] || {}, updatedAt: latest, dateStr };
+    return { ops, opTime, setup, first: rows[0] || {}, updatedAt: latest, dateStr: latest ? localDateStr(latest) : '' };
   }
-
   function buildParts(rows) {
     const map = new Map();
     for (const r of rows) {
@@ -498,7 +564,6 @@
     });
     return arr;
   }
-
   function setDirty(val) {
     state.dirty = val;
     const ind = document.getElementById('dirtyIndicator');
@@ -507,64 +572,39 @@
     if (saveBtn) saveBtn.disabled = !val;
   }
 
-  // ─── Suggestion Index ─────────────────────────────────────────────────────
+  /* ── Suggestions index ── */
   function newMapOfSets() { return new Map(); }
-  function mapAdd(map, keyRaw, valRaw) {
-    const k = norm(keyRaw);
-    const v = String(valRaw || '').trim();
+  function mapAdd(map, kRaw, vRaw) {
+    const k = norm(kRaw), v = String(vRaw || '').trim();
     if (!k || !v) return;
     if (!map.has(k)) map.set(k, new Set());
     map.get(k).add(v);
   }
-
   function buildSuggestionIndex() {
     const idx = {
-      clients: new Set(),
-      projects: new Set(),
-      subAssemblies: new Set(),
-      subSubAssemblies: new Set(),
-      drawings: new Set(),
-      parts: new Set(),
-      tags: new Set(),
-      operators: new Set(),
-      departments: new Set(),
-      operationNames: new Set(),
-      clientToProjects: newMapOfSets(),
-      projectToSubAssemblies: newMapOfSets(),
-      subAssemblyToSubSubs: newMapOfSets(),
-      subSubToDrawings: newMapOfSets(),
-      subSubToParts: newMapOfSets(),
-      partToMeta: new Map()
+      clients: new Set(), projects: new Set(), subAssemblies: new Set(), subSubAssemblies: new Set(),
+      drawings: new Set(), parts: new Set(), tags: new Set(), operators: new Set(),
+      departments: new Set(), operationNames: new Set(),
+      clientToProjects: newMapOfSets(), projectToSubAssemblies: newMapOfSets(),
+      subAssemblyToSubSubs: newMapOfSets(), subSubToDrawings: newMapOfSets(),
+      subSubToParts: newMapOfSets(), partToMeta: new Map()
     };
-
-    let lastPartTs = new Map();
-
+    const lastPartTs = new Map();
     function ingest({ client, project, subAssembly, subSubAssembly, drawing, part, tag, ts }) {
-      const c = String(client || '').trim();
-      const p = String(project || '').trim();
-      const sa = String(subAssembly || '').trim();
-      const ssa = String(subSubAssembly || '').trim();
-      const d = String(drawing || '').trim();
-      const pt = String(part || '').trim();
-      const tg = String(tag || '').trim();
-
-      if (c) idx.clients.add(c);
-      if (p) idx.projects.add(p);
-      if (sa) idx.subAssemblies.add(sa);
-      if (ssa) idx.subSubAssemblies.add(ssa);
-      if (d) idx.drawings.add(d);
-      if (pt) idx.parts.add(pt);
-      if (tg) idx.tags.add(tg);
-
+      const c = String(client || '').trim(), p = String(project || '').trim();
+      const sa = String(subAssembly || '').trim(), ssa = String(subSubAssembly || '').trim();
+      const d = String(drawing || '').trim(), pt = String(part || '').trim(), tg = String(tag || '').trim();
+      if (c) idx.clients.add(c); if (p) idx.projects.add(p);
+      if (sa) idx.subAssemblies.add(sa); if (ssa) idx.subSubAssemblies.add(ssa);
+      if (d) idx.drawings.add(d); if (pt) idx.parts.add(pt); if (tg) idx.tags.add(tg);
       if (c && p) mapAdd(idx.clientToProjects, c, p);
       if (p && sa) mapAdd(idx.projectToSubAssemblies, p, sa);
       if (sa && ssa) mapAdd(idx.subAssemblyToSubSubs, sa, ssa);
       if (ssa && d) mapAdd(idx.subSubToDrawings, ssa, d);
       if (ssa && pt) mapAdd(idx.subSubToParts, ssa, pt);
-
       if (pt) {
-        const prevTs = lastPartTs.get(norm(pt)) || 0;
-        if (ts >= prevTs) {
+        const prev = lastPartTs.get(norm(pt)) || 0;
+        if (ts >= prev) {
           lastPartTs.set(norm(pt), ts);
           idx.partToMeta.set(norm(pt), {
             client_name: c, project_name: p, sub_assembly_name: sa,
@@ -573,53 +613,30 @@
         }
       }
     }
-
     for (const r of state.rows) {
       const ts = new Date(r.updated_at || r.created_at || 0).getTime();
-      ingest({
-        client: r.client_name,
-        project: r.project_name,
-        subAssembly: r.sub_assembly_name,
-        subSubAssembly: r.sub_sub_assembly_name,
-        drawing: r.part_drawing,
-        part: r.part_name || r.process_type,
-        tag: r.tag_no,
-        ts
-      });
+      ingest({ client: r.client_name, project: r.project_name, subAssembly: r.sub_assembly_name,
+        subSubAssembly: r.sub_sub_assembly_name, drawing: r.part_drawing,
+        part: r.part_name || r.process_type, tag: r.tag_no, ts });
       if (r.operator_name) idx.operators.add(String(r.operator_name).trim());
       if (r.department) idx.departments.add(String(r.department).trim());
       if (r.operation_name) idx.operationNames.add(String(r.operation_name).trim());
     }
-
     for (const r of state.inspections) {
       const extra = r.extra_fields || {};
       const ts = new Date(r.submitted_at || 0).getTime();
-      ingest({
-        client: extra['Customer Name'],
-        project: extra['Project Name'],
-        subAssembly: extra['Subtitle'],
-        subSubAssembly: extra['Sub Sub Assembly'],
-        drawing: extra['Drawing No.'],
-        part: extra['Part Name'],
-        tag: extra['Tag No.'],
-        ts
-      });
+      ingest({ client: extra['Customer Name'], project: extra['Project Name'],
+        subAssembly: extra['Subtitle'], subSubAssembly: extra['Sub Sub Assembly'],
+        drawing: extra['Drawing No.'], part: extra['Part Name'], tag: extra['Tag No.'], ts });
     }
-
-    const clean = set => {
-      for (const v of Array.from(set)) if (!v || !v.trim()) set.delete(v);
-      return set;
-    };
-    clean(idx.operators); clean(idx.departments); clean(idx.operationNames);
-
+    for (const s of [idx.operators, idx.departments, idx.operationNames]) {
+      for (const v of Array.from(s)) if (!v || !v.trim()) s.delete(v);
+    }
     return idx;
   }
+  function sortedSet(set) { return Array.from(set || []).filter(Boolean).sort((a, b) => a.localeCompare(b)); }
 
-  function sortedSet(set) {
-    return Array.from(set || []).filter(Boolean).sort((a, b) => a.localeCompare(b));
-  }
-
-  // ─── Load & View ──────────────────────────────────────────────────────────
+  /* ── Load / views ── */
   async function loadAll() {
     try {
       const [seqRows, inspRows] = await Promise.all([
@@ -632,25 +649,20 @@
       state.suggestionIndex = buildSuggestionIndex();
       populateListFilters();
       render();
-    } catch (err) {
-      toast('Failed to load: ' + err.message, 'error');
-    }
+    } catch (err) { toast('Failed to load: ' + err.message, 'error'); }
   }
-
   function render() {
     const listView = document.getElementById('listView');
     const editorView = document.getElementById('editorView');
     const newBtn = document.getElementById('newSeqBtn');
-
     listView.style.display = state.view === 'list' ? '' : 'none';
     editorView.style.display = state.view === 'editor' ? '' : 'none';
     newBtn.style.display = state.view === 'list' ? '' : 'none';
-
     if (state.view === 'list') renderList();
     else renderEditor();
   }
 
-  // ─── List Filters ─────────────────────────────────────────────────────────
+  /* ── Filters ── */
   function populateListFilters() {
     const clientSel = document.getElementById('filterClient');
     const projSel = document.getElementById('filterProject');
@@ -659,12 +671,7 @@
     const partSel = document.getElementById('filterPart');
     const dateInp = document.getElementById('filterDate');
 
-    const clients = new Set();
-    const projects = new Set();
-    const subAssemblies = new Set();
-    const subSubAssemblies = new Set();
-    const parts = new Set();
-
+    const clients = new Set(), projects = new Set(), subAssemblies = new Set(), subSubAssemblies = new Set(), parts = new Set();
     for (const p of state.parts) {
       const f = p.summary.first || {};
       if (f.client_name) clients.add(f.client_name);
@@ -674,42 +681,34 @@
       const pn = f.part_name || p.type;
       if (pn) parts.add(pn);
     }
-
     function fillSelect(sel, values, placeholder, currentVal) {
       sel.innerHTML = '';
-      const optAll = document.createElement('option');
-      optAll.value = '';
-      optAll.textContent = placeholder;
-      sel.appendChild(optAll);
+      const all = document.createElement('option');
+      all.value = ''; all.textContent = placeholder;
+      sel.appendChild(all);
       sortedSet(values).forEach(v => {
         const o = document.createElement('option');
-        o.value = v;
-        o.textContent = v;
+        o.value = v; o.textContent = v;
         if (v === currentVal) o.selected = true;
         sel.appendChild(o);
       });
       if (currentVal && !values.has(currentVal)) sel.value = '';
     }
-
     fillSelect(clientSel, clients, 'All Clients', state.filters.client);
     fillSelect(projSel, projects, 'All Projects', state.filters.project);
     fillSelect(subSel, subAssemblies, 'All Sub Assemblies', state.filters.subAssembly);
     fillSelect(subSubSel, subSubAssemblies, 'All Sub Sub Assemblies', state.filters.subSubAssembly);
     fillSelect(partSel, parts, 'All Parts', state.filters.part);
-
     state.filters.client = clientSel.value;
     state.filters.project = projSel.value;
     state.filters.subAssembly = subSel.value;
     state.filters.subSubAssembly = subSubSel.value;
     state.filters.part = partSel.value;
-
     dateInp.value = state.filters.date || '';
   }
-
   function getFilteredParts() {
     const q = state.search.trim().toLowerCase();
     const { client, project, subAssembly, subSubAssembly, part, date } = state.filters;
-
     return state.parts.filter(p => {
       const f = p.summary.first || {};
       const pn = f.part_name || p.type || '';
@@ -719,47 +718,32 @@
       if (subSubAssembly && (f.sub_sub_assembly_name || '') !== subSubAssembly) return false;
       if (part && pn !== part) return false;
       if (date && p.summary.dateStr !== date) return false;
-
       if (q) {
-        const hay = [
-          f.part_name, f.project_name, f.client_name, f.sub_assembly_name,
-          f.sub_sub_assembly_name, f.part_drawing, f.tag_no,
-          f.location, f.work_station, p.type
-        ].filter(Boolean).join(' ').toLowerCase();
+        const hay = [f.part_name, f.project_name, f.client_name, f.sub_assembly_name,
+          f.sub_sub_assembly_name, f.part_drawing, f.tag_no, f.location, f.work_station, p.type]
+          .filter(Boolean).join(' ').toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
   }
-
-  // ─── List View ────────────────────────────────────────────────────────────
   function renderList() {
     const container = document.getElementById('seqList');
     const info = document.getElementById('listInfo');
     const items = getFilteredParts();
-
     const hasFilters = state.search.trim() || state.filters.client || state.filters.project ||
       state.filters.subAssembly || state.filters.subSubAssembly || state.filters.part || state.filters.date;
-
     info.textContent = state.parts.length
-      ? `Showing ${items.length} of ${state.parts.length} sequence${state.parts.length === 1 ? '' : 's'}${hasFilters ? ' (filtered)' : ''}`
-      : '';
-
+      ? `Showing ${items.length} of ${state.parts.length} sequence${state.parts.length === 1 ? '' : 's'}${hasFilters ? ' (filtered)' : ''}` : '';
     if (!items.length) {
-      container.innerHTML = `<div class="empty">
-        <h2>${state.parts.length ? 'No matching sequences' : 'No operation sequences yet'}</h2>
-        <p>${state.parts.length
-          ? 'Try adjusting or clearing the filters.'
-          : 'Click "+ New Sequence" to create your first part sequence.'}</p>
-      </div>`;
+      container.innerHTML = `<div class="empty"><h2>${state.parts.length ? 'No matching sequences' : 'No operation sequences yet'}</h2>
+        <p>${state.parts.length ? 'Try adjusting or clearing the filters.' : 'Click "+ New Sequence" — you can generate a sequence automatically with AI from a SolidWorks STEP/STL or drawing PDF/PNG.'}</p></div>`;
       return;
     }
-
     container.innerHTML = items.map(p => {
       const f = p.summary.first || {};
       const title = f.part_name || p.type;
       const qtyVal = f.quantity != null && f.quantity !== '' ? f.quantity : 0;
-
       return `<div class="list-card" data-type="${esc(p.type)}">
         <div class="list-card-main">
           <div class="list-title">${esc(title)}</div>
@@ -771,28 +755,27 @@
         </div>
       </div>`;
     }).join('');
-
     container.querySelectorAll('.list-card').forEach(card => {
-      card.addEventListener('click', (e) => {
+      card.addEventListener('click', e => {
         if (e.target.closest('.delete-btn')) return;
         openEditor(card.dataset.type);
       });
     });
-
     container.querySelectorAll('.delete-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        deleteSequence(btn.dataset.type);
-      });
+      btn.addEventListener('click', e => { e.stopPropagation(); deleteSequence(btn.dataset.type); });
     });
   }
 
-  // ─── Open Editor ──────────────────────────────────────────────────────────
+  /* ── Open editor ── */
   function openEditor(type) {
     if (state.dirty && !confirm('Discard unsaved changes?')) return;
-
     state.currentType = type;
     state.dirty = false;
+
+    aiState.file = null;
+    aiState.result = null;
+    if (aiState._progressTimer) { clearInterval(aiState._progressTimer); aiState._progressTimer = null; }
+    aiState._finishProgress = null;
 
     if (type === NEW_KEY) {
       state.meta = emptyMeta('');
@@ -803,38 +786,389 @@
         .sort((a, b) => (a.sequence_order || 0) - (b.sequence_order || 0));
       const first = rows[0] || {};
       state.meta = {
-        client_name:           first.client_name || '',
-        project_name:          first.project_name || '',
-        sub_assembly_name:     first.sub_assembly_name || '',
-        sub_sub_assembly_name: first.sub_sub_assembly_name || '',
-        part_drawing:          first.part_drawing || '',
-        part_name:             first.part_name || type || '',
-        tag_no:                first.tag_no || '',
-        work_station:          first.work_station || '',
-        location:              first.location || '',
-        quantity:              first.quantity != null ? String(first.quantity) : ''
+        client_name: first.client_name || '', project_name: first.project_name || '',
+        sub_assembly_name: first.sub_assembly_name || '', sub_sub_assembly_name: first.sub_sub_assembly_name || '',
+        part_drawing: first.part_drawing || '', part_name: first.part_name || type || '',
+        tag_no: first.tag_no || '', work_station: first.work_station || '',
+        location: first.location || '', quantity: first.quantity != null ? String(first.quantity) : ''
       };
       state.operations = rows.map(r => ({
-        operation_name: r.operation_name || '',
-        department: r.department || '',
+        operation_name: r.operation_name || '', department: r.department || '',
         operational_time: r.operational_time != null ? String(r.operational_time) : '',
         setup_time: r.setup_time != null ? String(r.setup_time) : '',
-        operator_name: r.operator_name || '',
-        notes: r.notes || ''
+        operator_name: r.operator_name || '', notes: r.notes || ''
       }));
     }
-
     state.view = 'editor';
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  // ─── Editor View ──────────────────────────────────────────────────────────
+  /* ── AI panel HTML / wiring ── */
+  function aiCardInnerHtml() {
+    return `
+      <div class="ai-head">
+        <div class="ai-title-wrap">
+          <span class="ai-orb">✨</span>
+          <div>
+            <div class="ai-title">AI Sequence Generator <span class="ai-badge">AI</span></div>
+            <div class="ai-sub">Upload SolidWorks STEP/STL or drawing PDF/PNG — AI detects features &amp; drafts operations</div>
+          </div>
+        </div>
+      </div>
+      <div class="ai-drop" id="aiDrop">
+        <input type="file" id="aiFile" hidden accept=".step,.stp,.stl,.pdf,.png,.jpg,.jpeg,.sldprt" />
+        <div class="ai-drop-icon">⬆️</div>
+        <div class="ai-drop-text"><b>Click or drop a file</b> · STEP (.step/.stp), STL, drawing PDF, PNG/JPG</div>
+        <div class="ai-drop-hint">SolidWorks <b>.sldprt</b> is proprietary — in SolidWorks use <b>File → Save As → STEP</b>, or export the drawing as <b>PDF/PNG</b>.</div>
+      </div>
+      <div class="ai-file-chip" id="aiFileChip" style="display:none"></div>
+      <div class="ai-actions">
+        <button type="button" class="btn ai-btn" id="aiGenerateBtn" disabled>✨ Generate Sequence with AI</button>
+        <button type="button" class="btn" id="aiClearBtn" style="display:none">✕ Clear</button>
+      </div>
+      <div class="ai-progress" id="aiProgress" style="display:none"></div>
+      <div class="ai-result" id="aiResult" style="display:none"></div>
+    `;
+  }
+
+  function wireAiPanel() {
+    const drop = document.getElementById('aiDrop');
+    const fileInput = document.getElementById('aiFile');
+    const genBtn = document.getElementById('aiGenerateBtn');
+    const clearBtn = document.getElementById('aiClearBtn');
+    if (!drop || !fileInput) return;
+
+    drop.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+      const f = fileInput.files && fileInput.files[0];
+      fileInput.value = '';
+      if (f) handleAiFilePicked(f);
+    });
+    ['dragover', 'dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag'); }));
+    ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('drag'); }));
+    drop.addEventListener('drop', e => {
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) handleAiFilePicked(f);
+    });
+    genBtn.addEventListener('click', handleAiGenerate);
+    clearBtn.addEventListener('click', () => { aiState.file = null; aiState.result = null; renderAiFileChip(); renderAiResultReset(); });
+    renderAiFileChip();
+  }
+
+  function handleAiFilePicked(file) {
+    const lower = file.name.toLowerCase();
+    if (lower.endsWith('.sldprt')) {
+      toast('SolidWorks .sldprt is proprietary — export STEP (File → Save As → STEP) or export drawing as PDF/PNG', 'warn');
+      return;
+    }
+    if (!/\.(step|stp|stl|pdf|png|jpe?g)$/i.test(lower)) {
+      toast('Unsupported file. Use STEP, STL, PDF, PNG or JPG.', 'warn');
+      return;
+    }
+    const isCad = /\.(step|stp|stl)$/i.test(lower);
+    const maxMB = isCad ? 15 : 20;
+    if (file.size > maxMB * 1024 * 1024) { toast(`File too large (max ${maxMB} MB)`, 'error'); return; }
+    aiState.file = file;
+    aiState.result = null;
+    renderAiFileChip();
+    renderAiResultReset();
+  }
+
+  function renderAiFileChip() {
+    const chip = document.getElementById('aiFileChip');
+    const genBtn = document.getElementById('aiGenerateBtn');
+    const clearBtn = document.getElementById('aiClearBtn');
+    if (!chip) return;
+    if (!aiState.file) {
+      chip.style.display = 'none'; chip.innerHTML = '';
+      if (genBtn) genBtn.disabled = true;
+      if (clearBtn) clearBtn.style.display = 'none';
+      return;
+    }
+    const f = aiState.file;
+    const lower = f.name.toLowerCase();
+    const kind = /\.(step|stp)$/i.test(lower) ? 'STEP' : /\.stl$/i.test(lower) ? 'STL' : /\.pdf$/i.test(lower) ? 'PDF' : 'IMAGE';
+    const size = f.size > 1024 * 1024 ? (f.size / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB';
+    chip.style.display = 'flex';
+    chip.innerHTML = `<span class="kind">${kind}</span><span class="name">${esc(f.name)}</span><span class="size">${size}</span><button type="button" class="rm" id="aiRemoveFile" title="Remove">✕</button>`;
+    chip.querySelector('#aiRemoveFile').addEventListener('click', () => { aiState.file = null; renderAiFileChip(); });
+    if (genBtn) genBtn.disabled = aiState.busy;
+    if (clearBtn) clearBtn.style.display = '';
+  }
+
+  function renderAiResultReset() {
+    const box = document.getElementById('aiResult');
+    if (box) { box.style.display = 'none'; box.innerHTML = ''; }
+  }
+
+  function setAiBusy(b) {
+    aiState.busy = b;
+    const btn = document.getElementById('aiGenerateBtn');
+    if (btn) {
+      btn.disabled = b || !aiState.file;
+      btn.innerHTML = b ? '<span class="ai-spin"></span> AI is working…' : '✨ Generate Sequence with AI';
+    }
+    const clearB = document.getElementById('aiClearBtn');
+    if (clearB) clearB.disabled = b;
+  }
+
+  function startAiProgress(labels) {
+    const box = document.getElementById('aiProgress');
+    if (!box) return;
+    box.style.display = 'flex';
+    box.innerHTML = labels.map((l, i) => `<div class="step" data-i="${i}"><span class="dot"></span><span>${esc(l)}</span></div>`).join('');
+    const steps = Array.from(box.querySelectorAll('.step'));
+    let i = 0;
+    const paint = () => steps.forEach((s, k) => { s.classList.toggle('done', k < i); s.classList.toggle('active', k === i); });
+    paint();
+    aiState._progressTimer = setInterval(() => { if (i < steps.length - 1) { i++; paint(); } }, 550);
+    aiState._finishProgress = () => {
+      clearInterval(aiState._progressTimer);
+      aiState._progressTimer = null;
+      steps.forEach(s => { s.classList.remove('active'); s.classList.add('done'); });
+    };
+  }
+  function finishAiProgress(hide) {
+    if (aiState._finishProgress) { aiState._finishProgress(); aiState._finishProgress = null; }
+    const box = document.getElementById('aiProgress');
+    if (box) setTimeout(() => { box.style.display = 'none'; box.innerHTML = ''; }, hide ? 400 : 1400);
+  }
+
+  /* ── File reading / OCR / PDF helpers ── */
+  function loadScriptOnce(src) {
+    return new Promise((res, rej) => {
+      if (document.querySelector(`script[src="${src}"]`)) return res();
+      const s = document.createElement('script');
+      s.src = src; s.onload = () => res(); s.onerror = () => rej(new Error('Failed to load ' + src));
+      document.head.appendChild(s);
+    });
+  }
+  function fileToDataUrl(file) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result || ''));
+      r.onerror = () => rej(new Error('Could not read file'));
+      r.readAsDataURL(file);
+    });
+  }
+  async function readFileBase64(file) {
+    const d = await fileToDataUrl(file);
+    const i = d.indexOf(',');
+    return i >= 0 ? d.slice(i + 1) : d;
+  }
+  async function ensureTesseract() {
+    if (window.Tesseract) return window.Tesseract;
+    await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+    if (!window.Tesseract) throw new Error('OCR engine failed to load');
+    return window.Tesseract;
+  }
+  async function ocrImage(file) {
+    const T = await ensureTesseract();
+    const { data: { text } } = await T.recognize(file, 'eng');
+    return text || '';
+  }
+  async function ensurePdfJs() {
+    if (window.pdfjsLib) return window.pdfjsLib;
+    await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+    if (!window.pdfjsLib) throw new Error('PDF engine failed to load');
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    return window.pdfjsLib;
+  }
+  async function extractPdfText(file) {
+    const pdfjs = await ensurePdfJs();
+    const data = new Uint8Array(await file.arrayBuffer());
+    const pdf = await pdfjs.getDocument({ data }).promise;
+    let text = '';
+    const maxPages = Math.min(pdf.numPages, 8);
+    for (let p = 1; p <= maxPages; p++) {
+      const page = await pdf.getPage(p);
+      const tc = await page.getTextContent();
+      text += (tc.items || []).map(it => it.str || '').join(' ') + '\n';
+    }
+    return text;
+  }
+  async function ocrPdfPages(file) {
+    const pdfjs = await ensurePdfJs();
+    const T = await ensureTesseract();
+    const data = new Uint8Array(await file.arrayBuffer());
+    const pdf = await pdfjs.getDocument({ data }).promise;
+    let text = '';
+    const maxPages = Math.min(pdf.numPages, 3);
+    for (let p = 1; p <= maxPages; p++) {
+      const page = await pdf.getPage(p);
+      const vp1 = page.getViewport({ scale: 1 });
+      const scale = Math.min(2.5, 1800 / Math.max(vp1.width, vp1.height));
+      const vp = page.getViewport({ scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
+      const ctx = canvas.getContext('2d');
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      const { data: { text: t } } = await T.recognize(canvas.toDataURL('image/png'), 'eng');
+      text += (t || '') + '\n';
+    }
+    return text;
+  }
+  function loadImg(src) {
+    return new Promise((res, rej) => {
+      const im = new Image();
+      im.onload = () => res(im); im.onerror = () => rej(new Error('image load failed'));
+      im.src = src;
+    });
+  }
+  async function downscaleImageBase64(file, maxSide = 1600) {
+    const dataUrl = await fileToDataUrl(file);
+    const img = await loadImg(dataUrl);
+    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    const scale = Math.min(1, maxSide / Math.max(iw, ih));
+    const w = Math.max(1, Math.round(iw * scale)), h = Math.max(1, Math.round(ih * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+    const out = canvas.toDataURL('image/jpeg', 0.82);
+    const i = out.indexOf(',');
+    return i >= 0 ? out.slice(i + 1) : '';
+  }
+
+  /* ── Generate + apply ── */
+  async function handleAiGenerate() {
+    if (aiState.busy || !aiState.file) return;
+    const file = aiState.file;
+    const lower = file.name.toLowerCase();
+    const isStep = /\.(step|stp)$/i.test(lower);
+    const isStl = /\.stl$/i.test(lower);
+    const isPdf = /\.pdf$/i.test(lower);
+    const isImg = /\.(png|jpe?g)$/i.test(lower);
+    const fileKind = isStep ? 'step' : isStl ? 'stl' : isPdf ? 'pdf' : 'image';
+
+    setAiBusy(true);
+    renderAiResultReset();
+    const labels = (isStep || isStl)
+      ? ['Reading CAD file…', 'Parsing geometry (planes, cylinders, holes)…', 'Matching workshop operations…', 'Estimating operation & setup times…']
+      : ['Reading drawing…', (isPdf ? 'Extracting drawing text…' : 'Running OCR on image…'), 'AI is understanding the drawing…', 'Matching workshop operations…', 'Estimating operation & setup times…'];
+    startAiProgress(labels);
+
+    try {
+      let ocrText = '';
+      let dataBase64 = '';
+
+      if (isStep || isStl) {
+        dataBase64 = await readFileBase64(file);
+      } else if (isPdf) {
+        ocrText = await extractPdfText(file);
+        if (!ocrText.trim() || ocrText.trim().length < 20) ocrText = await ocrPdfPages(file);
+      } else if (isImg) {
+        ocrText = await ocrImage(file);
+        try {
+          const b64 = await downscaleImageBase64(file, 1600);
+          if (b64 && b64.length < 6 * 1024 * 1024) dataBase64 = b64;
+        } catch {}
+      }
+
+      const resp = await fetch('/api/ai/generate-sequence', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename: file.name, fileKind, dataBase64, ocrText })
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'AI generation failed');
+
+      aiState.result = data;
+      finishAiProgress(false);
+      renderAiResult(data);
+      maybeApplyAiResult(data);
+    } catch (err) {
+      finishAiProgress(true);
+      toast('AI failed: ' + err.message, 'error');
+      const box = document.getElementById('aiResult');
+      if (box) { box.style.display = ''; box.innerHTML = `<div class="ai-err">⚠️ ${esc(err.message)}</div>`; }
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  function renderAiResult(res) {
+    const box = document.getElementById('aiResult');
+    if (!box) return;
+    box.style.display = '';
+    const conf = res.confidence || 60;
+    const confClass = conf >= 80 ? 'high' : conf >= 60 ? 'mid' : 'low';
+    const chips = (res.features || []).map(f => `<span class="ai-chip"><b>${esc(f.label)}:</b> ${esc(f.value)}</span>`).join('');
+    const reasons = (res.reasoning || []).map(r => `<li>${esc(r)}</li>`).join('');
+    const srcMap = { cad: 'CAD geometry', drawing: 'Drawing text', 'ai-vision': 'AI vision', 'ai-llm': 'AI refinement' };
+    const src = String(res.source || '').split('+').filter(Boolean).map(s => srcMap[s] || s).join(' + ');
+
+    box.innerHTML = `
+      <div class="ai-res-head">
+        <div class="ai-res-title">✨ AI Analysis <span class="ai-kind">${esc(res.kindLabel || '')}</span></div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <span class="ai-conf ${confClass}">Confidence ${conf}%</span>
+          <button type="button" class="btn btn-sm" id="aiApplyBtn">Apply to Editor</button>
+        </div>
+      </div>
+      <div class="ai-summary">${esc(res.summary || '')}</div>
+      <div class="ai-conf-bar"><div style="width:${conf}%"></div></div>
+      ${src ? `<div class="ai-source">Source: ${esc(src)}</div>` : ''}
+      ${chips ? `<div class="ai-chips">${chips}</div>` : ''}
+      ${reasons ? `<details class="ai-reason" open><summary>Why these operations?</summary><ul>${reasons}</ul></details>` : ''}
+      <div class="ai-applied-note" id="aiAppliedNote" style="display:none">✓ Applied to editor below — review the operations and click <b>Save Sequence</b>.</div>
+    `;
+    const applyBtn = box.querySelector('#aiApplyBtn');
+    if (applyBtn) applyBtn.addEventListener('click', () => applyAiResult(aiState.result));
+  }
+
+  function maybeApplyAiResult(res) {
+    const hasExisting = state.operations.length > 0 ||
+      ['client_name', 'project_name', 'sub_assembly_name', 'sub_sub_assembly_name', 'part_drawing', 'tag_no', 'quantity']
+        .some(k => String(state.meta[k] || '').trim());
+    if (!hasExisting) { applyAiResult(res); return; }
+    if (confirm('Replace current details & operations with the AI draft?')) applyAiResult(res);
+  }
+
+  function applyAiResult(res) {
+    if (!res) return;
+    const m = res.meta || {};
+    const setIf = (k, v) => { if (v != null && String(v).trim() !== '') state.meta[k] = String(v); };
+    setIf('client_name', m.client_name);
+    setIf('project_name', m.project_name);
+    setIf('sub_assembly_name', m.sub_assembly_name);
+    setIf('sub_sub_assembly_name', m.sub_sub_assembly_name);
+    setIf('part_drawing', m.part_drawing);
+    setIf('part_name', m.part_name);
+    setIf('tag_no', m.tag_no);
+    setIf('quantity', m.quantity);
+    if (m.work_station) state.meta.work_station = String(m.work_station).toLowerCase();
+    if (m.location) state.meta.location = String(m.location).toLowerCase();
+
+    state.operations = (res.operations || []).map(o => ({
+      operation_name: o.operation_name || '',
+      department: o.department || '',
+      operational_time: o.operational_time != null ? String(o.operational_time) : '',
+      setup_time: o.setup_time != null ? String(o.setup_time) : '',
+      operator_name: o.operator_name || '',
+      notes: o.notes || ''
+    }));
+
+    const h = document.querySelector('.editor-title h2');
+    if (h) h.textContent = state.meta.part_name || (state.currentType === NEW_KEY ? 'New Sequence' : state.currentType);
+
+    renderMetaGrid();
+    populateEditorDatalists();
+    renderOpsList();
+    renderAddOpCard();
+    refreshTotals();
+    setDirty(true);
+
+    const note = document.getElementById('aiAppliedNote');
+    if (note) note.style.display = 'block';
+    toast(`AI drafted ${state.operations.length} operations — review & Save`, 'success');
+  }
+
+  /* ── Editor render ── */
   function renderEditor() {
     const view = document.getElementById('editorView');
     const isNew = state.currentType === NEW_KEY;
     const partTitle = state.meta.part_name || (isNew ? 'New Sequence' : state.currentType);
-
     const totalOps = state.operations.length;
     const totalOpTime = state.operations.reduce((s, o) => s + (parseFloat(o.operational_time) || 0), 0);
     const totalSetup = state.operations.reduce((s, o) => s + (parseFloat(o.setup_time) || 0), 0);
@@ -848,6 +1182,8 @@
         </div>
         ${!isNew ? `<button class="btn btn-danger" id="deleteSeqBtn">🗑 Delete</button>` : ''}
       </div>
+
+      <div class="ai-card"><div class="ai-card-inner">${aiCardInnerHtml()}</div></div>
 
       <div class="card">
         <h3 class="card-title">Part / Project Details</h3>
@@ -894,11 +1230,8 @@
 
     document.getElementById('backBtn').addEventListener('click', () => {
       if (state.dirty && !confirm('Discard unsaved changes?')) return;
-      state.view = 'list';
-      state.dirty = false;
-      render();
+      state.view = 'list'; state.dirty = false; render();
     });
-
     const delBtn = document.getElementById('deleteSeqBtn');
     if (delBtn) delBtn.addEventListener('click', () => deleteSequence(state.currentType));
 
@@ -907,13 +1240,13 @@
     renderOpsList();
     renderAddOpCard();
     renderFlowPreview();
+    wireAiPanel();
 
     document.getElementById('resetBtn').addEventListener('click', () => {
       if (state.dirty && !confirm('Discard unsaved changes?')) return;
       openEditor(state.currentType);
     });
     document.getElementById('saveBtn').addEventListener('click', saveCurrent);
-
     setDirty(state.dirty);
   }
 
@@ -921,50 +1254,27 @@
     const dl = document.getElementById(id);
     if (!dl) return;
     dl.innerHTML = '';
-    values.forEach(v => {
-      if (!v) return;
-      const o = document.createElement('option');
-      o.value = v;
-      dl.appendChild(o);
-    });
+    values.forEach(v => { if (!v) return; const o = document.createElement('option'); o.value = v; dl.appendChild(o); });
   }
-
   function populateEditorDatalists() {
     const idx = state.suggestionIndex;
     if (!idx) return;
-
     const client = state.meta.client_name.trim();
     const project = state.meta.project_name.trim();
     const subAssembly = state.meta.sub_assembly_name.trim();
     const subSub = state.meta.sub_sub_assembly_name.trim();
 
     fillDatalist('dl_client_name', sortedSet(idx.clients));
-
-    const projSet = client && idx.clientToProjects.get(norm(client))?.size
-      ? idx.clientToProjects.get(norm(client))
-      : idx.projects;
+    const projSet = client && idx.clientToProjects.get(norm(client))?.size ? idx.clientToProjects.get(norm(client)) : idx.projects;
     fillDatalist('dl_project_name', sortedSet(projSet));
-
-    const subSet = project && idx.projectToSubAssemblies.get(norm(project))?.size
-      ? idx.projectToSubAssemblies.get(norm(project))
-      : idx.subAssemblies;
+    const subSet = project && idx.projectToSubAssemblies.get(norm(project))?.size ? idx.projectToSubAssemblies.get(norm(project)) : idx.subAssemblies;
     fillDatalist('dl_sub_assembly_name', sortedSet(subSet));
-
-    const subSubSet = subAssembly && idx.subAssemblyToSubSubs.get(norm(subAssembly))?.size
-      ? idx.subAssemblyToSubSubs.get(norm(subAssembly))
-      : idx.subSubAssemblies;
+    const subSubSet = subAssembly && idx.subAssemblyToSubSubs.get(norm(subAssembly))?.size ? idx.subAssemblyToSubSubs.get(norm(subAssembly)) : idx.subSubAssemblies;
     fillDatalist('dl_sub_sub_assembly_name', sortedSet(subSubSet));
-
-    const drawSet = subSub && idx.subSubToDrawings.get(norm(subSub))?.size
-      ? idx.subSubToDrawings.get(norm(subSub))
-      : idx.drawings;
+    const drawSet = subSub && idx.subSubToDrawings.get(norm(subSub))?.size ? idx.subSubToDrawings.get(norm(subSub)) : idx.drawings;
     fillDatalist('dl_part_drawing', sortedSet(drawSet));
-
-    const partSet = subSub && idx.subSubToParts.get(norm(subSub))?.size
-      ? idx.subSubToParts.get(norm(subSub))
-      : idx.parts;
+    const partSet = subSub && idx.subSubToParts.get(norm(subSub))?.size ? idx.subSubToParts.get(norm(subSub)) : idx.parts;
     fillDatalist('dl_part_name', sortedSet(partSet));
-
     fillDatalist('dl_tag_no', sortedSet(idx.tags));
     fillDatalist('dl_operation_name', sortedSet(idx.operationNames));
     fillDatalist('dl_operator_name', sortedSet(idx.operators));
@@ -976,31 +1286,20 @@
     if (!idx || !partVal || !partVal.trim()) return;
     const known = idx.partToMeta.get(norm(partVal));
     if (!known) return;
-
     const map = {
-      client_name: known.client_name,
-      project_name: known.project_name,
-      sub_assembly_name: known.sub_assembly_name,
-      sub_sub_assembly_name: known.sub_sub_assembly_name,
-      part_drawing: known.part_drawing,
-      tag_no: known.tag_no
+      client_name: known.client_name, project_name: known.project_name,
+      sub_assembly_name: known.sub_assembly_name, sub_sub_assembly_name: known.sub_sub_assembly_name,
+      part_drawing: known.part_drawing, tag_no: known.tag_no
     };
-
     let changed = false;
-    for (const [key, val] of Object.entries(map)) {
-      if (!val) continue;
-      if (!state.meta[key] || !String(state.meta[key]).trim()) {
-        state.meta[key] = val;
-        changed = true;
-      }
+    for (const [k, v] of Object.entries(map)) {
+      if (!v) continue;
+      if (!state.meta[k] || !String(state.meta[k]).trim()) { state.meta[k] = v; changed = true; }
     }
-
     if (changed) {
       document.querySelectorAll('#metaGrid input[data-meta-key], #metaGrid select[data-meta-key]').forEach(el => {
         const k = el.dataset.metaKey;
-        if (k && el.value !== state.meta[k]) {
-          el.value = state.meta[k] || '';
-        }
+        if (k && el.value !== state.meta[k]) el.value = state.meta[k] || '';
       });
       populateEditorDatalists();
       setDirty(true);
@@ -1010,11 +1309,9 @@
   function renderMetaGrid() {
     const grid = document.getElementById('metaGrid');
     grid.innerHTML = '';
-
     for (const f of META_FIELDS) {
       const wrap = document.createElement('div');
       wrap.className = 'field';
-
       const label = document.createElement('label');
       label.textContent = f.label + (f.required ? ' *' : '');
       wrap.appendChild(label);
@@ -1032,46 +1329,29 @@
           if (current === opt) o.selected = true;
           input.appendChild(o);
         });
-        input.addEventListener('change', () => {
-          state.meta[f.key] = input.value;
-          setDirty(true);
-        });
+        input.addEventListener('change', () => { state.meta[f.key] = input.value; setDirty(true); });
       } else if (f.type === 'number') {
         input = document.createElement('input');
-        input.type = 'number';
-        input.className = 'input';
-        input.min = '0';
-        input.step = 'any';
-        input.value = state.meta[f.key] || '';
-        input.placeholder = f.label;
-        input.addEventListener('input', () => {
-          state.meta[f.key] = input.value;
-          setDirty(true);
-        });
+        input.type = 'number'; input.className = 'input'; input.min = '0'; input.step = 'any';
+        input.value = state.meta[f.key] || ''; input.placeholder = f.label;
+        input.addEventListener('input', () => { state.meta[f.key] = input.value; setDirty(true); });
       } else {
         input = document.createElement('input');
-        input.className = 'input';
-        input.type = 'text';
-        input.value = state.meta[f.key] || '';
-        input.placeholder = f.label;
-        input.autocomplete = 'off';
+        input.className = 'input'; input.type = 'text';
+        input.value = state.meta[f.key] || ''; input.placeholder = f.label; input.autocomplete = 'off';
         if (f.datalist) input.setAttribute('list', f.datalist);
         input.addEventListener('input', () => {
           state.meta[f.key] = input.value;
           if (f.key === 'part_name') {
             const h = document.querySelector('.editor-title h2');
-            if (h) {
-              h.textContent = input.value || (state.currentType === NEW_KEY ? 'New Sequence' : state.currentType);
-            }
+            if (h) h.textContent = input.value || (state.currentType === NEW_KEY ? 'New Sequence' : state.currentType);
             autoFillMetaFromPart(input.value);
           }
           populateEditorDatalists();
           setDirty(true);
         });
         input.addEventListener('change', () => {
-          if (f.key === 'part_name') {
-            autoFillMetaFromPart(input.value);
-          }
+          if (f.key === 'part_name') autoFillMetaFromPart(input.value);
           populateEditorDatalists();
         });
       }
@@ -1085,7 +1365,7 @@
     const listEl = document.getElementById('seqListOps');
     listEl.innerHTML = '';
     if (!state.operations.length) {
-      listEl.innerHTML = `<div class="empty-ops">No operations yet. Add the first operation below.</div>`;
+      listEl.innerHTML = `<div class="empty-ops">No operations yet. Upload a SolidWorks STEP/STL or drawing above and click <b>✨ Generate Sequence with AI</b>, or add operations manually below.</div>`;
       return;
     }
     state.operations.forEach((op, idx) => listEl.appendChild(renderSeqItem(op, idx)));
@@ -1094,71 +1374,40 @@
   function renderSeqItem(op, idx) {
     const item = document.createElement('div');
     item.className = 'seq-item';
-
     const top = document.createElement('div');
     top.className = 'seq-item-top';
-
     const order = document.createElement('span');
-    order.className = 'seq-order';
-    order.textContent = String(idx + 1);
+    order.className = 'seq-order'; order.textContent = String(idx + 1);
     top.appendChild(order);
 
     const nameInput = document.createElement('input');
-    nameInput.type = 'text';
-    nameInput.className = 'seq-name-input';
-    nameInput.value = op.operation_name || '';
-    nameInput.placeholder = 'Operation name (e.g. Turning)';
+    nameInput.type = 'text'; nameInput.className = 'seq-name-input';
+    nameInput.value = op.operation_name || ''; nameInput.placeholder = 'Operation name (e.g. Turning)';
     nameInput.setAttribute('list', 'dl_operation_name');
-    nameInput.addEventListener('input', () => {
-      op.operation_name = nameInput.value;
-      setDirty(true);
-    });
+    nameInput.addEventListener('input', () => { op.operation_name = nameInput.value; setDirty(true); });
     top.appendChild(nameInput);
 
-    const upBtn = document.createElement('button');
-    upBtn.className = 'btn-icon';
-    upBtn.title = 'Move up';
-    upBtn.textContent = '↑';
-    upBtn.disabled = idx === 0;
-    upBtn.addEventListener('click', () => moveOp(idx, -1));
-    top.appendChild(upBtn);
-
-    const downBtn = document.createElement('button');
-    downBtn.className = 'btn-icon';
-    downBtn.title = 'Move down';
-    downBtn.textContent = '↓';
-    downBtn.disabled = idx === state.operations.length - 1;
-    downBtn.addEventListener('click', () => moveOp(idx, 1));
-    top.appendChild(downBtn);
-
-    const delBtn = document.createElement('button');
-    delBtn.className = 'btn-icon danger';
-    delBtn.title = 'Delete';
-    delBtn.textContent = '✕';
-    delBtn.addEventListener('click', () => deleteOp(idx));
-    top.appendChild(delBtn);
-
+    const mkBtn = (txt, title, disabled, fn, cls) => {
+      const b = document.createElement('button');
+      b.className = cls || 'btn-icon'; b.title = title; b.textContent = txt; b.disabled = disabled;
+      b.addEventListener('click', fn);
+      return b;
+    };
+    top.appendChild(mkBtn('↑', 'Move up', idx === 0, () => moveOp(idx, -1)));
+    top.appendChild(mkBtn('↓', 'Move down', idx === state.operations.length - 1, () => moveOp(idx, 1)));
+    top.appendChild(mkBtn('✕', 'Delete', false, () => deleteOp(idx), 'btn-icon danger'));
     item.appendChild(top);
 
     const fields = document.createElement('div');
     fields.className = 'seq-fields';
-
-    fields.appendChild(makeField('Operational Time (min)',
-      op.operational_time || '', 'number', v => { op.operational_time = v; refreshTotals(); setDirty(true); },
-      'e.g. 15'));
-
-    fields.appendChild(makeField('Setup Time (min)',
-      op.setup_time || '', 'number', v => { op.setup_time = v; refreshTotals(); setDirty(true); },
-      'e.g. 5'));
-
-    fields.appendChild(makeField('Operator Name',
-      op.operator_name || '', 'text', v => { op.operator_name = v; refreshTotals(); setDirty(true); },
-      'e.g. Abebe', 'dl_operator_name'));
-
-    fields.appendChild(makeField('Department',
-      op.department || '', 'text', v => { op.department = v; setDirty(true); },
-      'Optional', 'dl_department'));
-
+    fields.appendChild(makeField('Operational Time (min)', op.operational_time || '', 'number',
+      v => { op.operational_time = v; refreshTotals(); setDirty(true); }, 'e.g. 15'));
+    fields.appendChild(makeField('Setup Time (min)', op.setup_time || '', 'number',
+      v => { op.setup_time = v; refreshTotals(); setDirty(true); }, 'e.g. 5'));
+    fields.appendChild(makeField('Operator Name', op.operator_name || '', 'text',
+      v => { op.operator_name = v; refreshTotals(); setDirty(true); }, 'e.g. Abebe', 'dl_operator_name'));
+    fields.appendChild(makeField('Department', op.department || '', 'text',
+      v => { op.department = v; setDirty(true); }, 'Optional', 'dl_department'));
     item.appendChild(fields);
     return item;
   }
@@ -1166,80 +1415,49 @@
   function makeField(labelText, value, type, onChange, placeholder = '', datalistId = '') {
     const wrap = document.createElement('div');
     wrap.className = 'field';
-
     const label = document.createElement('label');
     label.textContent = labelText;
     wrap.appendChild(label);
-
     const input = document.createElement('input');
-    input.className = 'input';
-    input.type = type;
+    input.className = 'input'; input.type = type;
     if (type === 'number') { input.step = '0.1'; input.min = '0'; }
-    input.value = value;
-    input.placeholder = placeholder;
-    input.autocomplete = 'off';
+    input.value = value; input.placeholder = placeholder; input.autocomplete = 'off';
     if (datalistId) input.setAttribute('list', datalistId);
     input.addEventListener('input', () => onChange(input.value));
     wrap.appendChild(input);
-
     return wrap;
   }
 
   function renderAddOpCard() {
     const card = document.getElementById('addOpCard');
     card.innerHTML = `<h4>Add New Operation</h4>`;
-
     const grid = document.createElement('div');
     grid.className = 'add-op-grid';
 
     const nameInput = document.createElement('input');
-    nameInput.type = 'text';
-    nameInput.placeholder = 'Operation name';
-    nameInput.setAttribute('list', 'dl_operation_name');
-
+    nameInput.type = 'text'; nameInput.placeholder = 'Operation name'; nameInput.setAttribute('list', 'dl_operation_name');
     const opTimeInput = document.createElement('input');
-    opTimeInput.type = 'number';
-    opTimeInput.step = '0.1';
-    opTimeInput.min = '0';
-    opTimeInput.placeholder = 'Op time (min)';
-
+    opTimeInput.type = 'number'; opTimeInput.step = '0.1'; opTimeInput.min = '0'; opTimeInput.placeholder = 'Op time (min)';
     const setupInput = document.createElement('input');
-    setupInput.type = 'number';
-    setupInput.step = '0.1';
-    setupInput.min = '0';
-    setupInput.placeholder = 'Setup (min)';
-
+    setupInput.type = 'number'; setupInput.step = '0.1'; setupInput.min = '0'; setupInput.placeholder = 'Setup (min)';
     const operatorInput = document.createElement('input');
-    operatorInput.type = 'text';
-    operatorInput.placeholder = 'Operator name';
-    operatorInput.setAttribute('list', 'dl_operator_name');
-
+    operatorInput.type = 'text'; operatorInput.placeholder = 'Operator name'; operatorInput.setAttribute('list', 'dl_operator_name');
     const deptInput = document.createElement('input');
-    deptInput.type = 'text';
-    deptInput.placeholder = 'Department';
-    deptInput.setAttribute('list', 'dl_department');
+    deptInput.type = 'text'; deptInput.placeholder = 'Department'; deptInput.setAttribute('list', 'dl_department');
 
     const addBtn = document.createElement('button');
-    addBtn.className = 'btn btn-primary add-op-btn';
-    addBtn.textContent = '+ Add';
+    addBtn.className = 'btn btn-primary add-op-btn'; addBtn.textContent = '+ Add';
     addBtn.addEventListener('click', () => {
       const ok = addOperation({
-        operation_name: nameInput.value,
-        operational_time: opTimeInput.value,
-        setup_time: setupInput.value,
-        operator_name: operatorInput.value,
-        department: deptInput.value
+        operation_name: nameInput.value, operational_time: opTimeInput.value,
+        setup_time: setupInput.value, operator_name: operatorInput.value, department: deptInput.value
       });
       if (!ok) return;
-      nameInput.value = ''; opTimeInput.value = ''; setupInput.value = '';
-      operatorInput.value = ''; deptInput.value = '';
+      nameInput.value = ''; opTimeInput.value = ''; setupInput.value = ''; operatorInput.value = ''; deptInput.value = '';
       nameInput.focus();
     });
-
     [nameInput, opTimeInput, setupInput, operatorInput, deptInput].forEach(inp => {
-      inp.addEventListener('keydown', e => {
-        if (e.key === 'Enter') { e.preventDefault(); addBtn.click(); }
-      });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addBtn.click(); } });
       grid.appendChild(inp);
     });
     grid.appendChild(addBtn);
@@ -1250,42 +1468,32 @@
     const flow = document.getElementById('flowPreview');
     if (!flow) return;
     flow.innerHTML = '';
-
     if (!state.operations.length) {
       flow.innerHTML = `<span class="flow-empty">Add operations to see the flow.</span>`;
       return;
     }
-
     state.operations.forEach((op, idx) => {
       const node = document.createElement('span');
       node.className = 'node';
-
       const nameEl = document.createElement('span');
       nameEl.className = 'node-name';
       nameEl.textContent = op.operation_name || `(op ${idx + 1})`;
       node.appendChild(nameEl);
-
-      const opTime = parseFloat(op.operational_time) || 0;
-      const setup = parseFloat(op.setup_time) || 0;
-      const subParts = [];
-      if (opTime) subParts.push(`Op ${opTime}m`);
-      if (setup) subParts.push(`Setup ${setup}m`);
-      if (op.operator_name) subParts.push(op.operator_name);
-
-      if (subParts.length) {
-        const subEl = document.createElement('span');
-        subEl.className = 'node-sub';
-        subEl.textContent = subParts.join(' · ');
-        node.appendChild(subEl);
+      const opTime = parseFloat(op.operational_time) || 0, setup = parseFloat(op.setup_time) || 0;
+      const sub = [];
+      if (opTime) sub.push(`Op ${opTime}m`);
+      if (setup) sub.push(`Setup ${setup}m`);
+      if (op.operator_name) sub.push(op.operator_name);
+      if (sub.length) {
+        const s = document.createElement('span');
+        s.className = 'node-sub'; s.textContent = sub.join(' · ');
+        node.appendChild(s);
       }
-
       flow.appendChild(node);
-
       if (idx < state.operations.length - 1) {
-        const arrow = document.createElement('span');
-        arrow.className = 'arrow';
-        arrow.textContent = '→';
-        flow.appendChild(arrow);
+        const a = document.createElement('span');
+        a.className = 'arrow'; a.textContent = '→';
+        flow.appendChild(a);
       }
     });
   }
@@ -1294,29 +1502,23 @@
     const totalOps = state.operations.length;
     const totalOpTime = state.operations.reduce((s, o) => s + (parseFloat(o.operational_time) || 0), 0);
     const totalSetup = state.operations.reduce((s, o) => s + (parseFloat(o.setup_time) || 0), 0);
-
     const metaLine = document.querySelector('.editor-title .meta-line');
-    if (metaLine) metaLine.textContent =
-      `${totalOps} operation${totalOps === 1 ? '' : 's'} · Op ${totalOpTime.toFixed(1)}m · Setup ${totalSetup.toFixed(1)}m`;
-
+    if (metaLine) metaLine.textContent = `${totalOps} operation${totalOps === 1 ? '' : 's'} · Op ${totalOpTime.toFixed(1)}m · Setup ${totalSetup.toFixed(1)}m`;
     const pills = document.querySelectorAll('.summary-pills .pill');
     if (pills[0]) pills[0].innerHTML = `Total op time: <b>${totalOpTime.toFixed(2)} min</b>`;
     if (pills[1]) pills[1].innerHTML = `Total setup: <b>${totalSetup.toFixed(2)} min</b>`;
-
     renderFlowPreview();
   }
 
-  // ─── Actions ──────────────────────────────────────────────────────────────
+  /* ── Operations edit / save ── */
   function addOperation(data) {
     const name = String(data.operation_name || '').trim();
     if (!name) { toast('Enter an operation name', 'warn'); return false; }
     state.operations.push({
-      operation_name: name,
-      department: String(data.department || '').trim(),
+      operation_name: name, department: String(data.department || '').trim(),
       operational_time: data.operational_time !== '' ? String(data.operational_time) : '',
       setup_time: data.setup_time !== '' ? String(data.setup_time) : '',
-      operator_name: String(data.operator_name || '').trim(),
-      notes: ''
+      operator_name: String(data.operator_name || '').trim(), notes: ''
     });
     if (state.suggestionIndex) {
       if (name) state.suggestionIndex.operationNames.add(name);
@@ -1324,61 +1526,42 @@
       if (data.department) state.suggestionIndex.departments.add(String(data.department).trim());
       populateEditorDatalists();
     }
-    setDirty(true);
-    renderOpsList();
-    refreshTotals();
+    setDirty(true); renderOpsList(); refreshTotals();
     return true;
   }
-
   function moveOp(idx, dir) {
     const j = idx + dir;
     if (j < 0 || j >= state.operations.length) return;
-    const [moved] = state.operations.splice(idx, 1);
-    state.operations.splice(j, 0, moved);
-    setDirty(true);
-    renderOpsList();
-    refreshTotals();
+    const [m] = state.operations.splice(idx, 1);
+    state.operations.splice(j, 0, m);
+    setDirty(true); renderOpsList(); refreshTotals();
   }
-
   function deleteOp(idx) {
-    const op = state.operations[idx];
-    if (!confirm(`Delete operation "${op.operation_name || '#' + (idx + 1)}"?`)) return;
+    if (!confirm(`Delete operation "${state.operations[idx].operation_name || '#' + (idx + 1)}"?`)) return;
     state.operations.splice(idx, 1);
-    setDirty(true);
-    renderOpsList();
-    refreshTotals();
+    setDirty(true); renderOpsList(); refreshTotals();
   }
 
   async function saveCurrent() {
     const partName = String(state.meta.part_name || '').trim();
-    if (!partName) {
-      toast('Enter Part Name in details', 'warn');
-      return;
-    }
+    if (!partName) { toast('Enter Part Name in details', 'warn'); return; }
     if (!state.operations.length) {
       if (!confirm(`"${partName}" has no operations. Save anyway?`)) return;
     }
-
     if (partName !== state.currentType) {
-      const existing = state.parts.find(p =>
-        p.type === partName || (p.summary.first.part_name || '') === partName
-      );
+      const existing = state.parts.find(p => p.type === partName || (p.summary.first.part_name || '') === partName);
       if (existing && existing.type !== state.currentType) {
         if (!confirm(`A sequence for "${partName}" already exists. Overwrite it?`)) return;
       }
     }
-
     const oldType = state.currentType === NEW_KEY ? NEW_KEY : state.currentType;
-
     try {
       const saveBtn = document.getElementById('saveBtn');
       if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
-
       await api(`/api/process-sequences/${encodeURIComponent(oldType)}`, {
         method: 'PUT',
         body: { meta: { ...state.meta, part_name: partName }, operations: state.operations }
       });
-
       toast('Sequence saved ✓', 'success');
       state.dirty = false;
       state.view = 'list';
@@ -1395,31 +1578,18 @@
     if (!type) return;
     const label = type === NEW_KEY ? 'this draft' : `"${type}"`;
     if (!confirm(`Delete the entire operation sequence for ${label}? This cannot be undone.`)) return;
-
     try {
       await api(`/api/process-sequences/${encodeURIComponent(type)}`, { method: 'DELETE' });
       toast('Sequence deleted', 'success');
       state.dirty = false;
-      if (state.currentType === type) {
-        state.currentType = null;
-        state.view = 'list';
-      }
+      if (state.currentType === type) { state.currentType = null; state.view = 'list'; }
       await loadAll();
-    } catch (err) {
-      toast('Delete failed: ' + err.message, 'error');
-    }
+    } catch (err) { toast('Delete failed: ' + err.message, 'error'); }
   }
 
-  // ─── Global Events ────────────────────────────────────────────────────────
-  document.getElementById('newSeqBtn').addEventListener('click', () => {
-    openEditor(NEW_KEY);
-  });
-
-  document.getElementById('searchInput').addEventListener('input', (e) => {
-    state.search = e.target.value;
-    renderList();
-  });
-
+  /* ── Global events ── */
+  document.getElementById('newSeqBtn').addEventListener('click', () => openEditor(NEW_KEY));
+  document.getElementById('searchInput').addEventListener('input', e => { state.search = e.target.value; renderList(); });
   ['filterClient', 'filterProject', 'filterSubAssembly', 'filterSubSubAssembly', 'filterPart', 'filterDate'].forEach(id => {
     const el = document.getElementById(id);
     el.addEventListener('change', () => {
@@ -1434,28 +1604,19 @@
       renderList();
     });
   });
-
   document.getElementById('clearFiltersBtn').addEventListener('click', () => {
     state.search = '';
     state.filters = { client: '', project: '', subAssembly: '', subSubAssembly: '', part: '', date: '' };
     document.getElementById('searchInput').value = '';
-    document.getElementById('filterClient').value = '';
-    document.getElementById('filterProject').value = '';
-    document.getElementById('filterSubAssembly').value = '';
-    document.getElementById('filterSubSubAssembly').value = '';
-    document.getElementById('filterPart').value = '';
-    document.getElementById('filterDate').value = '';
+    ['filterClient', 'filterProject', 'filterSubAssembly', 'filterSubSubAssembly', 'filterPart', 'filterDate'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
     renderList();
   });
-
-  window.addEventListener('beforeunload', (e) => {
-    if (state.dirty) {
-      e.preventDefault();
-      e.returnValue = '';
-    }
+  window.addEventListener('beforeunload', e => {
+    if (state.dirty) { e.preventDefault(); e.returnValue = ''; }
   });
 
-  // ─── Boot ─────────────────────────────────────────────────────────────────
   loadAll();
 })();
 </script>
