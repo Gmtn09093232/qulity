@@ -12,11 +12,23 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
-app.use(express.json());
+app.use(express.json({ limit: '30mb' }));
+app.use(express.urlencoded({ extended: true, limit: '30mb' }));
 app.use(express.static('public'));
 
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY);
 const JWT_SECRET = process.env.JWT_SECRET || 'your_jwt_secret_here_change_in_production';
+
+// Load AI sequence generator if present (lazy-safe so server still boots without it)
+let _aiGenerateSequence = null;
+try {
+  const aiMod = require('./ai-sequence');
+  if (aiMod && typeof aiMod.generateSequence === 'function') {
+    _aiGenerateSequence = aiMod.generateSequence;
+  }
+} catch (e) {
+  console.warn('⚠️ ai-sequence.js not loaded:', e.message);
+}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // HELPERS
@@ -24,9 +36,10 @@ const JWT_SECRET = process.env.JWT_SECRET || 'your_jwt_secret_here_change_in_pro
 
 function getTableForProcess(processType) {
   if (!processType) return 'rolling_inspections';
-  const lower = processType.toLowerCase();
+  const lower = String(processType).toLowerCase();
   if (lower.includes('assembling (welding)') || lower.includes('assembling (fastener)') ||
-      lower.includes('assembling(welding)') || lower.includes('assembling(fastener)')) {
+      lower.includes('assembling(welding)') || lower.includes('assembling(fastener)') ||
+      lower.includes('assembly (welding)') || lower.includes('assembly (fastener)')) {
     return 'assembly_inspections';
   }
   return 'rolling_inspections';
@@ -59,6 +72,7 @@ function computeCumulativePoints(acceptanceData) {
   return +(ratings.reduce((s, r) => s + (scoreMap[r] ?? 0), 0) / ratings.length).toFixed(3);
 }
 
+// Map inspection process_type to common workshop sequence operation names
 const PROCESS_SYNONYMS = {
   'lathe': ['turning', 'turn', 'lathe'],
   'milling': ['milling', 'mill'],
@@ -101,7 +115,9 @@ function findOperationIndex(operations, processType, currentOp) {
     const syn = PROCESS_SYNONYMS[targetKey];
     if (syn) syn.forEach(s => candidates.add(normaliseKey(s)));
   }
-  if (currentOp) candidates.add(normaliseKey(currentOp));
+  if (currentOp) {
+    candidates.add(normaliseKey(currentOp));
+  }
 
   for (let i = 0; i < operations.length; i++) {
     if (candidates.has(normaliseKey(operations[i].operation_name))) return i;
@@ -125,6 +141,7 @@ async function fetchSequenceRows({ partName, processType, projectName }) {
         .select('*')
         .ilike('part_name', clean)
         .order('sequence_order', { ascending: true });
+
       if (!error && data && data.length) {
         if (projectName) {
           const filtered = data.filter(r =>
@@ -134,6 +151,8 @@ async function fetchSequenceRows({ partName, processType, projectName }) {
         }
         return data;
       }
+
+      // Fallback: match process_type as part key
       const { data: d2, error: e2 } = await supabase
         .from('process_sequences')
         .select('*')
@@ -141,6 +160,7 @@ async function fetchSequenceRows({ partName, processType, projectName }) {
         .order('sequence_order', { ascending: true });
       if (!e2 && d2 && d2.length) return d2;
     }
+
     if (processType) {
       const { data: d3, error: e3 } = await supabase
         .from('process_sequences')
@@ -149,6 +169,7 @@ async function fetchSequenceRows({ partName, processType, projectName }) {
         .order('sequence_order', { ascending: true });
       if (!e3 && d3 && d3.length) return d3;
     }
+
     return [];
   } catch {
     return [];
@@ -158,6 +179,7 @@ async function fetchSequenceRows({ partName, processType, projectName }) {
 async function getNextOperationFromSequence(processType, currentOp, partName) {
   const rows = await fetchSequenceRows({ partName, processType });
   if (!rows.length) return null;
+
   const idx = findOperationIndex(rows, processType, currentOp);
   if (idx === -1) {
     if (!currentOp && rows.length) return rows[0].operation_name;
@@ -386,7 +408,7 @@ app.post('/api/inspections/last-operation', async (req, res) => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
-// PROCESS SEQUENCES
+// PROCESS SEQUENCES (Operation Sequence Builder)
 // ═══════════════════════════════════════════════════════════════════════════
 
 app.get('/api/process-sequences', async (req, res) => {
@@ -401,6 +423,7 @@ app.get('/api/process-sequences', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// Lookup sequence by part name (used by inspection form & opr.html suggestions)
 app.get('/api/sequence/by-part', async (req, res) => {
   try {
     const { part_name, project_name } = req.query;
@@ -462,6 +485,7 @@ app.put('/api/process-sequences/:process_type', async (req, res) => {
       ? String(meta.part_name).trim()
       : oldType;
 
+    // Remove old sequence rows (including `__new__` draft key or renamed part)
     await supabase.from('process_sequences').delete().eq('process_type', oldType);
     if (newType !== oldType) {
       await supabase.from('process_sequences').delete().eq('process_type', newType);
@@ -472,7 +496,7 @@ app.put('/api/process-sequences/:process_type', async (req, res) => {
     }
 
     const qtyVal = meta.quantity !== undefined && meta.quantity !== null && meta.quantity !== ''
-      ? parseFloat(meta.quantity) || 0
+      ? (parseFloat(meta.quantity) || 0)
       : 0;
 
     const rows = operations
@@ -532,6 +556,22 @@ app.get('/api/sequence/next', async (req, res) => {
     const next = await getNextOperationFromSequence(process_type, current_operation || process_type, part_name);
     res.json({ next_operation: next });
   } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// AI SEQUENCE GENERATOR
+// ═══════════════════════════════════════════════════════════════════════════
+
+app.post('/api/ai/generate-sequence', async (req, res) => {
+  try {
+    if (!_aiGenerateSequence) {
+      return res.status(500).json({ error: 'ai-sequence.js is not installed on the server' });
+    }
+    const result = await _aiGenerateSequence(req.body || {});
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message || 'AI generation failed' });
+  }
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -614,9 +654,14 @@ app.post('/api/telegram-auth', async (req, res) => {
   res.json({ success: true, token, user: { id: user.telegram_id, name: `${user.first_name} ${user.last_name}`, username: user.username } });
 });
 
+// ═══════════════════════════════════════════════════════════════════════════
+// START
+// ═══════════════════════════════════════════════════════════════════════════
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`✅ Server running on http://localhost:${PORT}`);
   console.log(`🔗 Supabase URL: ${process.env.SUPABASE_URL}`);
   console.log(`🤖 Telegram bot configured: ${process.env.TELEGRAM_BOT_TOKEN ? 'Yes' : 'No'}`);
+  console.log(`✨ AI Sequence Generator: ${_aiGenerateSequence ? 'Enabled (rule engine' + (process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY ? ' + LLM)' : ')') : 'Off (ai-sequence.js missing)'}`);
 });
