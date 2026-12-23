@@ -6,53 +6,340 @@
     <title>Quality Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
     <style>
+        :root {
+            --bg-base: #070b1a;
+            --bg-panel: #0d1428;
+            --bg-card: #111a33;
+            --bg-card-2: #0f1730;
+            --border-soft: rgba(148, 163, 184, 0.14);
+            --border-glow: rgba(99, 102, 241, 0.35);
+            --text-main: #e2e8f0;
+            --text-dim: #94a3b8;
+            --text-faint: #64748b;
+            --accent: #6366f1;
+            --accent-2: #22d3ee;
+            --accent-3: #a855f7;
+        }
+
+        html, body {
+            background:
+                radial-gradient(1200px 600px at 10% -10%, rgba(99, 102, 241, 0.18), transparent 55%),
+                radial-gradient(900px 500px at 100% 0%, rgba(34, 211, 238, 0.12), transparent 50%),
+                radial-gradient(800px 600px at 50% 120%, rgba(168, 85, 247, 0.12), transparent 55%),
+                var(--bg-base);
+            color: var(--text-main);
+            min-height: 100vh;
+        }
+
+        .panel {
+            background: linear-gradient(160deg, rgba(17, 26, 51, 0.92), rgba(13, 20, 40, 0.92));
+            border: 1px solid var(--border-soft);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(8px);
+        }
+
         .chart-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
         @media (min-width: 640px) { .chart-grid { grid-template-columns: repeat(2, 1fr); } }
         @media (min-width: 1024px) { .chart-grid { grid-template-columns: repeat(3, 1fr); } }
-        .chart-box { background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); padding: 1rem; border: 1px solid #f1f5f9; }
-        .chart-box h3 { font-size: 0.9rem; font-weight: 600; color: #1e293b; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 6px; }
-        .chart-box h3 i { color: #3b82f6; width: 20px; text-align: center; }
+
+        .chart-box {
+            background: linear-gradient(160deg, rgba(17, 26, 51, 0.95), rgba(10, 16, 34, 0.95));
+            border-radius: 14px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            padding: 1rem;
+            border: 1px solid var(--border-soft);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .chart-box:hover {
+            border-color: var(--border-glow);
+            box-shadow: 0 6px 28px rgba(99, 102, 241, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+        .chart-box h3 {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .chart-box h3 svg { width: 20px; height: 20px; flex: 0 0 auto; }
+
         .chart-container { position: relative; height: 200px; width: 100%; }
         @media (min-width: 640px) { .chart-container { height: 220px; } }
         .chart-container canvas { display: block; width: 100% !important; height: 100% !important; }
-        .empty-chart-msg { display: flex; align-items: center; justify-content: center; height: 100%; color: #94a3b8; font-size: 0.85rem; flex-direction: column; gap: 4px; }
-        .empty-chart-msg i { font-size: 1.5rem; opacity: 0.4; }
-        .tab-btn { transition: all 0.2s; font-weight: 500; padding: 0.5rem 1.25rem; border-radius: 8px 8px 0 0; border: none; cursor: pointer; font-size: 0.9rem; }
-        .tab-btn.active { background: white; color: #1e293b; box-shadow: 0 -2px 8px rgba(0,0,0,0.04); border-top: 3px solid #3b82f6; }
-        .tab-btn.inactive { background: #f1f5f9; color: #64748b; }
+
+        .empty-chart-msg {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-faint);
+            font-size: 0.85rem;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .empty-chart-msg svg { width: 1.75rem; height: 1.75rem; opacity: 0.5; flex: 0 0 auto; }
+
+        .tab-btn {
+            transition: all 0.2s;
+            font-weight: 500;
+            padding: 0.55rem 1.25rem;
+            border-radius: 10px 10px 0 0;
+            border: none;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: transparent;
+        }
+        .tab-btn.active {
+            background: linear-gradient(180deg, rgba(99, 102, 241, 0.22), rgba(17, 26, 51, 0.6));
+            color: #e2e8f0;
+            box-shadow: 0 -2px 12px rgba(99, 102, 241, 0.25);
+            border-top: 3px solid var(--accent);
+        }
+        .tab-btn.inactive {
+            background: rgba(15, 23, 48, 0.6);
+            color: var(--text-dim);
+        }
+        .tab-btn.inactive:hover { color: var(--text-main); background: rgba(30, 41, 80, 0.7); }
+
         .view-panel { display: none; }
         .view-panel.active { display: block; }
+
         tr.assembly-row td:first-child { border-left: 4px solid #f59e0b; }
-        tr.assembly-row { background-color: #fffbeb; }
-        tr.assembly-row:hover { background-color: #fef3c7 !important; }
-        .assembly-badge { background: #f59e0b; color: white; font-size: 0.6rem; padding: 0.1rem 0.5rem; border-radius: 999px; font-weight: 600; margin-left: 4px; }
-        .filter-label { font-size: 0.8rem; font-weight: 500; color: #374151; margin-bottom: 2px; display: block; }
-        .filter-select, .filter-input { width: 100%; border: 1px solid #d1d5db; border-radius: 0.375rem; padding: 0.4rem 0.5rem; background: white; font-size: 0.85rem; }
-        .filter-select:focus, .filter-input:focus { outline: 2px solid #3b82f6; outline-offset: 1px; }
-        .ci-tag { display: inline-block; font-size: 0.65rem; color: #64748b; background: #f1f5f9; padding: 1px 6px; border-radius: 999px; margin-left: 4px; font-weight: 500; }
+        tr.assembly-row { background-color: rgba(245, 158, 11, 0.08); }
+        tr.assembly-row:hover { background-color: rgba(245, 158, 11, 0.14) !important; }
+
+        .assembly-badge {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            font-size: 0.6rem;
+            padding: 0.12rem 0.5rem;
+            border-radius: 999px;
+            font-weight: 600;
+            margin-left: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            vertical-align: middle;
+        }
+        .assembly-badge svg { width: 12px; height: 12px; flex: 0 0 auto; }
+
+        .filter-label {
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: var(--text-dim);
+            margin-bottom: 3px;
+            display: block;
+        }
+        .filter-select, .filter-input {
+            width: 100%;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 0.5rem;
+            padding: 0.45rem 0.55rem;
+            background: rgba(8, 13, 28, 0.8);
+            color: var(--text-main);
+            font-size: 0.85rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .filter-select option { background: #0d1428; color: #e2e8f0; }
+        .filter-select:focus, .filter-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+        }
+        .filter-input::-webkit-calendar-picker-indicator { filter: invert(0.8); }
+
+        .ui-icon { width: 1.25rem; height: 1.25rem; flex: 0 0 auto; }
+        .ui-icon-sm { width: 1rem; height: 1rem; flex: 0 0 auto; }
+        .ui-icon-lg { width: 1.9rem; height: 1.9rem; flex: 0 0 auto; }
+
+        /* AI-style gradient icon coloring */
+        .icon-grad svg { stroke: url(#aiGrad); }
+        .icon-grad { position: relative; }
+
+        .ai-title {
+            background: linear-gradient(90deg, #818cf8, #22d3ee, #a855f7);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4f46e5, #06b6d4);
+            box-shadow: 0 4px 18px rgba(79, 70, 229, 0.35);
+            transition: transform 0.15s, box-shadow 0.2s;
+        }
+        .btn-primary:hover {
+            box-shadow: 0 6px 26px rgba(6, 182, 212, 0.45);
+            transform: translateY(-1px);
+        }
+
+        .btn-ghost {
+            background: rgba(30, 41, 80, 0.6);
+            border: 1px solid var(--border-soft);
+            color: var(--text-main);
+            transition: background 0.2s, border-color 0.2s;
+        }
+        .btn-ghost:hover { background: rgba(51, 65, 120, 0.7); border-color: var(--border-glow); }
+
+        .btn-subtle {
+            background: rgba(15, 23, 48, 0.7);
+            border: 1px solid var(--border-soft);
+            color: var(--text-dim);
+            transition: background 0.2s, color 0.2s;
+        }
+        .btn-subtle:hover { background: rgba(30, 41, 80, 0.8); color: var(--text-main); }
+
+        .kpi-card {
+            background: linear-gradient(160deg, rgba(17, 26, 51, 0.95), rgba(10, 16, 34, 0.95));
+            border: 1px solid var(--border-soft);
+            border-radius: 14px;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+        }
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 32px rgba(99, 102, 241, 0.22);
+            border-color: var(--border-glow);
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        table { color: var(--text-main); }
+        thead.bg-gray-100, thead { background: rgba(15, 23, 48, 0.8) !important; }
+        thead th { color: var(--text-dim); font-weight: 600; }
+        tbody tr { border-color: rgba(148, 163, 184, 0.12); }
+        tbody tr:hover { background: rgba(99, 102, 241, 0.08) !important; }
+        td, th { border-color: rgba(148, 163, 184, 0.12) !important; }
+
+        .text-gray-400 { color: #7c8aa0 !important; }
+        .text-gray-500 { color: #8b98ae !important; }
+        .text-gray-600 { color: #94a3b8 !important; }
+        .text-gray-700 { color: #cbd5e1 !important; }
+
+        .bg-gray-100 { background: rgba(15, 23, 48, 0.8) !important; }
+        .bg-gray-200 { background: rgba(30, 41, 80, 0.8) !important; }
+
+        .border-gray-200 { border-color: var(--border-soft) !important; }
+        .border-t { border-color: var(--border-soft) !important; }
+        .border-b { border-color: var(--border-soft) !important; }
+        .border { border-color: rgba(148, 163, 184, 0.16) !important; }
+
+        /* Subtle glowing line under header */
+        .header-glow {
+            background:
+                linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.6), rgba(34, 211, 238, 0.6), transparent);
+            height: 1px;
+        }
     </style>
 </head>
-<body class="bg-gray-100 font-sans">
+<body class="font-sans antialiased">
+
+    <!-- Shared SVG gradient definition for AI-style icons -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+            <linearGradient id="aiGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#818cf8" />
+                <stop offset="50%" stop-color="#22d3ee" />
+                <stop offset="100%" stop-color="#a855f7" />
+            </linearGradient>
+            <linearGradient id="aiGradWarm" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fbbf24" />
+                <stop offset="100%" stop-color="#fb923c" />
+            </linearGradient>
+            <linearGradient id="aiGradRed" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fb7185" />
+                <stop offset="100%" stop-color="#ef4444" />
+            </linearGradient>
+        </defs>
+    </svg>
 
     <div class="max-w-7xl mx-auto p-4 md:p-6">
 
-        <div class="bg-white rounded-xl shadow p-4 mb-6 flex flex-wrap justify-between items-center gap-3">
-            <div><h1 class="text-2xl font-bold text-blue-900 flex items-center gap-2"><i class="fas fa-chart-pie text-blue-600"></i> Quality Control Dashboard</h1></div>
+        <div class="panel rounded-2xl p-5 mb-6 flex flex-wrap justify-between items-center gap-3">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-bold flex items-center gap-3">
+                    <!-- AI-style SVG icon: neural dashboard -->
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.7" class="ui-icon-lg" role="img" aria-label="Quality control dashboard" focusable="false">
+                        <title>Quality control dashboard</title>
+                        <circle cx="12" cy="12" r="3" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v4" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18v4" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2 12h4" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M18 12h4" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m4.9 4.9 2.8 2.8" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m16.3 16.3 2.8 2.8" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m19.1 4.9-2.8 2.8" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m7.7 16.3-2.8 2.8" />
+                    </svg>
+                    <span class="ai-title">Quality Control Dashboard</span>
+                </h1>
+            </div>
             <div class="flex flex-wrap gap-2">
-                <button onclick="fetchData()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 shadow-md"><i class="fas fa-sync-alt"></i> Refresh</button>
+                <button type="button" onclick="fetchData()" class="btn-primary text-white px-5 py-2.5 rounded-xl flex items-center gap-2 font-medium">
+                    <!-- AI-style SVG icon: refresh -->
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="ui-icon" role="img" aria-label="Refresh data" focusable="false">
+                        <title>Refresh data</title>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 3v5h-5" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H3v5" />
+                    </svg>
+                    Refresh
+                </button>
             </div>
         </div>
+        <div class="header-glow mb-6 -mt-4"></div>
 
-        <div class="bg-white rounded-t-lg shadow px-2 pt-2 flex flex-wrap gap-1 border-b border-gray-200">
-            <button class="tab-btn active" data-view="main" onclick="switchView('main')"><i class="fas fa-th-large mr-1"></i> Main Dashboard</button>
-            <button class="tab-btn inactive" data-view="assembly" onclick="switchView('assembly')"><i class="fas fa-tools mr-1"></i> Assembly View</button>
+        <div class="panel rounded-t-2xl px-2 pt-2 flex flex-wrap gap-1 border-b border-gray-200">
+            <button type="button" class="tab-btn active" data-view="main" onclick="switchView('main')">
+                <!-- SVG icon: neural grid -->
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon-sm" role="img" aria-label="Main dashboard" focusable="false">
+                    <title>Main dashboard</title>
+                    <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                    <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                    <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                    <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                </svg>
+                Main Dashboard
+            </button>
+            <button type="button" class="tab-btn inactive" data-view="assembly" onclick="switchView('assembly')">
+                <!-- SVG icon: AI assembly tools -->
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGradWarm)" stroke-width="1.8" class="ui-icon-sm" role="img" aria-label="Assembly view" focusable="false">
+                    <title>Assembly view</title>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+                </svg>
+                Assembly View
+            </button>
         </div>
 
         <div id="viewMain" class="view-panel active">
-            <div class="bg-white rounded-b-lg shadow p-4 mb-6">
-                <h2 class="font-bold text-lg mb-3 flex items-center gap-2"><i class="fas fa-sliders-h text-gray-600"></i> Filters</h2>
+            <div class="panel rounded-b-2xl p-4 mb-6">
+                <h2 class="font-bold text-lg mb-4 section-title">
+                    <!-- SVG icon: AI sliders / filters -->
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Filters" focusable="false">
+                        <title>Filters</title>
+                        <line x1="21" x2="14" y1="4" y2="4" />
+                        <line x1="10" x2="3" y1="4" y2="4" />
+                        <line x1="21" x2="12" y1="12" y2="12" />
+                        <line x1="8" x2="3" y1="12" y2="12" />
+                        <line x1="21" x2="16" y1="20" y2="20" />
+                        <line x1="12" x2="3" y1="20" y2="20" />
+                        <line x1="14" x2="14" y1="2" y2="6" />
+                        <line x1="8" x2="8" y1="10" y2="14" />
+                        <line x1="16" x2="16" y1="18" y2="22" />
+                    </svg>
+                    Filters
+                </h2>
                 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
                     <div><label class="filter-label">Process</label><select id="filterProcess" class="filter-select"><option value="">All</option></select></div>
                     <div><label class="filter-label">Engineer</label><select id="filterEngineer" class="filter-select"><option value="">All</option></select></div>
@@ -63,84 +350,266 @@
                     <div><label class="filter-label">To</label><input type="date" id="filterDateTo" class="filter-input"></div>
                 </div>
                 <div class="mt-4 flex flex-wrap justify-end gap-2">
-                    <button onclick="applyFilters()" class="bg-gray-700 hover:bg-gray-800 text-white px-6 py-2 rounded-lg flex items-center gap-2"><i class="fas fa-filter"></i> Apply</button>
-                    <button onclick="resetFilters()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-6 py-2 rounded-lg flex items-center gap-2"><i class="fas fa-undo"></i> Reset</button>
+                    <button type="button" onclick="applyFilters()" class="btn-ghost px-6 py-2 rounded-xl flex items-center gap-2">
+                        <!-- SVG icon: apply filter -->
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Apply filters" focusable="false">
+                            <title>Apply filters</title>
+                            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                        </svg>
+                        Apply
+                    </button>
+                    <button type="button" onclick="resetFilters()" class="btn-subtle px-6 py-2 rounded-xl flex items-center gap-2">
+                        <!-- SVG icon: undo / reset -->
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="ui-icon" role="img" aria-label="Reset filters" focusable="false">
+                            <title>Reset filters</title>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 14 4 9l5-5" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+                        </svg>
+                        Reset
+                    </button>
                 </div>
             </div>
 
             <!-- FPY / EPY / COQ KPI CARDS -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                <div class="bg-white rounded-lg shadow p-4 border-l-4 border-emerald-500">
-                    <div class="text-xs font-semibold text-gray-500 uppercase">First-Pass Yield (FPY)</div>
-                    <div class="text-3xl font-bold text-emerald-700 mt-1" id="kpiFPY">—</div>
-                    <div class="text-xs text-gray-500 mt-1" id="kpiFPYCI"></div>
-                    <div class="text-xs text-gray-400 mt-1">Accepted first time / Delivered (first op)</div>
+                <div class="kpi-card p-5 border-l-4 border-emerald-400">
+                    <div class="flex items-center justify-between">
+                        <div class="text-xs font-semibold text-emerald-300/80 uppercase tracking-wider">First-Pass Yield (FPY)</div>
+                        <!-- AI-style SVG icon: FPY -->
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.8" class="ui-icon" role="img" aria-label="First-pass yield" focusable="false">
+                            <title>First-pass yield</title>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4" />
+                            <circle cx="12" cy="12" r="9" />
+                        </svg>
+                    </div>
+                    <div class="text-3xl font-bold text-emerald-400 mt-2" id="kpiFPY">—</div>
+                    <div class="text-xs text-gray-400 mt-1" id="kpiFPYCI"></div>
+                    <div class="text-xs text-gray-500 mt-1">Accepted first time / Delivered (first op)</div>
                 </div>
-                <div class="bg-white rounded-lg shadow p-4 border-l-4 border-blue-500">
-                    <div class="text-xs font-semibold text-gray-500 uppercase">End-of-Pipeline Yield (EPY)</div>
-                    <div class="text-3xl font-bold text-blue-700 mt-1" id="kpiEPY">—</div>
-                    <div class="text-xs text-gray-500 mt-1" id="kpiEPYCI"></div>
-                    <div class="text-xs text-gray-400 mt-1">Accepted after all ops / Delivered (first op)</div>
+                <div class="kpi-card p-5 border-l-4 border-blue-400">
+                    <div class="flex items-center justify-between">
+                        <div class="text-xs font-semibold text-blue-300/80 uppercase tracking-wider">End-of-Pipeline Yield (EPY)</div>
+                        <!-- AI-style SVG icon: EPY -->
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="1.8" class="ui-icon" role="img" aria-label="End-of-pipeline yield" focusable="false">
+                            <title>End-of-pipeline yield</title>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l3 8 4-16 3 8h4" />
+                        </svg>
+                    </div>
+                    <div class="text-3xl font-bold text-blue-400 mt-2" id="kpiEPY">—</div>
+                    <div class="text-xs text-gray-400 mt-1" id="kpiEPYCI"></div>
+                    <div class="text-xs text-gray-500 mt-1">Accepted after all ops / Delivered (first op)</div>
                 </div>
-                <div class="bg-white rounded-lg shadow p-4 border-l-4 border-amber-500">
-                    <div class="text-xs font-semibold text-gray-500 uppercase">Cost of Quality</div>
-                    <div class="text-3xl font-bold text-amber-700 mt-1" id="kpiCOQ">—</div>
+                <div class="kpi-card p-5 border-l-4 border-amber-400">
+                    <div class="flex items-center justify-between">
+                        <div class="text-xs font-semibold text-amber-300/80 uppercase tracking-wider">Cost of Quality</div>
+                        <!-- AI-style SVG icon: COQ -->
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.8" class="ui-icon" role="img" aria-label="Cost of quality" focusable="false">
+                            <title>Cost of quality</title>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v20" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                        </svg>
+                    </div>
+                    <div class="text-3xl font-bold text-amber-400 mt-2" id="kpiCOQ">—</div>
                     <div class="text-xs text-gray-500 mt-1">Failure + Appraisal (this view)</div>
                 </div>
             </div>
 
-            <div class="bg-white rounded-lg shadow p-4 mb-6">
-                <h2 class="font-bold text-lg mb-3 flex items-center gap-2"><i class="fas fa-cubes text-blue-600"></i> Total Quantities (Sum of all inspections)</h2>
+            <div class="panel rounded-2xl p-4 mb-6">
+                <h2 class="font-bold text-lg mb-4 section-title">
+                    <!-- AI-style SVG icon: cubes / quantities -->
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Total quantities" focusable="false">
+                        <title>Total quantities</title>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m7 16.5-4.74-2.85" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m7 16.5 5-3" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 16.5v5.17" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m17 16.5-5-3" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m17 16.5 4.74-2.85" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 16.5v5.17" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8 7.26 5.15" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m12 8 4.74-2.85" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 13.5V8" />
+                    </svg>
+                    Total Quantities (Sum of all inspections)
+                </h2>
                 <div class="overflow-x-auto"><table class="min-w-full text-sm border-collapse">
-                    <thead class="bg-gray-100"><tr><th class="p-2 border text-left">Delivered</th><th class="p-2 border text-left">Accepted</th><th class="p-2 border text-left">Rework</th><th class="p-2 border text-left">Reject</th><th class="p-2 border text-left">Conditional</th></tr></thead>
+                    <thead><tr><th class="p-2 border text-left">Delivered</th><th class="p-2 border text-left">Accepted</th><th class="p-2 border text-left">Rework</th><th class="p-2 border text-left">Reject</th><th class="p-2 border text-left">Conditional</th></tr></thead>
                     <tbody id="quantitySummaryBody"><tr><td colspan="5" class="text-center p-4 text-gray-400">-</td></tr></tbody>
                 </table></div>
             </div>
 
-            <div class="bg-white rounded-lg shadow p-4 mb-6">
-                <div class="flex flex-wrap justify-between items-center mb-3 gap-2">
-                    <h2 class="font-bold text-lg flex items-center gap-2"><i class="fas fa-chart-pie text-blue-600"></i> Outcome Distribution — quantity-weighted (rolling only)</h2>
+            <div class="panel rounded-2xl p-4 mb-6">
+                <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+                    <h2 class="font-bold text-lg section-title">
+                        <!-- AI-style SVG icon: outcome distribution -->
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Outcome distribution" focusable="false">
+                            <title>Outcome distribution</title>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 1 0 7.5 7.5h-7.5V6Z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0 0 13.5 3v7.5Z" />
+                        </svg>
+                        Outcome Distribution — quantity-weighted (rolling only)
+                    </h2>
                 </div>
                 <div class="chart-grid" id="chartGrid">
-                    <div class="chart-box"><h3><i class="fas fa-chart-bar"></i> Bar</h3><div class="chart-container"><canvas id="chartBar"></canvas></div></div>
-                    <div class="chart-box"><h3><i class="fas fa-chart-pie"></i> Pie</h3><div class="chart-container"><canvas id="chartPie"></canvas></div></div>
-                    <div class="chart-box"><h3><i class="fas fa-circle"></i> Doughnut</h3><div class="chart-container"><canvas id="chartDoughnut"></canvas></div></div>
-                    <div class="chart-box"><h3><i class="fas fa-chart-bar fa-rotate-90"></i> Horizontal</h3><div class="chart-container"><canvas id="chartHorizontal"></canvas></div></div>
-                    <div class="chart-box"><h3><i class="fas fa-chart-area"></i> Polar</h3><div class="chart-container"><canvas id="chartPolar"></canvas></div></div>
-                    <div class="chart-box"><h3><i class="fas fa-chart-line"></i> Radar</h3><div class="chart-container"><canvas id="chartRadar"></canvas></div></div>
+                    <div class="chart-box">
+                        <h3>
+                            <!-- AI-style SVG icon: bar chart -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Bar chart" focusable="false">
+                                <title>Bar chart</title>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18" />
+                                <rect x="7" y="10" width="3" height="7" rx="1" />
+                                <rect x="12" y="6" width="3" height="11" rx="1" />
+                                <rect x="17" y="13" width="3" height="4" rx="1" />
+                            </svg>
+                            Bar
+                        </h3>
+                        <div class="chart-container"><canvas id="chartBar"></canvas></div>
+                    </div>
+                    <div class="chart-box">
+                        <h3>
+                            <!-- AI-style SVG icon: pie chart -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Pie chart" focusable="false">
+                                <title>Pie chart</title>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 1 0 7.5 7.5h-7.5V6Z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0 0 13.5 3v7.5Z" />
+                            </svg>
+                            Pie
+                        </h3>
+                        <div class="chart-container"><canvas id="chartPie"></canvas></div>
+                    </div>
+                    <div class="chart-box">
+                        <h3>
+                            <!-- AI-style SVG icon: doughnut chart -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Doughnut chart" focusable="false">
+                                <title>Doughnut chart</title>
+                                <circle cx="12" cy="12" r="9" />
+                                <circle cx="12" cy="12" r="3.5" />
+                            </svg>
+                            Doughnut
+                        </h3>
+                        <div class="chart-container"><canvas id="chartDoughnut"></canvas></div>
+                    </div>
+                    <div class="chart-box">
+                        <h3>
+                            <!-- AI-style SVG icon: horizontal bar chart -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Horizontal bar chart" focusable="false">
+                                <title>Horizontal bar chart</title>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18" />
+                                <rect x="7" y="7" width="10" height="3" rx="1" />
+                                <rect x="7" y="12" width="7" height="3" rx="1" />
+                                <rect x="7" y="17" width="4" height="3" rx="1" />
+                            </svg>
+                            Horizontal
+                        </h3>
+                        <div class="chart-container"><canvas id="chartHorizontal"></canvas></div>
+                    </div>
+                    <div class="chart-box">
+                        <h3>
+                            <!-- AI-style SVG icon: polar area chart -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Polar area chart" focusable="false">
+                                <title>Polar area chart</title>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 15l4-4 4 3 5-6v10H7z" />
+                            </svg>
+                            Polar
+                        </h3>
+                        <div class="chart-container"><canvas id="chartPolar"></canvas></div>
+                    </div>
+                    <div class="chart-box">
+                        <h3>
+                            <!-- AI-style SVG icon: radar chart -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Radar chart" focusable="false">
+                                <title>Radar chart</title>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m7 14 4-4 4 3 5-6" />
+                            </svg>
+                            Radar
+                        </h3>
+                        <div class="chart-container"><canvas id="chartRadar"></canvas></div>
+                    </div>
                 </div>
                 <div class="mt-6 border-t pt-4"><div class="overflow-x-auto"><table class="min-w-full text-sm border-collapse">
-                    <thead class="bg-gray-100"><tr><th class="p-2 border text-left">Result</th><th class="p-2 border text-left">Total Quantity</th><th class="p-2 border text-left">Percentage (%)</th></tr></thead>
+                    <thead><tr><th class="p-2 border text-left">Result</th><th class="p-2 border text-left">Total Quantity</th><th class="p-2 border text-left">Percentage (%)</th></tr></thead>
                     <tbody id="resultsTableBody"><tr><td colspan="3" class="text-center p-4 text-gray-400">Loading...</td></tr></tbody>
                 </table></div></div>
             </div>
 
-            <div class="bg-white rounded-lg shadow p-4 mb-6">
-                <h2 class="font-bold text-lg mb-3 flex items-center gap-2"><i class="fas fa-industry text-red-600"></i> Failure Cost by Process</h2>
-                <div class="overflow-x-auto"><table class="min-w-full text-sm border-collapse"><thead class="bg-gray-100"><tr><th class="p-2 border text-left">Process</th><th class="p-2 border text-right">Total ETB</th><th class="p-2 border text-right">%</th></tr></thead><tbody id="failureCostTableBody"><tr><td colspan="3" class="text-center p-4 text-gray-400">Loading...</td></tr></tbody></table></div>
-                <div class="mt-3 text-sm text-gray-600 border-t pt-2"><span class="font-semibold">Grand Total: </span><span id="failureCostGrandTotal" class="font-bold text-red-700">0.00</span> ETB</div>
+            <div class="panel rounded-2xl p-4 mb-6">
+                <h2 class="font-bold text-lg mb-4 section-title">
+                    <!-- AI-style SVG icon: failure cost by process -->
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGradRed)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Failure cost by process" focusable="false">
+                        <title>Failure cost by process</title>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 18h1" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h1" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 18h1" />
+                    </svg>
+                    Failure Cost by Process
+                </h2>
+                <div class="overflow-x-auto"><table class="min-w-full text-sm border-collapse"><thead><tr><th class="p-2 border text-left">Process</th><th class="p-2 border text-right">Total ETB</th><th class="p-2 border text-right">%</th></tr></thead><tbody id="failureCostTableBody"><tr><td colspan="3" class="text-center p-4 text-gray-400">Loading...</td></tr></tbody></table></div>
+                <div class="mt-3 text-sm text-gray-500 border-t pt-2"><span class="font-semibold text-gray-400">Grand Total: </span><span id="failureCostGrandTotal" class="font-bold text-red-400">0.00</span> ETB</div>
             </div>
 
-            <div class="bg-white rounded-lg shadow p-4 mb-6">
-                <h2 class="font-bold text-lg mb-3 flex items-center gap-2"><i class="fas fa-folder-open text-red-600"></i> Failure Cost by Project</h2>
-                <div class="overflow-x-auto"><table class="min-w-full text-sm border-collapse"><thead class="bg-gray-100"><tr><th class="p-2 border text-left">Project</th><th class="p-2 border text-right">Total ETB</th><th class="p-2 border text-right">%</th></tr></thead><tbody id="failureCostTitleTableBody"><tr><td colspan="3" class="text-center p-4 text-gray-400">Loading...</td></tr></tbody></table></div>
-                <div class="mt-3 text-sm text-gray-600 border-t pt-2"><span class="font-semibold">Grand Total: </span><span id="failureCostTitleGrandTotal" class="font-bold text-red-700">0.00</span> ETB</div>
+            <div class="panel rounded-2xl p-4 mb-6">
+                <h2 class="font-bold text-lg mb-4 section-title">
+                    <!-- AI-style SVG icon: failure cost by project -->
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGradRed)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Failure cost by project" focusable="false">
+                        <title>Failure cost by project</title>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m6 14 1.45-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.55 6a2 2 0 0 1-1.94 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.93a2 2 0 0 1 1.66.9l.82 1.2a2 2 0 0 0 1.66.9H18a2 2 0 0 1 2 2v2" />
+                    </svg>
+                    Failure Cost by Project
+                </h2>
+                <div class="overflow-x-auto"><table class="min-w-full text-sm border-collapse"><thead><tr><th class="p-2 border text-left">Project</th><th class="p-2 border text-right">Total ETB</th><th class="p-2 border text-right">%</th></tr></thead><tbody id="failureCostTitleTableBody"><tr><td colspan="3" class="text-center p-4 text-gray-400">Loading...</td></tr></tbody></table></div>
+                <div class="mt-3 text-sm text-gray-500 border-t pt-2"><span class="font-semibold text-gray-400">Grand Total: </span><span id="failureCostTitleGrandTotal" class="font-bold text-red-400">0.00</span> ETB</div>
             </div>
 
-            <div class="bg-white rounded-lg shadow overflow-hidden">
-                <div class="overflow-x-auto"><table class="min-w-full text-sm"><thead class="bg-gray-100"><tr><th class="p-3 text-left">Date</th><th class="p-3 text-left">Process</th><th class="p-3 text-left">Project</th><th class="p-3 text-left">Engineer</th><th class="p-3 text-left">Result</th><th class="p-3 text-left">Points</th><th class="p-3 text-left">Operator</th></tr></thead><tbody id="inspectionTableBody"><tr><td colspan="7" class="text-center p-4 text-gray-400">Loading...</td></tr></tbody></table></div>
+            <div class="panel rounded-2xl overflow-hidden">
+                <div class="overflow-x-auto"><table class="min-w-full text-sm"><thead><tr><th class="p-3 text-left">Date</th><th class="p-3 text-left">Process</th><th class="p-3 text-left">Project</th><th class="p-3 text-left">Engineer</th><th class="p-3 text-left">Result</th><th class="p-3 text-left">Points</th><th class="p-3 text-left">Operator</th></tr></thead><tbody id="inspectionTableBody"><tr><td colspan="7" class="text-center p-4 text-gray-400">Loading...</td></tr></tbody></table></div>
                 <div id="tableInfo" class="p-3 text-sm text-gray-500 border-t"></div>
             </div>
         </div>
 
         <div id="viewAssembly" class="view-panel">
-            <div class="bg-white rounded-b-lg shadow p-4 mb-6 flex flex-wrap justify-between items-center gap-3">
-                <div><h2 class="text-xl font-bold text-blue-900 flex items-center gap-2"><i class="fas fa-tools text-orange-600"></i> Assembly Processes</h2></div>
-                <div class="text-sm text-gray-500 bg-gray-100 px-4 py-2 rounded-full"><i class="fas fa-filter mr-1"></i> Auto-filtered</div>
+            <div class="panel rounded-b-2xl p-4 mb-6 flex flex-wrap justify-between items-center gap-3">
+                <div>
+                    <h2 class="text-xl font-bold flex items-center gap-2">
+                        <!-- AI-style SVG icon: assembly processes -->
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGradWarm)" stroke-width="1.8" class="ui-icon text-orange-500" role="img" aria-label="Assembly processes" focusable="false">
+                            <title>Assembly processes</title>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+                        </svg>
+                        <span class="ai-title">Assembly Processes</span>
+                    </h2>
+                </div>
+                <div class="text-sm text-gray-400 bg-gray-100 px-4 py-2 rounded-full flex items-center gap-2 border border-gray-200">
+                    <!-- AI-style SVG icon: auto-filtered -->
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGradWarm)" stroke-width="1.8" class="ui-icon-sm" role="img" aria-label="Auto-filtered" focusable="false">
+                        <title>Auto-filtered</title>
+                        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                    </svg>
+                    Auto-filtered
+                </div>
             </div>
 
-            <div class="bg-white rounded-lg shadow p-4 mb-6">
-                <h2 class="font-bold text-lg mb-3 flex items-center gap-2"><i class="fas fa-sliders-h text-gray-600"></i> Assembly Filters</h2>
+            <div class="panel rounded-2xl p-4 mb-6">
+                <h2 class="font-bold text-lg mb-4 section-title">
+                    <!-- AI-style SVG icon: assembly filters -->
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGradWarm)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Assembly filters" focusable="false">
+                        <title>Assembly filters</title>
+                        <line x1="21" x2="14" y1="4" y2="4" />
+                        <line x1="10" x2="3" y1="4" y2="4" />
+                        <line x1="21" x2="12" y1="12" y2="12" />
+                        <line x1="8" x2="3" y1="12" y2="12" />
+                        <line x1="21" x2="16" y1="20" y2="20" />
+                        <line x1="12" x2="3" y1="20" y2="20" />
+                        <line x1="14" x2="14" y1="2" y2="6" />
+                        <line x1="8" x2="8" y1="10" y2="14" />
+                        <line x1="16" x2="16" y1="18" y2="22" />
+                    </svg>
+                    Assembly Filters
+                </h2>
                 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
                     <div><label class="filter-label">Process</label><select id="assemblyFilterProcess" class="filter-select"><option value="">All</option></select></div>
                     <div><label class="filter-label">Engineer</label><select id="assemblyFilterEngineer" class="filter-select"><option value="">All</option></select></div>
@@ -151,43 +620,164 @@
                     <div><label class="filter-label">To</label><input type="date" id="assemblyFilterDateTo" class="filter-input"></div>
                 </div>
                 <div class="mt-4 flex flex-wrap justify-end gap-2">
-                    <button onclick="applyAssemblyFilters()" class="bg-gray-700 hover:bg-gray-800 text-white px-6 py-2 rounded-lg flex items-center gap-2"><i class="fas fa-filter"></i> Apply</button>
-                    <button onclick="resetAssemblyFilters()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-6 py-2 rounded-lg flex items-center gap-2"><i class="fas fa-undo"></i> Reset</button>
+                    <button type="button" onclick="applyAssemblyFilters()" class="btn-ghost px-6 py-2 rounded-xl flex items-center gap-2">
+                        <!-- SVG icon: apply assembly filters -->
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGradWarm)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Apply assembly filters" focusable="false">
+                            <title>Apply assembly filters</title>
+                            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                        </svg>
+                        Apply
+                    </button>
+                    <button type="button" onclick="resetAssemblyFilters()" class="btn-subtle px-6 py-2 rounded-xl flex items-center gap-2">
+                        <!-- SVG icon: reset assembly filters -->
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="ui-icon" role="img" aria-label="Reset assembly filters" focusable="false">
+                            <title>Reset assembly filters</title>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 14 4 9l5-5" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+                        </svg>
+                        Reset
+                    </button>
                 </div>
             </div>
 
-            <div class="bg-white rounded-lg shadow p-4 mb-6">
-                <h2 class="font-bold text-lg mb-3 flex items-center gap-2"><i class="fas fa-cubes text-blue-600"></i> Total Quantities (Assembly only)</h2>
+            <div class="panel rounded-2xl p-4 mb-6">
+                <h2 class="font-bold text-lg mb-4 section-title">
+                    <!-- AI-style SVG icon: assembly quantities -->
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGradWarm)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Assembly total quantities" focusable="false">
+                        <title>Assembly total quantities</title>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m7 16.5-4.74-2.85" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m7 16.5 5-3" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 16.5v5.17" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m17 16.5-5-3" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m17 16.5 4.74-2.85" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 16.5v5.17" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8 7.26 5.15" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m12 8 4.74-2.85" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 13.5V8" />
+                    </svg>
+                    Total Quantities (Assembly only)
+                </h2>
                 <div class="overflow-x-auto"><table class="min-w-full text-sm border-collapse">
-                    <thead class="bg-gray-100"><tr><th class="p-2 border text-left">Delivered</th><th class="p-2 border text-left">Accepted</th><th class="p-2 border text-left">Rework</th><th class="p-2 border text-left">Reject</th><th class="p-2 border text-left">Conditional</th></tr></thead>
+                    <thead><tr><th class="p-2 border text-left">Delivered</th><th class="p-2 border text-left">Accepted</th><th class="p-2 border text-left">Rework</th><th class="p-2 border text-left">Reject</th><th class="p-2 border text-left">Conditional</th></tr></thead>
                     <tbody id="assemblyQuantityBody"><tr><td colspan="5" class="text-center p-4 text-gray-400">-</td></tr></tbody>
                 </table></div>
             </div>
 
-            <div class="bg-white rounded-lg shadow p-4 mb-6">
-                <h2 class="font-bold text-lg mb-3 flex items-center gap-2"><i class="fas fa-chart-pie text-orange-600"></i> Assembly Outcome Distribution (parameter outcomes only)</h2>
+            <div class="panel rounded-2xl p-4 mb-6">
+                <h2 class="font-bold text-lg mb-4 section-title">
+                    <!-- AI-style SVG icon: assembly outcome distribution -->
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGradWarm)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Assembly outcome distribution" focusable="false">
+                        <title>Assembly outcome distribution</title>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 1 0 7.5 7.5h-7.5V6Z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0 0 13.5 3v7.5Z" />
+                    </svg>
+                    Assembly Outcome Distribution (parameter outcomes only)
+                </h2>
                 <div class="chart-grid">
-                    <div class="chart-box"><h3><i class="fas fa-chart-bar"></i> Bar</h3><div class="chart-container"><canvas id="assemblyChartBar"></canvas></div></div>
-                    <div class="chart-box"><h3><i class="fas fa-chart-pie"></i> Pie</h3><div class="chart-container"><canvas id="assemblyChartPie"></canvas></div></div>
-                    <div class="chart-box"><h3><i class="fas fa-circle"></i> Doughnut</h3><div class="chart-container"><canvas id="assemblyChartDoughnut"></canvas></div></div>
-                    <div class="chart-box"><h3><i class="fas fa-chart-bar fa-rotate-90"></i> Horizontal</h3><div class="chart-container"><canvas id="assemblyChartHorizontal"></canvas></div></div>
-                    <div class="chart-box"><h3><i class="fas fa-chart-area"></i> Polar</h3><div class="chart-container"><canvas id="assemblyChartPolar"></canvas></div></div>
-                    <div class="chart-box"><h3><i class="fas fa-chart-line"></i> Radar</h3><div class="chart-container"><canvas id="assemblyChartRadar"></canvas></div></div>
+                    <div class="chart-box">
+                        <h3>
+                            <!-- AI-style SVG icon: assembly bar chart -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGradWarm)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Assembly bar chart" focusable="false">
+                                <title>Assembly bar chart</title>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18" />
+                                <rect x="7" y="10" width="3" height="7" rx="1" />
+                                <rect x="12" y="6" width="3" height="11" rx="1" />
+                                <rect x="17" y="13" width="3" height="4" rx="1" />
+                            </svg>
+                            Bar
+                        </h3>
+                        <div class="chart-container"><canvas id="assemblyChartBar"></canvas></div>
+                    </div>
+                    <div class="chart-box">
+                        <h3>
+                            <!-- AI-style SVG icon: assembly pie chart -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGradWarm)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Assembly pie chart" focusable="false">
+                                <title>Assembly pie chart</title>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 1 0 7.5 7.5h-7.5V6Z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0 0 13.5 3v7.5Z" />
+                            </svg>
+                            Pie
+                        </h3>
+                        <div class="chart-container"><canvas id="assemblyChartPie"></canvas></div>
+                    </div>
+                    <div class="chart-box">
+                        <h3>
+                            <!-- AI-style SVG icon: assembly doughnut chart -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGradWarm)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Assembly doughnut chart" focusable="false">
+                                <title>Assembly doughnut chart</title>
+                                <circle cx="12" cy="12" r="9" />
+                                <circle cx="12" cy="12" r="3.5" />
+                            </svg>
+                            Doughnut
+                        </h3>
+                        <div class="chart-container"><canvas id="assemblyChartDoughnut"></canvas></div>
+                    </div>
+                    <div class="chart-box">
+                        <h3>
+                            <!-- AI-style SVG icon: assembly horizontal bar chart -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGradWarm)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Assembly horizontal bar chart" focusable="false">
+                                <title>Assembly horizontal bar chart</title>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18" />
+                                <rect x="7" y="7" width="10" height="3" rx="1" />
+                                <rect x="7" y="12" width="7" height="3" rx="1" />
+                                <rect x="7" y="17" width="4" height="3" rx="1" />
+                            </svg>
+                            Horizontal
+                        </h3>
+                        <div class="chart-container"><canvas id="assemblyChartHorizontal"></canvas></div>
+                    </div>
+                    <div class="chart-box">
+                        <h3>
+                            <!-- AI-style SVG icon: assembly polar area chart -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGradWarm)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Assembly polar area chart" focusable="false">
+                                <title>Assembly polar area chart</title>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 15l4-4 4 3 5-6v10H7z" />
+                            </svg>
+                            Polar
+                        </h3>
+                        <div class="chart-container"><canvas id="assemblyChartPolar"></canvas></div>
+                    </div>
+                    <div class="chart-box">
+                        <h3>
+                            <!-- AI-style SVG icon: assembly radar chart -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGradWarm)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Assembly radar chart" focusable="false">
+                                <title>Assembly radar chart</title>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m7 14 4-4 4 3 5-6" />
+                            </svg>
+                            Radar
+                        </h3>
+                        <div class="chart-container"><canvas id="assemblyChartRadar"></canvas></div>
+                    </div>
                 </div>
                 <div class="mt-6 border-t pt-4"><div class="overflow-x-auto"><table class="min-w-full text-sm border-collapse">
-                    <thead class="bg-gray-100"><tr><th class="p-2 border text-left">Result</th><th class="p-2 border text-left">Total Quantity</th><th class="p-2 border text-left">%</th></tr></thead>
+                    <thead><tr><th class="p-2 border text-left">Result</th><th class="p-2 border text-left">Total Quantity</th><th class="p-2 border text-left">%</th></tr></thead>
                     <tbody id="assemblyResultsTableBody"><tr><td colspan="3" class="text-center p-4 text-gray-400">Loading...</td></tr></tbody>
                 </table></div></div>
             </div>
 
-            <div class="bg-white rounded-lg shadow p-4 mb-6">
-                <h2 class="font-bold text-lg mb-3 flex items-center gap-2"><i class="fas fa-industry text-red-600"></i> Failure Cost by Process (Assembly)</h2>
-                <div class="overflow-x-auto"><table class="min-w-full text-sm border-collapse"><thead class="bg-gray-100"><tr><th class="p-2 border text-left">Process</th><th class="p-2 border text-right">Total ETB</th><th class="p-2 border text-right">%</th></tr></thead><tbody id="assemblyFailureCostTableBody"><tr><td colspan="3" class="text-center p-4 text-gray-400">Loading...</td></tr></tbody></table></div>
-                <div class="mt-3 text-sm text-gray-600 border-t pt-2"><span class="font-semibold">Grand Total: </span><span id="assemblyFailureCostGrandTotal" class="font-bold text-red-700">0.00</span> ETB</div>
+            <div class="panel rounded-2xl p-4 mb-6">
+                <h2 class="font-bold text-lg mb-4 section-title">
+                    <!-- AI-style SVG icon: assembly failure cost by process -->
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGradRed)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Assembly failure cost by process" focusable="false">
+                        <title>Assembly failure cost by process</title>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 18h1" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h1" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 18h1" />
+                    </svg>
+                    Failure Cost by Process (Assembly)
+                </h2>
+                <div class="overflow-x-auto"><table class="min-w-full text-sm border-collapse"><thead><tr><th class="p-2 border text-left">Process</th><th class="p-2 border text-right">Total ETB</th><th class="p-2 border text-right">%</th></tr></thead><tbody id="assemblyFailureCostTableBody"><tr><td colspan="3" class="text-center p-4 text-gray-400">Loading...</td></tr></tbody></table></div>
+                <div class="mt-3 text-sm text-gray-500 border-t pt-2"><span class="font-semibold text-gray-400">Grand Total: </span><span id="assemblyFailureCostGrandTotal" class="font-bold text-red-400">0.00</span> ETB</div>
             </div>
 
-            <div class="bg-white rounded-lg shadow overflow-hidden">
-                <div class="overflow-x-auto"><table class="min-w-full text-sm"><thead class="bg-gray-100"><tr><th class="p-3 text-left">Date</th><th class="p-3 text-left">Process</th><th class="p-3 text-left">Project</th><th class="p-3 text-left">Engineer</th><th class="p-3 text-left">Result</th><th class="p-3 text-left">Points</th><th class="p-3 text-left">Operator</th></tr></thead><tbody id="assemblyTableBody"><tr><td colspan="7" class="text-center p-4 text-gray-400">Loading...</td></tr></tbody></table></div>
+            <div class="panel rounded-2xl overflow-hidden">
+                <div class="overflow-x-auto"><table class="min-w-full text-sm"><thead><tr><th class="p-3 text-left">Date</th><th class="p-3 text-left">Process</th><th class="p-3 text-left">Project</th><th class="p-3 text-left">Engineer</th><th class="p-3 text-left">Result</th><th class="p-3 text-left">Points</th><th class="p-3 text-left">Operator</th></tr></thead><tbody id="assemblyTableBody"><tr><td colspan="7" class="text-center p-4 text-gray-400">Loading...</td></tr></tbody></table></div>
                 <div id="assemblyTableInfo" class="p-3 text-sm text-gray-500 border-t"></div>
             </div>
         </div>
@@ -197,6 +787,13 @@
         let allInspections = [];
         let mainChartInstances = {}, assemblyChartInstances = {};
         let currentMainData = [], currentAssemblyData = [];
+
+        // Chart.js global dark theme defaults
+        if (window.Chart) {
+            Chart.defaults.color = '#94a3b8';
+            Chart.defaults.borderColor = 'rgba(148, 163, 184, 0.15)';
+            Chart.defaults.font.family = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+        }
 
         function isAssemblyType(pt) {
             if (!pt) return false;
@@ -275,12 +872,12 @@
         }
         function getResultColor(r) {
             switch (r) {
-                case 'Accepted': return 'bg-green-100 text-green-800';
-                case 'Rework': return 'bg-yellow-100 text-yellow-800';
-                case 'Reject': return 'bg-red-100 text-red-800';
+                case 'Accepted': return 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30';
+                case 'Rework': return 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30';
+                case 'Reject': return 'bg-red-500/15 text-red-300 ring-1 ring-red-500/30';
                 case 'Conditional Accept':
-                case 'Conditional Accepted': return 'bg-blue-100 text-blue-800';
-                default: return 'bg-gray-100 text-gray-800';
+                case 'Conditional Accepted': return 'bg-blue-500/15 text-blue-300 ring-1 ring-blue-500/30';
+                default: return 'bg-slate-500/15 text-slate-300 ring-1 ring-slate-500/30';
             }
         }
         function getResultDisplay(r) { return r === 'Conditional Accepted' ? 'Conditional Accept' : (r || 'N/A'); }
@@ -293,8 +890,9 @@
                 populateDropdowns(); populateAssemblyDropdowns();
                 applyFilters(); applyAssemblyFilters();
             } catch {
-                document.getElementById('inspectionTableBody').innerHTML = '<tr><td colspan="7" class="text-center text-red-500">⚠️ Error loading</td></tr>';
-                document.getElementById('assemblyTableBody').innerHTML = '<tr><td colspan="7" class="text-center text-red-500">⚠️ Error loading</td></tr>';
+                const errorIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="1.8" class="ui-icon align-middle inline" role="img" aria-label="Error loading" focusable="false"><title>Error loading</title><path stroke-linecap="round" stroke-linejoin="round" d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 17h.01" /></svg>`;
+                document.getElementById('inspectionTableBody').innerHTML = `<tr><td colspan="7" class="text-center text-red-400 py-6">${errorIcon}<span class="ml-2 align-middle">Error loading</span></td></tr>`;
+                document.getElementById('assemblyTableBody').innerHTML = `<tr><td colspan="7" class="text-center text-red-400 py-6">${errorIcon}<span class="ml-2 align-middle">Error loading</span></td></tr>`;
             }
         }
 
@@ -386,7 +984,7 @@
         function updateQuantitySummary(data, tid) {
             let d = 0, a = 0, r = 0, rej = 0, c = 0;
             data.forEach(i => { d += safeNum(i.delivered_qty); a += safeNum(i.accepted_qty); r += safeNum(i.rework_qty); rej += safeNum(i.reject_qty); c += safeNum(i.conditional_accept_qty); });
-            document.getElementById(tid).innerHTML = `<tr class="border-b hover:bg-gray-50"><td class="p-2 border font-semibold">${d.toLocaleString()}</td><td class="p-2 border font-semibold text-green-700">${a.toLocaleString()}</td><td class="p-2 border font-semibold text-yellow-700">${r.toLocaleString()}</td><td class="p-2 border font-semibold text-red-700">${rej.toLocaleString()}</td><td class="p-2 border font-semibold text-blue-700">${c.toLocaleString()}</td></tr>`;
+            document.getElementById(tid).innerHTML = `<tr><td class="p-2 border font-semibold">${d.toLocaleString()}</td><td class="p-2 border font-semibold text-emerald-400">${a.toLocaleString()}</td><td class="p-2 border font-semibold text-amber-400">${r.toLocaleString()}</td><td class="p-2 border font-semibold text-red-400">${rej.toLocaleString()}</td><td class="p-2 border font-semibold text-blue-400">${c.toLocaleString()}</td></tr>`;
         }
 
         function getResultTotals(data) {
@@ -400,12 +998,12 @@
             const tbody = document.getElementById(tid);
             if (total === 0) { tbody.innerHTML = '<tr><td colspan="3" class="text-center p-4 text-gray-400">No data</td></tr>'; destroyCharts(store); showEmpty(prefix); return; }
             const items = [
-                { label: 'Accepted', value: accepted, color: '#22c55e' },
-                { label: 'Rework', value: rework, color: '#eab308' },
-                { label: 'Reject', value: reject, color: '#ef4444' },
-                { label: 'Conditional', value: conditional, color: '#3b82f6' }
+                { label: 'Accepted', value: accepted, color: '#34d399' },
+                { label: 'Rework', value: rework, color: '#fbbf24' },
+                { label: 'Reject', value: reject, color: '#f87171' },
+                { label: 'Conditional', value: conditional, color: '#60a5fa' }
             ];
-            tbody.innerHTML = items.map(x => `<tr class="border-b hover:bg-gray-50"><td class="p-2 border">${x.label}</td><td class="p-2 border">${x.value.toLocaleString()}</td><td class="p-2 border">${((x.value / total) * 100).toFixed(1)}%</td></tr>`).join('');
+            tbody.innerHTML = items.map(x => `<tr><td class="p-2 border">${x.label}</td><td class="p-2 border">${x.value.toLocaleString()}</td><td class="p-2 border">${((x.value / total) * 100).toFixed(1)}%</td></tr>`).join('');
             renderCharts(items, total, store, prefix);
         }
         function renderCharts(items, total, store, prefix) {
@@ -424,13 +1022,13 @@
         function buildChartData(items, type, total) {
             const labels = items.map(d => d.label), values = items.map(d => d.value), colors = items.map(d => d.color);
             const tv = values.reduce((a, b) => a + b, 0); if (tv === 0) return null;
-            let config = { type, data: {}, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { size: 10 }, padding: 8, usePointStyle: true, pointStyle: 'circle', boxWidth: 10 } }, tooltip: { callbacks: { label: ctx => `${ctx.label}: ${ctx.raw.toLocaleString()} (${((ctx.raw / tv) * 100).toFixed(1)}%)` } } }, scales: {} } };
-            if (type === 'bar') { config.data = { labels, datasets: [{ label: 'Qty', data: values, backgroundColor: colors.map(c => c + 'CC'), borderColor: colors, borderWidth: 2, borderRadius: 4, barPercentage: 0.6 }] }; config.options.scales = { y: { beginAtZero: true, ticks: { callback: v => v.toLocaleString() } }, x: { grid: { display: false } } }; }
-            else if (type === 'horizontalBar') { config.type = 'bar'; config.data = { labels, datasets: [{ label: 'Qty', data: values, backgroundColor: colors.map(c => c + 'CC'), borderColor: colors, borderWidth: 2, borderRadius: 4, barPercentage: 0.6 }] }; config.options.indexAxis = 'y'; config.options.scales = { x: { beginAtZero: true, ticks: { callback: v => v.toLocaleString() } }, y: { grid: { display: false } } }; }
-            else if (type === 'pie') { config.data = { labels, datasets: [{ data: values, backgroundColor: colors, borderColor: '#fff', borderWidth: 2, hoverOffset: 8 }] }; config.options.plugins.legend.position = 'right'; config.options.scales = {}; }
-            else if (type === 'doughnut') { config.data = { labels, datasets: [{ data: values, backgroundColor: colors, borderColor: '#fff', borderWidth: 2, hoverOffset: 8, cutout: '55%' }] }; config.options.plugins.legend.position = 'right'; config.options.scales = {}; }
-            else if (type === 'polarArea') { config.data = { labels, datasets: [{ data: values, backgroundColor: colors.map(c => c + 'CC'), borderColor: colors, borderWidth: 2, hoverOffset: 8 }] }; config.options.plugins.legend.position = 'right'; config.options.scales = { r: { beginAtZero: true } }; }
-            else if (type === 'radar') { config.data = { labels, datasets: [{ label: 'Qty', data: values, backgroundColor: 'rgba(59,130,246,0.15)', borderColor: '#3b82f6', borderWidth: 2, pointBackgroundColor: colors, pointBorderColor: '#fff', pointBorderWidth: 2, pointRadius: 4, fill: true }] }; config.options.scales = { r: { beginAtZero: true } }; }
+            let config = { type, data: {}, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1', font: { size: 10 }, padding: 10, usePointStyle: true, pointStyle: 'circle', boxWidth: 10 } }, tooltip: { backgroundColor: 'rgba(15, 23, 48, 0.95)', titleColor: '#e2e8f0', bodyColor: '#cbd5e1', borderColor: 'rgba(99, 102, 241, 0.4)', borderWidth: 1, callbacks: { label: ctx => `${ctx.label}: ${ctx.raw.toLocaleString()} (${((ctx.raw / tv) * 100).toFixed(1)}%)` } } }, scales: {} } };
+            if (type === 'bar') { config.data = { labels, datasets: [{ label: 'Qty', data: values, backgroundColor: colors.map(c => c + 'CC'), borderColor: colors, borderWidth: 2, borderRadius: 6, barPercentage: 0.6 }] }; config.options.scales = { y: { beginAtZero: true, grid: { color: 'rgba(148, 163, 184, 0.12)' }, ticks: { color: '#94a3b8', callback: v => v.toLocaleString() } }, x: { grid: { display: false }, ticks: { color: '#cbd5e1' } } }; }
+            else if (type === 'horizontalBar') { config.type = 'bar'; config.data = { labels, datasets: [{ label: 'Qty', data: values, backgroundColor: colors.map(c => c + 'CC'), borderColor: colors, borderWidth: 2, borderRadius: 6, barPercentage: 0.6 }] }; config.options.indexAxis = 'y'; config.options.scales = { x: { beginAtZero: true, grid: { color: 'rgba(148, 163, 184, 0.12)' }, ticks: { color: '#94a3b8', callback: v => v.toLocaleString() } }, y: { grid: { display: false }, ticks: { color: '#cbd5e1' } } }; }
+            else if (type === 'pie') { config.data = { labels, datasets: [{ data: values, backgroundColor: colors, borderColor: '#0d1428', borderWidth: 2, hoverOffset: 8 }] }; config.options.plugins.legend.position = 'right'; config.options.scales = {}; }
+            else if (type === 'doughnut') { config.data = { labels, datasets: [{ data: values, backgroundColor: colors, borderColor: '#0d1428', borderWidth: 2, hoverOffset: 8, cutout: '55%' }] }; config.options.plugins.legend.position = 'right'; config.options.scales = {}; }
+            else if (type === 'polarArea') { config.data = { labels, datasets: [{ data: values, backgroundColor: colors.map(c => c + 'CC'), borderColor: colors, borderWidth: 2, hoverOffset: 8 }] }; config.options.plugins.legend.position = 'right'; config.options.scales = { r: { beginAtZero: true, grid: { color: 'rgba(148, 163, 184, 0.15)' }, angleLines: { color: 'rgba(148, 163, 184, 0.15)' }, ticks: { color: '#94a3b8', backdropColor: 'transparent' }, pointLabels: { color: '#cbd5e1' } } }; }
+            else if (type === 'radar') { config.data = { labels, datasets: [{ label: 'Qty', data: values, backgroundColor: 'rgba(99, 102, 241, 0.18)', borderColor: '#818cf8', borderWidth: 2, pointBackgroundColor: colors, pointBorderColor: '#0d1428', pointBorderWidth: 2, pointRadius: 4, fill: true }] }; config.options.scales = { r: { beginAtZero: true, grid: { color: 'rgba(148, 163, 184, 0.15)' }, angleLines: { color: 'rgba(148, 163, 184, 0.15)' }, ticks: { color: '#94a3b8', backdropColor: 'transparent' }, pointLabels: { color: '#cbd5e1' } } }; }
             return config;
         }
         function destroyCharts(s) { Object.keys(s).forEach(k => { try { if (s[k]) s[k].destroy(); } catch {} delete s[k]; }); }
@@ -439,7 +1037,8 @@
         function showEmptyOn(c) {
             const pa = c.parentElement; if (!pa) return;
             const ex = pa.querySelector('.empty-chart-msg'); if (ex) ex.remove();
-            const d = document.createElement('div'); d.className = 'empty-chart-msg'; d.innerHTML = '<i class="fas fa-chart-simple"></i><span>No data</span>';
+            const d = document.createElement('div'); d.className = 'empty-chart-msg';
+            d.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon-lg" role="img" aria-label="No chart data" focusable="false"><title>No chart data</title><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18" /><path stroke-linecap="round" stroke-linejoin="round" d="M7 16v-5" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 16V8" /><path stroke-linecap="round" stroke-linejoin="round" d="M17 16v-8" /></svg><span>No data</span>`;
             pa.style.position = 'relative'; pa.appendChild(d); c.style.display = 'none';
         }
 
@@ -448,7 +1047,7 @@
             data.forEach(i => { const c = safeNum(i.total_internal_failure_cost); if (!c) return; const p = i.process_type || 'Uncategorized'; m.set(p, (m.get(p) || 0) + c); gt += c; });
             const tb = document.getElementById(tid), gs = document.getElementById(gid);
             if (!gt) { tb.innerHTML = '<tr><td colspan="3" class="text-center p-4 text-gray-400">No data</td></tr>'; gs.innerText = '0.00'; return; }
-            tb.innerHTML = [...m.entries()].sort((a, b) => b[1] - a[1]).map(([p, c]) => `<tr class="border-b hover:bg-gray-50"><td class="p-2 border font-medium">${escapeHtml(p)}</td><td class="p-2 border text-right font-semibold">${c.toFixed(2)}</td><td class="p-2 border text-right">${((c / gt) * 100).toFixed(1)}%</td></tr>`).join('');
+            tb.innerHTML = [...m.entries()].sort((a, b) => b[1] - a[1]).map(([p, c]) => `<tr><td class="p-2 border font-medium">${escapeHtml(p)}</td><td class="p-2 border text-right font-semibold text-red-300">${c.toFixed(2)}</td><td class="p-2 border text-right">${((c / gt) * 100).toFixed(1)}%</td></tr>`).join('');
             gs.innerText = gt.toFixed(2);
         }
         function updateFailureCostByTitle(data, tid, gid) {
@@ -456,20 +1055,23 @@
             data.forEach(i => { const c = safeNum(i.total_internal_failure_cost); if (!c) return; const t = getProjectName(i) || 'Untitled'; m.set(t, (m.get(t) || 0) + c); gt += c; });
             const tb = document.getElementById(tid), gs = document.getElementById(gid);
             if (!gt) { tb.innerHTML = '<tr><td colspan="3" class="text-center p-4 text-gray-400">No data</td></tr>'; gs.innerText = '0.00'; return; }
-            tb.innerHTML = [...m.entries()].sort((a, b) => b[1] - a[1]).map(([t, c]) => `<tr class="border-b hover:bg-gray-50"><td class="p-2 border font-medium">${escapeHtml(t)}</td><td class="p-2 border text-right font-semibold">${c.toFixed(2)}</td><td class="p-2 border text-right">${((c / gt) * 100).toFixed(1)}%</td></tr>`).join('');
+            tb.innerHTML = [...m.entries()].sort((a, b) => b[1] - a[1]).map(([t, c]) => `<tr><td class="p-2 border font-medium">${escapeHtml(t)}</td><td class="p-2 border text-right font-semibold text-red-300">${c.toFixed(2)}</td><td class="p-2 border text-right">${((c / gt) * 100).toFixed(1)}%</td></tr>`).join('');
             gs.innerText = gt.toFixed(2);
         }
 
         function updateTable(data, tid, iid) {
             const tb = document.getElementById(tid);
             if (!data.length) { tb.innerHTML = '<tr><td colspan="7" class="text-center p-4 text-gray-400">No data</td></tr>'; document.getElementById(iid).innerText = '0'; return; }
+
+            const assemblyBadgeSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Assembly process" focusable="false"><title>Assembly process</title><path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" /></svg>`;
+
             tb.innerHTML = data.map(i => {
                 const asm = isAssemblyType(i.process_type);
-                const rc = asm ? 'class="assembly-row"' : '';
-                const badge = asm ? '<span class="assembly-badge">🔧</span>' : '';
+                const rowClass = asm ? 'assembly-row border-b' : 'border-b';
+                const badge = asm ? `<span class="assembly-badge" aria-label="Assembly process">${assemblyBadgeSvg}</span>` : '';
                 const res = deriveResult(i);
                 const pts = deriveCumulativePoints(i);
-                return `<tr ${rc} class="border-b hover:bg-gray-50"><td class="p-3 whitespace-nowrap">${new Date(i.submitted_at).toLocaleString()}</td><td class="p-3">${escapeHtml(i.process_type || '-')} ${badge}</td><td class="p-3">${escapeHtml(getProjectName(i)) || '-'}</td><td class="p-3">${escapeHtml(i.username) || '-'}</td><td class="p-3"><span class="px-2 py-1 rounded-full text-xs font-semibold ${getResultColor(res)}">${getResultDisplay(res)}</span></td><td class="p-3">${pts ?? '-'}</td><td class="p-3">${escapeHtml(i.operator_name) || '-'}</td></tr>`;
+                return `<tr class="${rowClass}"><td class="p-3 whitespace-nowrap">${new Date(i.submitted_at).toLocaleString()}</td><td class="p-3">${escapeHtml(i.process_type || '-')} ${badge}</td><td class="p-3">${escapeHtml(getProjectName(i)) || '-'}</td><td class="p-3">${escapeHtml(i.username) || '-'}</td><td class="p-3"><span class="px-2 py-1 rounded-full text-xs font-semibold ${getResultColor(res)}">${getResultDisplay(res)}</span></td><td class="p-3">${pts ?? '-'}</td><td class="p-3">${escapeHtml(i.operator_name) || '-'}</td></tr>`;
             }).join('');
             document.getElementById(iid).innerText = `Showing ${data.length} of ${allInspections.length}`;
         }
