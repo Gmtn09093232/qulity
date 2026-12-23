@@ -1,14 +1,19 @@
 'use strict';
 
 /* ═══════════════════════════════════════════════════════════════════
-   ai-sequence.js — AI / rule-based operation sequence generator
-   Now supports user-selected partType to boost AI confidence.
+   ai-sequence.js
+   - Part type hint (user-selected)
+   - User specs (material, stock, qty, tolerance, heat treatment, welding)
+   - Dual input: CAD (STEP/STL) + Drawing (PDF text / image vision)
+   - Workshop history few-shot (blends names/times with saved sequences)
+   - Confidence breakdown
    ═══════════════════════════════════════════════════════════════════ */
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const r05 = v => Math.round(v * 2) / 2;
 const pnum = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : 0; };
 const cleanName = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+const norm = s => String(s == null ? '' : s).trim().toLowerCase();
 
 function uniqueRounded(arr, step = 0.5) {
   const map = new Map();
@@ -63,14 +68,11 @@ const PART_TYPE_MAP = {
   bushing:  { kind: 'bushing',   label: 'Bushing / Sleeve / Ring',        boost: 6 },
   housing:  { kind: 'housing',   label: 'Housing / Casing',               boost: 6 }
 };
-
 function normalizePartType(raw) {
   const k = String(raw || 'auto').trim().toLowerCase();
   return PART_TYPE_MAP[k] ? k : 'auto';
 }
-function partTypeInfo(raw) {
-  return PART_TYPE_MAP[normalizePartType(raw)] || PART_TYPE_MAP.auto;
-}
+function partTypeInfo(raw) { return PART_TYPE_MAP[normalizePartType(raw)] || PART_TYPE_MAP.auto; }
 
 /* ─────────────────────────── STEP parser ─────────────────────────── */
 
@@ -254,7 +256,8 @@ function parseDrawingText(text) {
     chamfer: '', fillet: '', deburr: false, quantity: null,
     partName: '', drawingNo: '', projectName: '', clientName: '', title: '',
     units: 'mm', thickness: null, bend: false, generalTol: '',
-    tightTol: false, hrc: null, keywords: [], minTol: null, minRa: null
+    tightTol: false, hrc: null, keywords: [], minTol: null, minRa: null,
+    userStockType: '', userToleranceLevel: '', userHeatTreatment: false, userWelding: false
   };
   if (!t.trim()) return f;
 
@@ -395,7 +398,48 @@ function mergeTextFeatures(a, b) {
   return out;
 }
 
-/* ─────────────────────────── Classification + Hint ───────────────── */
+/* ─────────────────────────── Apply user specs ────────────────────── */
+
+function applyUserSpecs(textF, specs) {
+  const s = specs || {};
+  const out = { ...textF };
+  if (s.material && String(s.material).trim()) out.material = String(s.material).trim();
+  if (s.quantity != null && s.quantity !== '' && isFinite(+s.quantity)) out.quantity = +s.quantity;
+
+  const stock = String(s.stockType || 'auto').toLowerCase();
+  out.userStockType = stock;
+
+  const tol = String(s.toleranceLevel || 'auto').toLowerCase();
+  out.userToleranceLevel = tol;
+  if (tol === 'tight' || tol === 'tight_0.05') {
+    out.tightTol = true;
+    out.tolerances = uniqNumbers([...(out.tolerances || []), 0.05]);
+    if (!out.fits.length) out.fits = ['H7'];
+  } else if (tol === 'precision') {
+    out.tightTol = true;
+    out.tolerances = uniqNumbers([...(out.tolerances || []), 0.01]);
+    out.raValues = uniqNumbers([...(out.raValues || []), 0.8]);
+    if (!out.fits.length) out.fits = ['H6'];
+  }
+
+  const heatOn = s.heatTreatment === true || s.heatTreatment === 'true' || s.heatTreatment === 'on';
+  if (heatOn) {
+    out.heatTreatment = out.heatTreatment || 'hardening';
+    out.userHeatTreatment = true;
+  }
+  const weldOn = s.welding === true || s.welding === 'true' || s.welding === 'on';
+  if (weldOn) {
+    out.welding = true;
+    out.userWelding = true;
+  }
+
+  out.minTol = out.tolerances?.length ? Math.min(...out.tolerances) : null;
+  out.minRa = out.raValues?.length ? Math.min(...out.raValues) : null;
+  out.tightTol = !!(out.tightTol || (out.minTol != null && out.minTol <= 0.05) || (out.minRa != null && out.minRa <= 1.6));
+  return out;
+}
+
+/* ─────────────────────────── Classification ──────────────────────── */
 
 function classify(geo, tf, partTypeRaw) {
   const hintKey = normalizePartType(partTypeRaw);
@@ -408,7 +452,6 @@ function classify(geo, tf, partTypeRaw) {
   const bsplines = geo?.bsplines || 0;
   const bodies = geo?.bodies || 0;
 
-  // Geometry scoring
   if (geo?.source === 'step' && bodies >= 2) {
     scores.assembly += 3;
     reasons.push(`STEP has ${bodies} solid bodies → likely an assembly`);
@@ -446,7 +489,6 @@ function classify(geo, tf, partTypeRaw) {
     reasons.push(`${bsplines} freeform (B-spline) surface(s) → complex CNC milling`);
   }
 
-  // Drawing text scoring
   if (tf.bend || tf.thickness != null) {
     scores.sheet += 2;
     reasons.push('Drawing mentions thickness/bend → sheet metal');
@@ -463,13 +505,24 @@ function classify(geo, tf, partTypeRaw) {
   if (tf.keywords.includes('bushing')) { scores.bushing += 3; reasons.push('Drawing keyword: bushing/sleeve/ring'); }
   if (tf.keywords.includes('housing')) { scores.housing += 2; reasons.push('Drawing keyword: housing/casing'); }
 
-  // User-selected part type prior (strong boost)
+  // User stock type hints
+  const st = tf.userStockType;
+  if (st && st !== 'auto') {
+    if (st === 'round_bar' || st === 'round bar') { scores.shaft += 4; reasons.push('User stock type: Round Bar → turned shaft'); }
+    else if (st === 'plate') { scores.plate += 3; reasons.push('User stock type: Plate → milled plate'); }
+    else if (st === 'block') { scores.plate += 3; reasons.push('User stock type: Block → milled block'); }
+    else if (st === 'sheet') { scores.sheet += 4; reasons.push('User stock type: Sheet → sheet metal'); }
+    else if (st === 'tube') { scores.shaft += 2; reasons.push('User stock type: Tube → machined tube'); }
+    else if (st === 'casting') { scores.complex += 2; reasons.push('User stock type: Casting → machined casting'); }
+    else if (st === 'forging') { scores.shaft += 1; scores.complex += 1; reasons.push('User stock type: Forging → machined forging'); }
+  }
+
+  // User part-type prior
   let matchedHint = false;
   if (hintKey !== 'auto' && hintInfo.kind) {
     const boost = hintInfo.boost || 6;
     scores[hintInfo.kind] = (scores[hintInfo.kind] || 0) + boost;
     reasons.push(`User selected part type: "${hintInfo.label}" (boosts classification confidence)`);
-    // Check if geometry/text also agrees with hint
     if (
       (hintInfo.kind === 'shaft' && (scores.shaft >= 4 || cylCount >= 3)) ||
       (hintInfo.kind === 'plate' && (scores.plate >= 3 || planes >= 4)) ||
@@ -480,9 +533,7 @@ function classify(geo, tf, partTypeRaw) {
       (hintInfo.kind === 'gear' && tf.keywords.includes('gear')) ||
       (hintInfo.kind === 'bushing' && (cylCount >= 2)) ||
       (hintInfo.kind === 'housing' && (planes >= 4 || cylCount >= 3))
-    ) {
-      matchedHint = true;
-    }
+    ) matchedHint = true;
   }
 
   const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1]);
@@ -507,15 +558,10 @@ function classify(geo, tf, partTypeRaw) {
   }
 
   const labels = {
-    shaft: 'Turned Shaft',
-    plate: 'Milled Plate / Block',
-    sheet: 'Sheet Metal Part',
+    shaft: 'Turned Shaft', plate: 'Milled Plate / Block', sheet: 'Sheet Metal Part',
     assembly: tf.welding ? 'Welded Assembly' : 'Mechanical Assembly',
-    fastener: 'Fastener / Bolted Assembly',
-    complex: 'Complex CNC Milled Part',
-    gear: 'Gear / Sprocket',
-    bushing: 'Bushing / Sleeve / Ring',
-    housing: 'Housing / Casing'
+    fastener: 'Fastener / Bolted Assembly', complex: 'Complex CNC Milled Part',
+    gear: 'Gear / Sprocket', bushing: 'Bushing / Sleeve / Ring', housing: 'Housing / Casing'
   };
   const deptDefaults = {
     shaft: 'machine shop', plate: 'machine shop', sheet: 'fabrication',
@@ -524,14 +570,9 @@ function classify(geo, tf, partTypeRaw) {
   };
 
   return {
-    kind,
-    label: labels[kind] || kind,
-    scores,
-    reasons,
+    kind, label: labels[kind] || kind, scores, reasons,
     deptDefault: deptDefaults[kind] || '',
-    matchedHint,
-    hintKey,
-    hintLabel: hintInfo.label
+    matchedHint, hintKey, hintLabel: hintInfo.label
   };
 }
 
@@ -591,7 +632,6 @@ function estimateOps(kindInfo, geo, tf) {
     holes = Math.max(threads, diameters.filter(d => d > 0 && d <= 12).length);
   }
 
-  /* ── SHAFT / BUSHING / GEAR ───────────────────────── */
   if (kind === 'shaft' || kind === 'bushing' || kind === 'gear') {
     const D = Math.max(minDim, midDim);
     const L = maxDim;
@@ -606,13 +646,9 @@ function estimateOps(kindInfo, geo, tf) {
     if (holes > 0 || threads > 0) add('Drilling', holes * 2 + threads * 1.5, 5, 'machine shop', `${holes} hole feature(s)`);
     if (threads > 0) add('Tapping', threads * 2, 5, 'machine shop', tf.threads.join(', '));
 
-    if (kind === 'bushing') {
-      add('Boring & Honing', Math.max(8, cylAreaCm2 / 25), 10, 'machine shop', 'Internal bore + hone');
-    } else if (kind === 'gear') {
-      add('Gear Cutting / Hobbing', Math.max(15, D / 2 + volCm3 / 60), 25, 'machine shop', 'Tooth profile');
-    } else if (hasH7 && holes > 0) {
-      add('Boring', Math.max(4, holes * 3), 6, 'machine shop', 'Precision bore (H7)');
-    }
+    if (kind === 'bushing') add('Boring & Honing', Math.max(8, cylAreaCm2 / 25), 10, 'machine shop', 'Internal bore + hone');
+    else if (kind === 'gear') add('Gear Cutting / Hobbing', Math.max(15, D / 2 + volCm3 / 60), 25, 'machine shop', 'Tooth profile');
+    else if (hasH7 && holes > 0) add('Boring', Math.max(4, holes * 3), 6, 'machine shop', 'Precision bore (H7)');
 
     if (planes >= 4) add('Milling (Flats / Keyways / Slots)', Math.max(5, (planes - 2) * 2.5), 15, 'machine shop', `${planes - 2} extra planar feature(s)`);
 
@@ -632,7 +668,6 @@ function estimateOps(kindInfo, geo, tf) {
     return ops;
   }
 
-  /* ── SHEET METAL ───────────────────────────────────── */
   if (kind === 'sheet') {
     const thk = tf.thickness != null ? tf.thickness : (bbox && bbox.minDim <= 6 ? bbox.minDim : 3);
     const areaCm2 = (maxDim * midDim) / 100;
@@ -658,7 +693,6 @@ function estimateOps(kindInfo, geo, tf) {
     return ops;
   }
 
-  /* ── ASSEMBLY / FASTENER ───────────────────────────── */
   if (kind === 'assembly' || kind === 'fastener') {
     const nBodies = Math.max(bodies || 2, 2);
     const isFastener = kind === 'fastener';
@@ -679,7 +713,6 @@ function estimateOps(kindInfo, geo, tf) {
     return ops;
   }
 
-  /* ── COMPLEX CNC / HOUSING ─────────────────────────── */
   if (kind === 'complex' || kind === 'housing') {
     const areaCm2 = (maxDim * midDim) / 100;
     const volCm3 = bbox ? (bbox.dx * bbox.dy * bbox.dz) / 1000 : 0;
@@ -702,7 +735,6 @@ function estimateOps(kindInfo, geo, tf) {
     return ops;
   }
 
-  /* ── PLATE / BLOCK (default) ───────────────────────── */
   const areaCm2 = (maxDim * midDim) / 100;
   const volCm3 = bbox ? (bbox.dx * bbox.dy * bbox.dz) / 1000 : (maxDim * midDim * minDim) / 1000;
   const extraPlanes = Math.max(0, planes - 2);
@@ -725,6 +757,95 @@ function estimateOps(kindInfo, geo, tf) {
   return ops;
 }
 
+/* ─────────────────────────── Workshop history helpers ─────────────── */
+
+const OP_SYNONYM_GROUPS = [
+  ['packaging', 'shopping', 'packing', 'dispatch'],
+  ['turning', 'lathe', 'turn'],
+  ['milling', 'mill', 'machining center', 'cnc milling'],
+  ['drilling', 'drill', 'hole'],
+  ['tapping', 'threading', 'tap'],
+  ['welding', 'weld', 'join'],
+  ['deburring', 'chamfering', 'chamfer', 'deburr'],
+  ['inspection', 'qc', 'quality', 'checking']
+];
+
+function tokenizeOp(name) {
+  return String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ')
+    .filter(t => t && t.length > 1 && !['and', 'the', 'of', 'to', 'for', 'with'].includes(t));
+}
+const TOKEN_CANON = new Map();
+for (const group of OP_SYNONYM_GROUPS) {
+  for (const w of group) {
+    for (const t of tokenizeOp(w)) if (!TOKEN_CANON.has(t)) TOKEN_CANON.set(t, group[0]);
+  }
+}
+function canonTokens(name) {
+  return tokenizeOp(name).map(t => TOKEN_CANON.get(t) || t);
+}
+function opSimilarity(a, b) {
+  const ta = new Set(canonTokens(a)), tb = new Set(canonTokens(b));
+  if (!ta.size || !tb.size) return 0;
+  let inter = 0;
+  for (const t of ta) if (tb.has(t)) inter++;
+  return inter / (ta.size + tb.size - inter);
+}
+
+const KIND_OP_TOKENS = {
+  shaft: ['turning', 'turn', 'facing', 'grinding', 'lathe', 'drilling', 'milling', 'tapping'],
+  plate: ['milling', 'facing', 'drilling', 'boring', 'tapping', 'grinding'],
+  sheet: ['cutting', 'laser', 'punching', 'bending', 'shearing', 'welding', 'deburring'],
+  assembly: ['welding', 'fit', 'fitup', 'assembling', 'grinding', 'bolting'],
+  fastener: ['assembling', 'bolting', 'fastening', 'torque', 'fitting'],
+  complex: ['milling', 'cnc', 'drilling', 'boring', 'tapping'],
+  gear: ['turning', 'gear', 'hobbing', 'grinding', 'milling'],
+  bushing: ['turning', 'boring', 'honing', 'drilling', 'grinding'],
+  housing: ['milling', 'boring', 'drilling', 'tapping', 'facing']
+};
+
+function findRelevantExamples(examples, kindInfo, textF) {
+  if (!examples || !examples.length) return [];
+  const targetTokens = new Set(KIND_OP_TOKENS[kindInfo.kind] || []);
+  const partNameNorm = norm(textF.partName || '');
+  const scored = examples.map(ex => {
+    let score = 0;
+    const opTokens = new Set();
+    for (const op of ex.operations || []) tokenizeOp(op.operation_name).forEach(t => opTokens.add(t));
+    for (const t of targetTokens) if (opTokens.has(t)) score += 2;
+    if (partNameNorm && ex.part_name && norm(ex.part_name).includes(partNameNorm)) score += 6;
+    return { ex, score };
+  }).sort((a, b) => b.score - a.score);
+  return scored.filter(s => s.score > 0).slice(0, 4).map(s => ({ ...s.ex, score: s.score }));
+}
+
+function blendWithExamples(ops, examples) {
+  if (!examples || !examples.length) return { ops, matched: false };
+  let matched = false;
+  const exOps = [];
+  for (const ex of examples) for (const op of ex.operations || []) exOps.push(op);
+
+  const out = ops.map(op => {
+    let best = null, bestSim = 0;
+    for (const eo of exOps) {
+      const sim = opSimilarity(op.operation_name, eo.operation_name);
+      if (sim > bestSim) { bestSim = sim; best = eo; }
+    }
+    if (best && bestSim >= 0.45) {
+      matched = true;
+      const newName = (bestSim >= 0.6 && best.operation_name) ? best.operation_name : op.operation_name;
+      let opTime = op.operational_time, setupTime = op.setup_time, dept = op.department;
+      if (bestSim >= 0.75 && best.operational_time > 0) {
+        opTime = r05((opTime + best.operational_time) / 2);
+        if (best.setup_time > 0) setupTime = r05((setupTime + best.setup_time) / 2);
+      }
+      if (best.department && bestSim >= 0.6) dept = best.department;
+      return { ...op, operation_name: newName, operational_time: opTime, setup_time: setupTime, department: dept };
+    }
+    return op;
+  });
+  return { ops: out, matched };
+}
+
 /* ─────────────────────────── Feature chips / reasoning ───────────── */
 
 function buildFeatureChips(geo, tf, kindInfo) {
@@ -733,6 +854,10 @@ function buildFeatureChips(geo, tf, kindInfo) {
 
   add('Shape', kindInfo.label);
   if (kindInfo.hintKey !== 'auto') add('User part type', kindInfo.hintLabel);
+  if (tf.userStockType && tf.userStockType !== 'auto') add('Stock type', tf.userStockType);
+  if (tf.userToleranceLevel && tf.userToleranceLevel !== 'auto') add('Tolerance level', tf.userToleranceLevel);
+  if (tf.userHeatTreatment) add('Heat treatment', 'required (user)');
+  if (tf.userWelding) add('Welding', 'required (user)');
   if (geo?.bbox) add('Envelope', fmtDims(geo.bbox));
   if (geo?.bodies) add('Bodies', geo.bodies);
   if (geo?.cylCount) add('Cylindrical faces', geo.cylCount);
@@ -756,11 +881,16 @@ function buildFeatureChips(geo, tf, kindInfo) {
   return chips;
 }
 
-function buildReasoning(geo, tf, kindInfo) {
+function buildReasoning(geo, tf, kindInfo, historyMatched, examplesUsed) {
   const out = [];
   if (kindInfo.hintKey !== 'auto') {
     out.push(`Part type selected by user: "${kindInfo.hintLabel}"${kindInfo.matchedHint ? ' — matches file features (high confidence)' : ' — applied as strong prior'}`);
   }
+  if (tf.userStockType && tf.userStockType !== 'auto') out.push(`User stock type: ${tf.userStockType}`);
+  if (tf.userToleranceLevel && tf.userToleranceLevel !== 'auto') out.push(`User tolerance/finish level: ${tf.userToleranceLevel}`);
+  if (tf.userHeatTreatment) out.push('User marked heat treatment required');
+  if (tf.userWelding) out.push('User marked welding required');
+
   if (geo?.source === 'step') {
     out.push(`STEP B-rep: ${geo.bodies} bod${geo.bodies === 1 ? 'y' : 'ies'}, ${geo.faces} faces (${geo.planes} planar, ${geo.cylCount} cylindrical, ${geo.bsplines} freeform)`);
     if (geo.cylRadiiUnique?.length) {
@@ -780,6 +910,7 @@ function buildReasoning(geo, tf, kindInfo) {
   if (tf.coating) out.push(`Coating: ${tf.coating}`);
   if (tf.welding) out.push('Weld callout found → joining operation included');
   if (tf.tightTol) out.push('Tight tolerance / fine finish → grinding or precision finishing included');
+  if (historyMatched) out.push(`Blended operation names/times with ${examplesUsed?.length || 1} workshop example(s)${examplesUsed?.length ? ': ' + examplesUsed.join(', ') : ''}`);
   return out;
 }
 
@@ -798,26 +929,46 @@ function buildSummary(kindInfo, geo, tf, nOps) {
   return `${bits.join(' · ')} → drafted ${nOps} operation${nOps === 1 ? '' : 's'}.`;
 }
 
-function computeConfidence(geo, tf, kindInfo) {
-  let c = 35;
-  if (geo) c += 25;
-  if (geo?.bbox) c += 8;
-  if (geo?.source === 'step') c += 10;
-  if (geo?.source === 'stl') c += 4;
-  if (tf.rawText && tf.rawText.trim()) c += 12;
-  if (tf.material) c += 4;
-  if (tf.threads?.length || tf.tolerances?.length || tf.raValues?.length) c += 4;
+function computeConfidence(geo, tf, kindInfo, historyMatched) {
+  const breakdown = [];
 
-  const sorted = Object.values(kindInfo.scores).sort((a, b) => b - a);
-  if (sorted[0] >= 4 && sorted[0] > sorted[1]) c += 8;
-  else if (sorted[0] > 0) c += 3;
-
-  // Part type hint boosts confidence
-  if (kindInfo.hintKey !== 'auto') {
-    c += 10;
-    if (kindInfo.matchedHint) c += 8;
+  let cadScore = 0, cadMax = 50;
+  if (geo) {
+    cadScore += 35;
+    if (geo.bbox) cadScore += 10;
+    if (geo.source === 'step') cadScore += 5;
+    if (geo.cylRadiiUnique?.length) cadScore += 2;
   }
-  return clamp(Math.round(c), 25, 98);
+  cadScore = Math.min(cadScore, cadMax);
+  breakdown.push({ label: 'CAD geometry', score: cadScore, max: cadMax, tip: geo ? '' : 'Upload STEP/STL from SolidWorks' });
+
+  let drawScore = 0, drawMax = 35;
+  if (tf.rawText?.trim()) drawScore += 8;
+  if (tf.material) drawScore += 5;
+  if (tf.threads?.length) drawScore += 4;
+  if (tf.tolerances?.length || tf.fits?.length) drawScore += 4;
+  if (tf.raValues?.length) drawScore += 4;
+  if (tf.heatTreatment || tf.hrc || tf.coating) drawScore += 4;
+  if (tf.welding) drawScore += 2;
+  if (tf.quantity) drawScore += 2;
+  if (tf.thickness != null) drawScore += 2;
+  drawScore = Math.min(drawScore, drawMax);
+  breakdown.push({ label: 'Drawing / OCR', score: drawScore, max: drawMax, tip: (tf.rawText?.trim() ? '' : 'Upload drawing PDF/PNG or fill Material/Tolerance in specs') });
+
+  let hintScore = 0, hintMax = 18;
+  if (kindInfo.hintKey !== 'auto') hintScore += 10;
+  if (kindInfo.matchedHint) hintScore += 8;
+  breakdown.push({ label: 'Part type hint', score: hintScore, max: hintMax, tip: kindInfo.hintKey === 'auto' ? 'Select Part Type to boost' : '' });
+
+  let histScore = 0, histMax = 15;
+  if (historyMatched) histScore = 15;
+  breakdown.push({ label: 'Workshop history', score: histScore, max: histMax, tip: historyMatched ? '' : 'No similar saved sequence found yet' });
+
+  const base = 25;
+  const raw = base + cadScore + drawScore + hintScore + histScore;
+  const maxPossible = base + cadMax + drawMax + hintMax + histMax;
+  const conf = clamp(Math.round((raw / maxPossible) * 100), 25, 98);
+  return { confidence: conf, breakdown };
 }
 
 function inferPartName(filename, geo) {
@@ -933,10 +1084,11 @@ Use null/empty when not shown.`;
   } catch { return null; }
 }
 
-async function refineOpsWithLLM({ kindInfo, geo, textF, ops, filename }) {
+async function refineOpsWithLLM({ kindInfo, geo, textF, ops, filename, examples, userSpecs }) {
   const payload = {
     filename,
     selected_part_type: kindInfo.hintKey !== 'auto' ? kindInfo.hintLabel : null,
+    user_specs: userSpecs || {},
     shape: kindInfo.kind,
     shape_label: kindInfo.label,
     geometry: geo ? {
@@ -960,6 +1112,15 @@ async function refineOpsWithLLM({ kindInfo, geo, textF, ops, filename }) {
       quantity: textF.quantity,
       tight_tolerance: !!textF.tightTol
     },
+    workshop_examples: (examples || []).map(e => ({
+      part_name: e.part_name,
+      operations: (e.operations || []).map(o => ({
+        operation_name: o.operation_name,
+        operational_time: o.operational_time,
+        setup_time: o.setup_time,
+        department: o.department
+      }))
+    })),
     draft_operations: ops.map(o => ({
       operation_name: o.operation_name,
       operational_time: o.operational_time,
@@ -969,7 +1130,7 @@ async function refineOpsWithLLM({ kindInfo, geo, textF, ops, filename }) {
   };
 
   const system = 'You are an experienced machine-shop process planner. You produce realistic operation sequences for quality inspection. Reply with strict JSON only.';
-  const user = `Given this extracted part data and draft sequence, refine the sequence. Honour the selected_part_type if provided. Keep operation names short and standard. Do not invent features not present. Times are minutes. Return JSON:
+  const user = `Given this extracted part data and draft sequence, refine the sequence. Honour the selected_part_type and user_specs if provided. If workshop_examples are given, prefer their operation names, department names and time ranges unless geometry clearly requires otherwise. Keep operation names short and standard. Do not invent features not present. Times are minutes. Return JSON:
 {"operations":[{"operation_name":"","operational_time":0,"setup_time":0,"department":"","notes":""}],"reasoning":["short point"]}
 Data:
 ${JSON.stringify(payload)}`;
@@ -997,46 +1158,84 @@ ${JSON.stringify(payload)}`;
 /* ─────────────────────────── Main entry ──────────────────────────── */
 
 async function generateSequence(input = {}) {
-  const { filename = '', dataBase64 = '', ocrText = '', fileKind = '', partType = 'auto', part_type } = input;
-  const rawHint = partType || part_type || 'auto';
-  const hintKey = normalizePartType(rawHint);
+  const {
+    filename = '', dataBase64 = '', ocrText = '', fileKind = '',
+    partType = 'auto', part_type, userSpecs = {}, workshopExamples = []
+  } = input;
+
+  const hintKey = normalizePartType(partType || part_type || 'auto');
   const hintInfo = partTypeInfo(hintKey);
 
-  const lower = String(filename).toLowerCase();
-  const kind = fileKind || (
-    /\.(step|stp)$/i.test(lower) ? 'step' :
-    /\.stl$/i.test(lower) ? 'stl' :
-    /\.pdf$/i.test(lower) ? 'pdf' : 'image'
-  );
+  // Normalise new dual-file shape + legacy single-file shape
+  let cadObj = input.cad || null;
+  let drawObj = input.drawing || null;
+
+  const fname = filename || (cadObj && cadObj.filename) || (drawObj && drawObj.filename) || '';
+  const lower = String(fname).toLowerCase();
+
+  if (!cadObj && !drawObj && dataBase64) {
+    const kind = fileKind || (/\.(step|stp)$/i.test(lower) ? 'step' : /\.stl$/i.test(lower) ? 'stl' : /\.pdf$/i.test(lower) ? 'pdf' : 'image');
+    if (kind === 'step' || kind === 'stl') {
+      cadObj = { filename: fname, kind, dataBase64 };
+    } else {
+      drawObj = { filename: fname, kind: kind === 'pdf' ? 'pdf' : 'image', dataBase64, ocrText: ocrText || '' };
+    }
+  }
 
   let geo = null;
-  let buf = null;
   const sourceParts = [];
+  let ocr = ocrText || '';
+  let drawBase64 = '';
 
-  if (dataBase64 && (kind === 'step' || kind === 'stl')) {
-    buf = Buffer.from(dataBase64, 'base64');
-    if (buf.length > 25 * 1024 * 1024) throw new Error('File too large (max 25 MB)');
-    if (kind === 'step') geo = analyzeStepText(buf.toString('utf8'), filename);
+  if (cadObj && cadObj.dataBase64) {
+    const buf = Buffer.from(cadObj.dataBase64, 'base64');
+    if (buf.length > 25 * 1024 * 1024) throw new Error('CAD file too large (max 25 MB)');
+    const cadLower = String(cadObj.filename || '').toLowerCase();
+    const cadKind = cadObj.kind || (/\.(step|stp)$/i.test(cadLower) ? 'step' : 'stl');
+    if (cadKind === 'step') geo = analyzeStepText(buf.toString('utf8'), cadObj.filename || fname);
     else geo = analyzeStlBuffer(buf);
     sourceParts.push('cad');
   }
 
-  let textF = parseDrawingText(ocrText || '');
-  if (ocrText && ocrText.trim()) sourceParts.push('drawing');
+  if (drawObj) {
+    if (drawObj.ocrText) ocr = [ocr, drawObj.ocrText].filter(Boolean).join('\n');
+    if (drawObj.dataBase64) drawBase64 = drawObj.dataBase64;
+  }
 
-  if (kind === 'image' && dataBase64 && dataBase64.length < 7 * 1024 * 1024 && getLLM()) {
+  let textF = parseDrawingText(ocr);
+  if (ocr && ocr.trim()) sourceParts.push('drawing');
+
+  if (drawBase64 && drawBase64.length < 7 * 1024 * 1024 && getLLM()) {
     try {
-      const vf = await visionExtract(dataBase64, filename);
+      const vf = await visionExtract(drawBase64, (drawObj && drawObj.filename) || fname);
       if (vf) { textF = mergeTextFeatures(textF, vf); sourceParts.push('ai-vision'); }
     } catch {}
   }
 
+  // Apply user specs on top of drawing text
+  textF = applyUserSpecs(textF, userSpecs);
+
   const kindInfo = classify(geo, textF, hintKey);
   let ops = estimateOps(kindInfo, geo, textF);
 
+  // Workshop history
+  let matchedExamples = findRelevantExamples(workshopExamples, kindInfo, textF);
+  let historyMatched = false;
+  if (matchedExamples.length) {
+    const blended = blendWithExamples(ops, matchedExamples);
+    ops = blended.ops;
+    historyMatched = blended.matched;
+    if (historyMatched) sourceParts.push('history');
+  }
+  const examplesUsed = matchedExamples.slice(0, 4).map(e => e.part_name);
+
+  // LLM refinement
   if (getLLM() && ops.length && typeof fetch === 'function') {
     try {
-      const refined = await refineOpsWithLLM({ kindInfo, geo, textF, ops, filename });
+      const refined = await refineOpsWithLLM({
+        kindInfo, geo, textF, ops, filename: fname,
+        examples: matchedExamples, userSpecs
+      });
       if (refined?.operations?.length) {
         ops = refined.operations;
         if (refined.reasoning?.length) kindInfo.reasons.push(...refined.reasoning);
@@ -1046,7 +1245,7 @@ async function generateSequence(input = {}) {
   }
 
   const meta = {
-    part_name: textF.partName || inferPartName(filename, geo) || '',
+    part_name: textF.partName || inferPartName(fname, geo) || '',
     project_name: textF.projectName || textF.title || '',
     sub_assembly_name: '',
     sub_sub_assembly_name: '',
@@ -1059,8 +1258,8 @@ async function generateSequence(input = {}) {
   };
 
   const features = buildFeatureChips(geo, textF, kindInfo);
-  const confidence = computeConfidence(geo, textF, kindInfo);
-  const reasoning = [...kindInfo.reasons, ...buildReasoning(geo, textF, kindInfo)].slice(0, 12);
+  const confObj = computeConfidence(geo, textF, kindInfo, historyMatched);
+  const reasoning = [...kindInfo.reasons, ...buildReasoning(geo, textF, kindInfo, historyMatched, examplesUsed)].slice(0, 14);
   const summary = buildSummary(kindInfo, geo, textF, ops.length);
 
   return {
@@ -1071,13 +1270,16 @@ async function generateSequence(input = {}) {
     partType: hintKey,
     partTypeLabel: hintInfo.label,
     matchedHint: kindInfo.matchedHint,
+    matchedHistory: historyMatched,
+    examplesUsed,
     geometry: geo,
     text_features: textF,
     meta,
     features,
     reasoning,
     summary,
-    confidence,
+    confidence: confObj.confidence,
+    confidenceBreakdown: confObj.breakdown,
     operations: ops.map(o => ({
       operation_name: o.operation_name,
       operational_time: o.operational_time,
