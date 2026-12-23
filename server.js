@@ -152,7 +152,6 @@ async function fetchSequenceRows({ partName, processType, projectName }) {
         return data;
       }
 
-      // Fallback: match process_type as part key
       const { data: d2, error: e2 } = await supabase
         .from('process_sequences')
         .select('*')
@@ -485,7 +484,6 @@ app.put('/api/process-sequences/:process_type', async (req, res) => {
       ? String(meta.part_name).trim()
       : oldType;
 
-    // Remove old sequence rows (including `__new__` draft key or renamed part)
     await supabase.from('process_sequences').delete().eq('process_type', oldType);
     if (newType !== oldType) {
       await supabase.from('process_sequences').delete().eq('process_type', newType);
@@ -559,7 +557,7 @@ app.get('/api/sequence/next', async (req, res) => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
-// AI SEQUENCE GENERATOR
+// AI SEQUENCE GENERATOR (with workshop history few-shot)
 // ═══════════════════════════════════════════════════════════════════════════
 
 app.post('/api/ai/generate-sequence', async (req, res) => {
@@ -567,7 +565,44 @@ app.post('/api/ai/generate-sequence', async (req, res) => {
     if (!_aiGenerateSequence) {
       return res.status(500).json({ error: 'ai-sequence.js is not installed on the server' });
     }
-    const result = await _aiGenerateSequence(req.body || {});
+
+    // Load saved sequences so the AI can match this workshop's naming & times
+    let workshopExamples = [];
+    try {
+      const { data: rows, error } = await supabase
+        .from('process_sequences')
+        .select('process_type, part_name, sequence_order, operation_name, operational_time, setup_time, department, created_at')
+        .order('created_at', { ascending: false })
+        .limit(240);
+
+      if (!error && rows && rows.length) {
+        const map = new Map();
+        for (const r of rows) {
+          const key = r.process_type || r.part_name || 'Unnamed';
+          if (!map.has(key)) map.set(key, []);
+          map.get(key).push(r);
+        }
+        for (const [part, list] of map) {
+          list.sort((a, b) => (a.sequence_order || 0) - (b.sequence_order || 0));
+          workshopExamples.push({
+            part_name: part,
+            operations: list.map(r => ({
+              operation_name: r.operation_name || '',
+              operational_time: +r.operational_time || 0,
+              setup_time: +r.setup_time || 0,
+              department: r.department || ''
+            }))
+          });
+        }
+      }
+    } catch (e) {
+      console.warn('Workshop examples fetch failed:', e.message);
+    }
+
+    const result = await _aiGenerateSequence({
+      ...(req.body || {}),
+      workshopExamples
+    });
     res.json(result);
   } catch (err) {
     res.status(400).json({ error: err.message || 'AI generation failed' });
