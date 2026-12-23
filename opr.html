@@ -320,6 +320,37 @@
     border: none; background: #fee2e2; color: #b91c1c;
     border-radius: 8px; width: 26px; height: 26px; cursor: pointer; font-weight: 700;
   }
+
+  /* Part Type selector */
+  .ai-type-row {
+    display: grid; grid-template-columns: 1fr auto;
+    gap: 8px; align-items: end; margin-top: 12px;
+  }
+  .ai-type-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .ai-type-field label {
+    font-size: 11px; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: .03em;
+  }
+  .ai-type-field label .ai-type-hint {
+    font-weight: 600; color: #6366f1; text-transform: none; letter-spacing: 0;
+    margin-left: 4px;
+  }
+  .ai-select {
+    width: 100%; height: 38px; padding: 0 10px;
+    border: 1px solid #c7d2fe; border-radius: 8px;
+    background: #f5f7ff; font-size: 13.5px; font-weight: 500; color: #1e1b4b;
+  }
+  .ai-select:focus {
+    outline: none; border-color: #6366f1; background: #fff;
+    box-shadow: 0 0 0 3px rgba(99,102,241,.15);
+  }
+  .ai-type-pill {
+    height: 38px; padding: 0 10px; border-radius: 8px;
+    display: inline-flex; align-items: center;
+    font-size: 11.5px; font-weight: 700; white-space: nowrap;
+    background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe;
+  }
+
   .ai-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
   .ai-btn {
     border: none; color: #fff; font-weight: 700;
@@ -334,6 +365,7 @@
     border-radius: 50%; animation: spin .7s linear infinite;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
+
   .ai-progress {
     margin-top: 12px; padding: 10px 12px; border-radius: 10px;
     background: #0f172a; color: #e2e8f0; font-size: 12.5px;
@@ -351,6 +383,7 @@
     animation: spin .7s linear infinite;
   }
   .ai-progress .step.done .dot { border-color: #22c55e; background: #22c55e; }
+
   .ai-result {
     margin-top: 12px; padding: 12px 14px;
     border: 1px solid #c7d2fe; border-radius: 12px;
@@ -392,7 +425,7 @@
     .main { padding: 14px 12px 50px; }
     .meta-grid { grid-template-columns: 1fr; }
     .filter-field select, .filter-field input[type="date"],
-    .field .input, .field select, .search-input,
+    .field .input, .field select, .search-input, .ai-select,
     .seq-name-input, .add-op-grid input { font-size: 16px; height: 40px; }
     .seq-fields { grid-template-columns: 1fr 1fr; }
     .add-op-grid { grid-template-columns: 1fr; }
@@ -400,6 +433,8 @@
     .list-card-actions { justify-content: flex-end; }
     .filter-bottom { flex-direction: column; align-items: stretch; }
     .filter-bottom .btn { width: 100%; justify-content: center; }
+    .ai-type-row { grid-template-columns: 1fr; }
+    .ai-type-pill { justify-content: center; width: 100%; }
   }
   @media (max-width: 420px) {
     .seq-fields { grid-template-columns: 1fr; }
@@ -476,8 +511,7 @@
     dirty: false
   };
 
-  const aiState = { file: null, result: null, busy: false, _progressTimer: null, _finishProgress: null };
-
+  const aiState = { file: null, result: null, busy: false, partType: 'auto', _progressTimer: null, _finishProgress: null };
   const NEW_KEY = '__new__';
 
   const META_FIELDS = [
@@ -494,6 +528,19 @@
     { key: 'location',              label: 'Location',                type: 'select',
       options: ['', 'bahir dar flexible', 'kombolcha', 'transformer', 'other'] },
     { key: 'quantity',              label: 'Quantity',                type: 'number' }
+  ];
+
+  const AI_PART_TYPES = [
+    { value: 'auto',     label: '🤖 Auto-detect from file (recommended)' },
+    { value: 'shaft',    label: 'Shaft / Axle / Pin (Turned)' },
+    { value: 'plate',    label: 'Plate / Block / Bracket (Milled)' },
+    { value: 'sheet',    label: 'Sheet Metal (Cut & Bend)' },
+    { value: 'assembly', label: 'Welded Assembly' },
+    { value: 'fastener', label: 'Fastener / Bolted Assembly' },
+    { value: 'complex',  label: 'Complex CNC / 3D Contour' },
+    { value: 'gear',     label: 'Gear / Sprocket' },
+    { value: 'bushing',  label: 'Bushing / Sleeve / Ring' },
+    { value: 'housing',  label: 'Housing / Casing' }
   ];
 
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -572,7 +619,7 @@
     if (saveBtn) saveBtn.disabled = !val;
   }
 
-  /* ── Suggestions index ── */
+  /* ── Suggestions ── */
   function newMapOfSets() { return new Map(); }
   function mapAdd(map, kRaw, vRaw) {
     const k = norm(kRaw), v = String(vRaw || '').trim();
@@ -636,7 +683,7 @@
   }
   function sortedSet(set) { return Array.from(set || []).filter(Boolean).sort((a, b) => a.localeCompare(b)); }
 
-  /* ── Load / views ── */
+  /* ── Load & view ── */
   async function loadAll() {
     try {
       const [seqRows, inspRows] = await Promise.all([
@@ -737,7 +784,7 @@
       ? `Showing ${items.length} of ${state.parts.length} sequence${state.parts.length === 1 ? '' : 's'}${hasFilters ? ' (filtered)' : ''}` : '';
     if (!items.length) {
       container.innerHTML = `<div class="empty"><h2>${state.parts.length ? 'No matching sequences' : 'No operation sequences yet'}</h2>
-        <p>${state.parts.length ? 'Try adjusting or clearing the filters.' : 'Click "+ New Sequence" — you can generate a sequence automatically with AI from a SolidWorks STEP/STL or drawing PDF/PNG.'}</p></div>`;
+        <p>${state.parts.length ? 'Try adjusting or clearing the filters.' : 'Click "+ New Sequence" — upload a SolidWorks STEP/STL or drawing and pick the Part Type for higher AI confidence.'}</p></div>`;
       return;
     }
     container.innerHTML = items.map(p => {
@@ -774,6 +821,7 @@
 
     aiState.file = null;
     aiState.result = null;
+    aiState.partType = 'auto';
     if (aiState._progressTimer) { clearInterval(aiState._progressTimer); aiState._progressTimer = null; }
     aiState._finishProgress = null;
 
@@ -804,7 +852,7 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  /* ── AI panel HTML / wiring ── */
+  /* ── AI panel ── */
   function aiCardInnerHtml() {
     return `
       <div class="ai-head">
@@ -816,17 +864,31 @@
           </div>
         </div>
       </div>
+
       <div class="ai-drop" id="aiDrop">
         <input type="file" id="aiFile" hidden accept=".step,.stp,.stl,.pdf,.png,.jpg,.jpeg,.sldprt" />
         <div class="ai-drop-icon">⬆️</div>
         <div class="ai-drop-text"><b>Click or drop a file</b> · STEP (.step/.stp), STL, drawing PDF, PNG/JPG</div>
         <div class="ai-drop-hint">SolidWorks <b>.sldprt</b> is proprietary — in SolidWorks use <b>File → Save As → STEP</b>, or export the drawing as <b>PDF/PNG</b>.</div>
       </div>
+
       <div class="ai-file-chip" id="aiFileChip" style="display:none"></div>
+
+      <div class="ai-type-row">
+        <div class="ai-type-field">
+          <label for="aiPartType">Part Type <span class="ai-type-hint">(increases AI confidence)</span></label>
+          <select id="aiPartType" class="ai-select">
+            ${AI_PART_TYPES.map(t => `<option value="${t.value}">${esc(t.label)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="ai-type-pill" id="aiTypePill">Auto-detect</div>
+      </div>
+
       <div class="ai-actions">
         <button type="button" class="btn ai-btn" id="aiGenerateBtn" disabled>✨ Generate Sequence with AI</button>
         <button type="button" class="btn" id="aiClearBtn" style="display:none">✕ Clear</button>
       </div>
+
       <div class="ai-progress" id="aiProgress" style="display:none"></div>
       <div class="ai-result" id="aiResult" style="display:none"></div>
     `;
@@ -837,6 +899,8 @@
     const fileInput = document.getElementById('aiFile');
     const genBtn = document.getElementById('aiGenerateBtn');
     const clearBtn = document.getElementById('aiClearBtn');
+    const typeSel = document.getElementById('aiPartType');
+    const typePill = document.getElementById('aiTypePill');
     if (!drop || !fileInput) return;
 
     drop.addEventListener('click', () => fileInput.click());
@@ -851,8 +915,31 @@
       const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
       if (f) handleAiFilePicked(f);
     });
+
+    const updateTypeUI = () => {
+      const val = typeSel ? typeSel.value : 'auto';
+      aiState.partType = val;
+      if (typePill) {
+        const info = AI_PART_TYPES.find(x => x.value === val) || AI_PART_TYPES[0];
+        typePill.textContent = val === 'auto' ? 'Auto-detect' : 'Hint: ' + info.label.replace(/^[^\w]+/, '');
+        typePill.style.background = val === 'auto' ? '#eef2ff' : '#dcfce7';
+        typePill.style.color = val === 'auto' ? '#4338ca' : '#166534';
+        typePill.style.borderColor = val === 'auto' ? '#c7d2fe' : '#86efac';
+      }
+      // If a result exists, update confidence hint? No need, user can re-generate.
+    };
+    if (typeSel) {
+      typeSel.value = aiState.partType || 'auto';
+      typeSel.addEventListener('change', updateTypeUI);
+      updateTypeUI();
+    }
+
     genBtn.addEventListener('click', handleAiGenerate);
-    clearBtn.addEventListener('click', () => { aiState.file = null; aiState.result = null; renderAiFileChip(); renderAiResultReset(); });
+    clearBtn.addEventListener('click', () => {
+      aiState.file = null; aiState.result = null;
+      renderAiFileChip();
+      renderAiResultReset();
+    });
     renderAiFileChip();
   }
 
@@ -935,7 +1022,7 @@
     if (box) setTimeout(() => { box.style.display = 'none'; box.innerHTML = ''; }, hide ? 400 : 1400);
   }
 
-  /* ── File reading / OCR / PDF helpers ── */
+  /* ── File / OCR / PDF helpers ── */
   function loadScriptOnce(src) {
     return new Promise((res, rej) => {
       if (document.querySelector(`script[src="${src}"]`)) return res();
@@ -1030,7 +1117,7 @@
     return i >= 0 ? out.slice(i + 1) : '';
   }
 
-  /* ── Generate + apply ── */
+  /* ── Generate & apply ── */
   async function handleAiGenerate() {
     if (aiState.busy || !aiState.file) return;
     const file = aiState.file;
@@ -1040,12 +1127,13 @@
     const isPdf = /\.pdf$/i.test(lower);
     const isImg = /\.(png|jpe?g)$/i.test(lower);
     const fileKind = isStep ? 'step' : isStl ? 'stl' : isPdf ? 'pdf' : 'image';
+    const partType = document.getElementById('aiPartType')?.value || 'auto';
 
     setAiBusy(true);
     renderAiResultReset();
     const labels = (isStep || isStl)
-      ? ['Reading CAD file…', 'Parsing geometry (planes, cylinders, holes)…', 'Matching workshop operations…', 'Estimating operation & setup times…']
-      : ['Reading drawing…', (isPdf ? 'Extracting drawing text…' : 'Running OCR on image…'), 'AI is understanding the drawing…', 'Matching workshop operations…', 'Estimating operation & setup times…'];
+      ? ['Reading CAD file…', 'Parsing geometry (planes, cylinders, holes)…', 'Applying part type & matching operations…', 'Estimating operation & setup times…']
+      : ['Reading drawing…', (isPdf ? 'Extracting drawing text…' : 'Running OCR on image…'), 'Applying part type & AI understanding…', 'Matching workshop operations…', 'Estimating operation & setup times…'];
     startAiProgress(labels);
 
     try {
@@ -1068,7 +1156,7 @@
       const resp = await fetch('/api/ai/generate-sequence', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filename: file.name, fileKind, dataBase64, ocrText })
+        body: JSON.stringify({ filename: file.name, fileKind, partType, dataBase64, ocrText })
       });
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || 'AI generation failed');
@@ -1100,7 +1188,9 @@
 
     box.innerHTML = `
       <div class="ai-res-head">
-        <div class="ai-res-title">✨ AI Analysis <span class="ai-kind">${esc(res.kindLabel || '')}</span></div>
+        <div class="ai-res-title">✨ AI Analysis <span class="ai-kind">${esc(res.kindLabel || '')}</span>
+          ${res.partType && res.partType !== 'auto' ? `<span class="ai-kind" style="background:#dcfce7;color:#166534">Type: ${esc(res.partTypeLabel || res.partType)}</span>` : ''}
+        </div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
           <span class="ai-conf ${confClass}">Confidence ${conf}%</span>
           <button type="button" class="btn btn-sm" id="aiApplyBtn">Apply to Editor</button>
@@ -1365,7 +1455,7 @@
     const listEl = document.getElementById('seqListOps');
     listEl.innerHTML = '';
     if (!state.operations.length) {
-      listEl.innerHTML = `<div class="empty-ops">No operations yet. Upload a SolidWorks STEP/STL or drawing above and click <b>✨ Generate Sequence with AI</b>, or add operations manually below.</div>`;
+      listEl.innerHTML = `<div class="empty-ops">No operations yet. Select a <b>Part Type</b> in the AI panel above, upload your SolidWorks STEP/STL or drawing, and click <b>✨ Generate Sequence with AI</b> — or add operations manually below.</div>`;
       return;
     }
     state.operations.forEach((op, idx) => listEl.appendChild(renderSeqItem(op, idx)));
