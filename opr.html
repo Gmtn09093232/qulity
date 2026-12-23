@@ -19,7 +19,6 @@
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5;
   }
-
   .topbar {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
     padding: 12px 18px; background: var(--surface);
@@ -27,7 +26,6 @@
     position: sticky; top: 0; z-index: 20;
   }
   .topbar h1 { margin: 0; font-size: 16px; font-weight: 700; white-space: nowrap; }
-
   .main { padding: 20px 18px 60px; max-width: 1100px; margin: 0 auto; }
 
   .filter-card {
@@ -293,35 +291,41 @@
     background: linear-gradient(135deg, #6366f1, #a855f7);
   }
   .ai-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  .ai-drops { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .ai-drop {
     border: 1.5px dashed #a5b4fc; border-radius: 12px;
     background: linear-gradient(180deg, rgba(99,102,241,.04), rgba(168,85,247,.03));
-    padding: 18px 14px; text-align: center; cursor: pointer; transition: all .15s;
+    padding: 14px 10px; text-align: center; cursor: pointer; transition: all .15s;
   }
   .ai-drop:hover, .ai-drop.drag {
     border-color: #6366f1;
     background: linear-gradient(180deg, rgba(99,102,241,.09), rgba(168,85,247,.06));
   }
-  .ai-drop-icon { font-size: 22px; margin-bottom: 4px; }
-  .ai-drop-text { font-size: 13px; color: var(--text); }
-  .ai-drop-hint { font-size: 11.5px; color: var(--text-muted); margin-top: 6px; line-height: 1.4; }
+  .ai-drop-icon { font-size: 20px; margin-bottom: 4px; }
+  .ai-drop-text { font-size: 12.5px; color: var(--text); }
+  .ai-drop-text b { font-weight: 800; }
+  .ai-drop-hint { font-size: 11px; color: var(--text-muted); margin-top: 4px; line-height: 1.35; }
+
+  .ai-file-chips { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
   .ai-file-chip {
-    display: flex; align-items: center; gap: 8px; margin-top: 10px;
+    display: flex; align-items: center; gap: 8px;
     padding: 8px 10px; border: 1px solid var(--border);
     border-radius: 10px; background: var(--surface-2);
   }
-  .ai-file-chip .name { font-weight: 700; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
   .ai-file-chip .kind {
-    font-size: 10.5px; font-weight: 800; padding: 2px 6px; border-radius: 999px;
+    font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 999px;
     background: #eef2ff; color: #4338ca; text-transform: uppercase;
   }
+  .ai-file-chip .kind.cad { background: #dcfce7; color: #166534; }
+  .ai-file-chip .kind.draw { background: #fef3c7; color: #92400e; }
+  .ai-file-chip .name { font-weight: 700; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
   .ai-file-chip .size { font-size: 11.5px; color: var(--text-muted); }
   .ai-file-chip .rm {
     border: none; background: #fee2e2; color: #b91c1c;
     border-radius: 8px; width: 26px; height: 26px; cursor: pointer; font-weight: 700;
   }
 
-  /* Part Type selector */
   .ai-type-row {
     display: grid; grid-template-columns: 1fr auto;
     gap: 8px; align-items: end; margin-top: 12px;
@@ -331,16 +335,14 @@
     font-size: 11px; font-weight: 700; color: var(--text-muted);
     text-transform: uppercase; letter-spacing: .03em;
   }
-  .ai-type-field label .ai-type-hint {
-    font-weight: 600; color: #6366f1; text-transform: none; letter-spacing: 0;
-    margin-left: 4px;
-  }
-  .ai-select {
+  .ai-type-hint { font-weight: 600; color: #6366f1; text-transform: none; letter-spacing: 0; margin-left: 4px; }
+  .ai-select, .ai-input {
     width: 100%; height: 38px; padding: 0 10px;
     border: 1px solid #c7d2fe; border-radius: 8px;
     background: #f5f7ff; font-size: 13.5px; font-weight: 500; color: #1e1b4b;
   }
-  .ai-select:focus {
+  .ai-input { font-weight: 400; }
+  .ai-select:focus, .ai-input:focus {
     outline: none; border-color: #6366f1; background: #fff;
     box-shadow: 0 0 0 3px rgba(99,102,241,.15);
   }
@@ -350,6 +352,20 @@
     font-size: 11.5px; font-weight: 700; white-space: nowrap;
     background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe;
   }
+
+  .ai-specs-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 10px 12px; margin-top: 12px;
+  }
+  .ai-check-field { display: flex; align-items: flex-end; }
+  .ai-check-label {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12.5px; font-weight: 600; color: #1e293b;
+    height: 38px; padding: 0 10px; width: 100%;
+    border: 1px solid #e2e8f0; border-radius: 8px;
+    background: var(--surface-2); cursor: pointer;
+  }
+  .ai-check-label input { width: 16px; height: 16px; accent-color: #6366f1; }
 
   .ai-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
   .ai-btn {
@@ -390,7 +406,7 @@
     background: linear-gradient(180deg, rgba(238,242,255,.7), rgba(255,255,255,.9));
   }
   .ai-res-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .ai-res-title { font-size: 13.5px; font-weight: 800; color: #1e1b4b; display: flex; align-items: center; gap: 8px; }
+  .ai-res-title { font-size: 13.5px; font-weight: 800; color: #1e1b4b; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .ai-kind { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #e0e7ff; color: #3730a3; }
   .ai-conf { font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
   .ai-conf.high { background: #dcfce7; color: #166534; }
@@ -406,6 +422,20 @@
   .ai-reason { margin-top: 10px; font-size: 12.5px; color: #334155; }
   .ai-reason summary { cursor: pointer; font-weight: 700; color: #4338ca; }
   .ai-reason ul { margin: 6px 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+
+  .ai-breakdown {
+    margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+    background: #fff; border: 1px solid #e2e8f0;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .ai-bd-title { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #475569; }
+  .ai-bd-row { display: grid; grid-template-columns: 110px 1fr 52px; gap: 8px; align-items: center; font-size: 12px; }
+  .ai-bd-label { font-weight: 600; color: #334155; }
+  .ai-bd-bar { height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .ai-bd-bar > div { height: 100%; background: linear-gradient(90deg, #6366f1, #a855f7); border-radius: 999px; transition: width .4s ease; }
+  .ai-bd-score { font-weight: 700; color: #334155; text-align: right; }
+  .ai-bd-tip { grid-column: 1 / -1; font-size: 11.5px; color: #b45309; padding-left: 118px; margin-top: -4px; }
+
   .ai-applied-note {
     margin-top: 10px; font-size: 12.5px; color: #166534; font-weight: 600;
     background: #dcfce7; border: 1px solid #86efac; border-radius: 8px; padding: 6px 10px;
@@ -418,6 +448,7 @@
     .seq-fields { grid-template-columns: repeat(2, 1fr); }
     .add-op-grid { grid-template-columns: 1fr 1fr; }
     .add-op-grid .add-op-btn { grid-column: 1 / -1; justify-content: center; }
+    .ai-specs-grid { grid-template-columns: repeat(2, 1fr); }
   }
   @media (max-width: 600px) {
     .topbar { padding: 10px 12px; }
@@ -425,7 +456,7 @@
     .main { padding: 14px 12px 50px; }
     .meta-grid { grid-template-columns: 1fr; }
     .filter-field select, .filter-field input[type="date"],
-    .field .input, .field select, .search-input, .ai-select,
+    .field .input, .field select, .search-input, .ai-select, .ai-input,
     .seq-name-input, .add-op-grid input { font-size: 16px; height: 40px; }
     .seq-fields { grid-template-columns: 1fr 1fr; }
     .add-op-grid { grid-template-columns: 1fr; }
@@ -435,9 +466,15 @@
     .filter-bottom .btn { width: 100%; justify-content: center; }
     .ai-type-row { grid-template-columns: 1fr; }
     .ai-type-pill { justify-content: center; width: 100%; }
+    .ai-drops { grid-template-columns: 1fr; }
+    .ai-specs-grid { grid-template-columns: 1fr 1fr; }
+    .ai-check-label { justify-content: flex-start; }
+    .ai-bd-row { grid-template-columns: 90px 1fr 44px; }
+    .ai-bd-tip { padding-left: 98px; }
   }
   @media (max-width: 420px) {
     .seq-fields { grid-template-columns: 1fr; }
+    .ai-specs-grid { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -511,7 +548,16 @@
     dirty: false
   };
 
-  const aiState = { file: null, result: null, busy: false, partType: 'auto', _progressTimer: null, _finishProgress: null };
+  const aiState = {
+    cadFile: null,
+    drawingFile: null,
+    result: null,
+    busy: false,
+    partType: 'auto',
+    _progressTimer: null,
+    _finishProgress: null
+  };
+
   const NEW_KEY = '__new__';
 
   const META_FIELDS = [
@@ -562,7 +608,7 @@
     node.textContent = message;
     node.className = 'toast show ' + kind;
     clearTimeout(node._timer);
-    node._timer = setTimeout(() => node.classList.remove('show'), 3200);
+    node._timer = setTimeout(() => node.classList.remove('show'), 3400);
   }
   async function api(path, options = {}) {
     const opts = { headers: { 'Content-Type': 'application/json' }, ...options };
@@ -784,7 +830,7 @@
       ? `Showing ${items.length} of ${state.parts.length} sequence${state.parts.length === 1 ? '' : 's'}${hasFilters ? ' (filtered)' : ''}` : '';
     if (!items.length) {
       container.innerHTML = `<div class="empty"><h2>${state.parts.length ? 'No matching sequences' : 'No operation sequences yet'}</h2>
-        <p>${state.parts.length ? 'Try adjusting or clearing the filters.' : 'Click "+ New Sequence" — upload a SolidWorks STEP/STL or drawing and pick the Part Type for higher AI confidence.'}</p></div>`;
+        <p>${state.parts.length ? 'Try adjusting or clearing the filters.' : 'Click "+ New Sequence" — upload CAD + drawing and pick a Part Type for best AI confidence.'}</p></div>`;
       return;
     }
     container.innerHTML = items.map(p => {
@@ -819,7 +865,8 @@
     state.currentType = type;
     state.dirty = false;
 
-    aiState.file = null;
+    aiState.cadFile = null;
+    aiState.drawingFile = null;
     aiState.result = null;
     aiState.partType = 'auto';
     if (aiState._progressTimer) { clearInterval(aiState._progressTimer); aiState._progressTimer = null; }
@@ -860,19 +907,27 @@
           <span class="ai-orb">✨</span>
           <div>
             <div class="ai-title">AI Sequence Generator <span class="ai-badge">AI</span></div>
-            <div class="ai-sub">Upload SolidWorks STEP/STL or drawing PDF/PNG — AI detects features &amp; drafts operations</div>
+            <div class="ai-sub">Upload CAD (STEP/STL) + Drawing (PDF/PNG) for the highest confidence</div>
           </div>
         </div>
       </div>
 
-      <div class="ai-drop" id="aiDrop">
-        <input type="file" id="aiFile" hidden accept=".step,.stp,.stl,.pdf,.png,.jpg,.jpeg,.sldprt" />
-        <div class="ai-drop-icon">⬆️</div>
-        <div class="ai-drop-text"><b>Click or drop a file</b> · STEP (.step/.stp), STL, drawing PDF, PNG/JPG</div>
-        <div class="ai-drop-hint">SolidWorks <b>.sldprt</b> is proprietary — in SolidWorks use <b>File → Save As → STEP</b>, or export the drawing as <b>PDF/PNG</b>.</div>
+      <div class="ai-drops">
+        <div class="ai-drop" id="aiCadDrop">
+          <input type="file" id="aiCadFile" hidden accept=".step,.stp,.stl" />
+          <div class="ai-drop-icon">📐</div>
+          <div class="ai-drop-text"><b>CAD file</b> · STEP / STL</div>
+          <div class="ai-drop-hint">SolidWorks: File → Save As → STEP</div>
+        </div>
+        <div class="ai-drop" id="aiDrawingDrop">
+          <input type="file" id="aiDrawingFile" hidden accept=".pdf,.png,.jpg,.jpeg" />
+          <div class="ai-drop-icon">📄</div>
+          <div class="ai-drop-text"><b>Drawing</b> · PDF / PNG / JPG</div>
+          <div class="ai-drop-hint">Adds material, threads, tolerances &amp; notes</div>
+        </div>
       </div>
 
-      <div class="ai-file-chip" id="aiFileChip" style="display:none"></div>
+      <div class="ai-file-chips" id="aiFileChips"></div>
 
       <div class="ai-type-row">
         <div class="ai-type-field">
@@ -882,6 +937,45 @@
           </select>
         </div>
         <div class="ai-type-pill" id="aiTypePill">Auto-detect</div>
+      </div>
+
+      <div class="ai-specs-grid">
+        <div class="ai-type-field">
+          <label>Material <span class="ai-type-hint">(optional)</span></label>
+          <input id="aiSpecMaterial" class="ai-input" placeholder="e.g. C45, S355JR, 304" />
+        </div>
+        <div class="ai-type-field">
+          <label>Stock / Blank</label>
+          <select id="aiSpecStock" class="ai-select">
+            <option value="auto">Auto-detect</option>
+            <option value="round_bar">Round Bar</option>
+            <option value="plate">Plate</option>
+            <option value="block">Block</option>
+            <option value="sheet">Sheet</option>
+            <option value="tube">Tube / Pipe</option>
+            <option value="forging">Forging</option>
+            <option value="casting">Casting</option>
+          </select>
+        </div>
+        <div class="ai-type-field">
+          <label>Quantity</label>
+          <input id="aiSpecQty" type="number" min="1" class="ai-input" placeholder="e.g. 10" />
+        </div>
+        <div class="ai-type-field">
+          <label>Tolerance / Finish</label>
+          <select id="aiSpecTol" class="ai-select">
+            <option value="auto">Auto-detect</option>
+            <option value="general">General</option>
+            <option value="tight">Tight (±0.05)</option>
+            <option value="precision">Precision (±0.01, Ra 0.8)</option>
+          </select>
+        </div>
+        <div class="ai-check-field">
+          <label class="ai-check-label"><input type="checkbox" id="aiSpecHeat" /> Heat treatment required</label>
+        </div>
+        <div class="ai-check-field">
+          <label class="ai-check-label"><input type="checkbox" id="aiSpecWeld" /> Welding required</label>
+        </div>
       </div>
 
       <div class="ai-actions">
@@ -895,26 +989,39 @@
   }
 
   function wireAiPanel() {
-    const drop = document.getElementById('aiDrop');
-    const fileInput = document.getElementById('aiFile');
+    const cadDrop = document.getElementById('aiCadDrop');
+    const cadInput = document.getElementById('aiCadFile');
+    const drawDrop = document.getElementById('aiDrawingDrop');
+    const drawInput = document.getElementById('aiDrawingFile');
     const genBtn = document.getElementById('aiGenerateBtn');
     const clearBtn = document.getElementById('aiClearBtn');
     const typeSel = document.getElementById('aiPartType');
     const typePill = document.getElementById('aiTypePill');
-    if (!drop || !fileInput) return;
+    if (!cadDrop || !drawDrop) return;
 
-    drop.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', () => {
-      const f = fileInput.files && fileInput.files[0];
-      fileInput.value = '';
-      if (f) handleAiFilePicked(f);
+    cadDrop.addEventListener('click', () => cadInput.click());
+    cadInput.addEventListener('change', () => {
+      const f = cadInput.files && cadInput.files[0];
+      cadInput.value = '';
+      if (f) handleAiFilePicked(f, 'cad');
     });
-    ['dragover', 'dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag'); }));
-    ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('drag'); }));
-    drop.addEventListener('drop', e => {
-      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      if (f) handleAiFilePicked(f);
+    drawDrop.addEventListener('click', () => drawInput.click());
+    drawInput.addEventListener('change', () => {
+      const f = drawInput.files && drawInput.files[0];
+      drawInput.value = '';
+      if (f) handleAiFilePicked(f, 'drawing');
     });
+
+    const wireDrop = (dropEl, slot) => {
+      ['dragover', 'dragenter'].forEach(ev => dropEl.addEventListener(ev, e => { e.preventDefault(); dropEl.classList.add('drag'); }));
+      ['dragleave', 'drop'].forEach(ev => dropEl.addEventListener(ev, e => { e.preventDefault(); dropEl.classList.remove('drag'); }));
+      dropEl.addEventListener('drop', e => {
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) handleAiFilePicked(f, slot);
+      });
+    };
+    wireDrop(cadDrop, 'cad');
+    wireDrop(drawDrop, 'drawing');
 
     const updateTypeUI = () => {
       const val = typeSel ? typeSel.value : 'auto';
@@ -926,7 +1033,6 @@
         typePill.style.color = val === 'auto' ? '#4338ca' : '#166534';
         typePill.style.borderColor = val === 'auto' ? '#c7d2fe' : '#86efac';
       }
-      // If a result exists, update confidence hint? No need, user can re-generate.
     };
     if (typeSel) {
       typeSel.value = aiState.partType || 'auto';
@@ -936,52 +1042,72 @@
 
     genBtn.addEventListener('click', handleAiGenerate);
     clearBtn.addEventListener('click', () => {
-      aiState.file = null; aiState.result = null;
-      renderAiFileChip();
+      aiState.cadFile = null; aiState.drawingFile = null; aiState.result = null;
+      renderAiFileChips();
       renderAiResultReset();
     });
-    renderAiFileChip();
+    renderAiFileChips();
   }
 
-  function handleAiFilePicked(file) {
+  function handleAiFilePicked(file, slot) {
     const lower = file.name.toLowerCase();
     if (lower.endsWith('.sldprt')) {
-      toast('SolidWorks .sldprt is proprietary — export STEP (File → Save As → STEP) or export drawing as PDF/PNG', 'warn');
+      toast('SolidWorks .sldprt is proprietary — export STEP (File → Save As → STEP) for CAD, or export drawing as PDF/PNG', 'warn');
       return;
     }
-    if (!/\.(step|stp|stl|pdf|png|jpe?g)$/i.test(lower)) {
-      toast('Unsupported file. Use STEP, STL, PDF, PNG or JPG.', 'warn');
-      return;
+    if (slot === 'cad') {
+      if (!/\.(step|stp|stl)$/i.test(lower)) { toast('CAD slot accepts STEP or STL only', 'warn'); return; }
+      if (file.size > 15 * 1024 * 1024) { toast('CAD file too large (max 15 MB)', 'error'); return; }
+      aiState.cadFile = file;
+    } else {
+      if (!/\.(pdf|png|jpe?g)$/i.test(lower)) { toast('Drawing slot accepts PDF, PNG or JPG', 'warn'); return; }
+      if (file.size > 20 * 1024 * 1024) { toast('Drawing file too large (max 20 MB)', 'error'); return; }
+      aiState.drawingFile = file;
     }
-    const isCad = /\.(step|stp|stl)$/i.test(lower);
-    const maxMB = isCad ? 15 : 20;
-    if (file.size > maxMB * 1024 * 1024) { toast(`File too large (max ${maxMB} MB)`, 'error'); return; }
-    aiState.file = file;
     aiState.result = null;
-    renderAiFileChip();
+    renderAiFileChips();
     renderAiResultReset();
   }
 
-  function renderAiFileChip() {
-    const chip = document.getElementById('aiFileChip');
+  function renderAiFileChips() {
+    const box = document.getElementById('aiFileChips');
     const genBtn = document.getElementById('aiGenerateBtn');
     const clearBtn = document.getElementById('aiClearBtn');
-    if (!chip) return;
-    if (!aiState.file) {
-      chip.style.display = 'none'; chip.innerHTML = '';
-      if (genBtn) genBtn.disabled = true;
-      if (clearBtn) clearBtn.style.display = 'none';
-      return;
-    }
-    const f = aiState.file;
-    const lower = f.name.toLowerCase();
-    const kind = /\.(step|stp)$/i.test(lower) ? 'STEP' : /\.stl$/i.test(lower) ? 'STL' : /\.pdf$/i.test(lower) ? 'PDF' : 'IMAGE';
-    const size = f.size > 1024 * 1024 ? (f.size / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB';
-    chip.style.display = 'flex';
-    chip.innerHTML = `<span class="kind">${kind}</span><span class="name">${esc(f.name)}</span><span class="size">${size}</span><button type="button" class="rm" id="aiRemoveFile" title="Remove">✕</button>`;
-    chip.querySelector('#aiRemoveFile').addEventListener('click', () => { aiState.file = null; renderAiFileChip(); });
-    if (genBtn) genBtn.disabled = aiState.busy;
-    if (clearBtn) clearBtn.style.display = '';
+    if (!box) return;
+    const parts = [];
+    const makeChip = (f, slot) => {
+      const lower = f.name.toLowerCase();
+      let kindLabel;
+      if (slot === 'cad') kindLabel = /\.(step|stp)$/i.test(lower) ? 'STEP' : 'STL';
+      else kindLabel = /\.pdf$/i.test(lower) ? 'PDF' : 'IMAGE';
+      const size = f.size > 1024 * 1024 ? (f.size / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB';
+      const cls = slot === 'cad' ? 'cad' : 'draw';
+      const tag = slot === 'cad' ? 'CAD' : 'DRAWING';
+      return `<div class="ai-file-chip" data-slot="${slot}">
+        <span class="kind ${cls}">${tag} · ${kindLabel}</span>
+        <span class="name">${esc(f.name)}</span>
+        <span class="size">${size}</span>
+        <button type="button" class="rm" data-slot="${slot}" title="Remove">✕</button>
+      </div>`;
+    };
+    if (aiState.cadFile) parts.push(makeChip(aiState.cadFile, 'cad'));
+    if (aiState.drawingFile) parts.push(makeChip(aiState.drawingFile, 'drawing'));
+    box.innerHTML = parts.join('');
+
+    box.querySelectorAll('.rm').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const slot = btn.dataset.slot;
+        if (slot === 'cad') aiState.cadFile = null;
+        else aiState.drawingFile = null;
+        aiState.result = null;
+        renderAiFileChips();
+        renderAiResultReset();
+      });
+    });
+
+    const hasAny = !!(aiState.cadFile || aiState.drawingFile);
+    if (genBtn) genBtn.disabled = aiState.busy || !hasAny;
+    if (clearBtn) clearBtn.style.display = hasAny ? '' : 'none';
   }
 
   function renderAiResultReset() {
@@ -993,7 +1119,7 @@
     aiState.busy = b;
     const btn = document.getElementById('aiGenerateBtn');
     if (btn) {
-      btn.disabled = b || !aiState.file;
+      btn.disabled = b || !(aiState.cadFile || aiState.drawingFile);
       btn.innerHTML = b ? '<span class="ai-spin"></span> AI is working…' : '✨ Generate Sequence with AI';
     }
     const clearB = document.getElementById('aiClearBtn');
@@ -1119,44 +1245,72 @@
 
   /* ── Generate & apply ── */
   async function handleAiGenerate() {
-    if (aiState.busy || !aiState.file) return;
-    const file = aiState.file;
-    const lower = file.name.toLowerCase();
-    const isStep = /\.(step|stp)$/i.test(lower);
-    const isStl = /\.stl$/i.test(lower);
-    const isPdf = /\.pdf$/i.test(lower);
-    const isImg = /\.(png|jpe?g)$/i.test(lower);
-    const fileKind = isStep ? 'step' : isStl ? 'stl' : isPdf ? 'pdf' : 'image';
+    if (aiState.busy) return;
+    const cadFile = aiState.cadFile;
+    const drawFile = aiState.drawingFile;
+    if (!cadFile && !drawFile) return;
+
     const partType = document.getElementById('aiPartType')?.value || 'auto';
+    const specs = {
+      material: (document.getElementById('aiSpecMaterial')?.value || '').trim(),
+      stockType: document.getElementById('aiSpecStock')?.value || 'auto',
+      quantity: document.getElementById('aiSpecQty')?.value || '',
+      toleranceLevel: document.getElementById('aiSpecTol')?.value || 'auto',
+      heatTreatment: !!document.getElementById('aiSpecHeat')?.checked,
+      welding: !!document.getElementById('aiSpecWeld')?.checked
+    };
 
     setAiBusy(true);
     renderAiResultReset();
-    const labels = (isStep || isStl)
-      ? ['Reading CAD file…', 'Parsing geometry (planes, cylinders, holes)…', 'Applying part type & matching operations…', 'Estimating operation & setup times…']
-      : ['Reading drawing…', (isPdf ? 'Extracting drawing text…' : 'Running OCR on image…'), 'Applying part type & AI understanding…', 'Matching workshop operations…', 'Estimating operation & setup times…'];
+
+    const hasCad = !!cadFile;
+    const hasDraw = !!drawFile;
+    const labels = [];
+    if (hasCad) labels.push('Reading CAD file…', 'Parsing geometry (planes, cylinders, holes)…');
+    if (hasDraw) labels.push('Reading drawing…', 'Extracting drawing text / OCR…');
+    labels.push('Applying part type & workshop history…', 'Matching shop operations & times…');
     startAiProgress(labels);
 
     try {
-      let ocrText = '';
-      let dataBase64 = '';
+      let cad = null;
+      let drawing = null;
 
-      if (isStep || isStl) {
-        dataBase64 = await readFileBase64(file);
-      } else if (isPdf) {
-        ocrText = await extractPdfText(file);
-        if (!ocrText.trim() || ocrText.trim().length < 20) ocrText = await ocrPdfPages(file);
-      } else if (isImg) {
-        ocrText = await ocrImage(file);
-        try {
-          const b64 = await downscaleImageBase64(file, 1600);
-          if (b64 && b64.length < 6 * 1024 * 1024) dataBase64 = b64;
-        } catch {}
+      if (cadFile) {
+        const lower = cadFile.name.toLowerCase();
+        const kind = /\.(step|stp)$/i.test(lower) ? 'step' : 'stl';
+        const b64 = await readFileBase64(cadFile);
+        cad = { filename: cadFile.name, kind, dataBase64: b64 };
       }
 
+      if (drawFile) {
+        const lower = drawFile.name.toLowerCase();
+        const isPdf = /\.pdf$/i.test(lower);
+        let ocr = '';
+        let b64 = '';
+        if (isPdf) {
+          ocr = await extractPdfText(drawFile);
+          if (!ocr.trim() || ocr.trim().length < 20) ocr = await ocrPdfPages(drawFile);
+        } else {
+          ocr = await ocrImage(drawFile);
+          try {
+            const d = await downscaleImageBase64(drawFile, 1600);
+            if (d && d.length < 6 * 1024 * 1024) b64 = d;
+          } catch {}
+        }
+        drawing = { filename: drawFile.name, kind: isPdf ? 'pdf' : 'image', ocrText: ocr, dataBase64: b64 };
+      }
+
+      const primaryName = (cad && cad.filename) || (drawing && drawing.filename) || '';
       const resp = await fetch('/api/ai/generate-sequence', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filename: file.name, fileKind, partType, dataBase64, ocrText })
+        body: JSON.stringify({
+          partType,
+          userSpecs: specs,
+          cad,
+          drawing,
+          filename: primaryName
+        })
       });
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || 'AI generation failed');
@@ -1183,8 +1337,25 @@
     const confClass = conf >= 80 ? 'high' : conf >= 60 ? 'mid' : 'low';
     const chips = (res.features || []).map(f => `<span class="ai-chip"><b>${esc(f.label)}:</b> ${esc(f.value)}</span>`).join('');
     const reasons = (res.reasoning || []).map(r => `<li>${esc(r)}</li>`).join('');
-    const srcMap = { cad: 'CAD geometry', drawing: 'Drawing text', 'ai-vision': 'AI vision', 'ai-llm': 'AI refinement' };
+    const srcMap = { cad: 'CAD geometry', drawing: 'Drawing text', 'ai-vision': 'AI vision', 'ai-llm': 'AI refinement', history: 'Workshop history' };
     const src = String(res.source || '').split('+').filter(Boolean).map(s => srcMap[s] || s).join(' + ');
+
+    const breakdownHtml = (res.confidenceBreakdown && res.confidenceBreakdown.length) ? `
+      <div class="ai-breakdown">
+        <div class="ai-bd-title">Confidence Breakdown</div>
+        ${res.confidenceBreakdown.map(b => `
+          <div class="ai-bd-row">
+            <span class="ai-bd-label">${esc(b.label)}</span>
+            <div class="ai-bd-bar"><div style="width:${Math.max(0, Math.min(100, (b.score / Math.max(b.max, 1)) * 100)).toFixed(0)}%"></div></div>
+            <span class="ai-bd-score">${b.score}/${b.max}</span>
+          </div>
+          ${b.tip ? `<div class="ai-bd-tip">💡 ${esc(b.tip)}</div>` : ''}
+        `).join('')}
+      </div>
+    ` : '';
+
+    const examplesLine = (res.examplesUsed && res.examplesUsed.length)
+      ? `<div class="ai-source">Matched workshop examples: ${esc(res.examplesUsed.join(', '))}</div>` : '';
 
     box.innerHTML = `
       <div class="ai-res-head">
@@ -1198,7 +1369,9 @@
       </div>
       <div class="ai-summary">${esc(res.summary || '')}</div>
       <div class="ai-conf-bar"><div style="width:${conf}%"></div></div>
+      ${breakdownHtml}
       ${src ? `<div class="ai-source">Source: ${esc(src)}</div>` : ''}
+      ${examplesLine}
       ${chips ? `<div class="ai-chips">${chips}</div>` : ''}
       ${reasons ? `<details class="ai-reason" open><summary>Why these operations?</summary><ul>${reasons}</ul></details>` : ''}
       <div class="ai-applied-note" id="aiAppliedNote" style="display:none">✓ Applied to editor below — review the operations and click <b>Save Sequence</b>.</div>
@@ -1229,6 +1402,13 @@
     setIf('quantity', m.quantity);
     if (m.work_station) state.meta.work_station = String(m.work_station).toLowerCase();
     if (m.location) state.meta.location = String(m.location).toLowerCase();
+
+    // Convenience: prefill AI spec inputs if empty and AI found them
+    const tf = res.text_features || {};
+    const matInput = document.getElementById('aiSpecMaterial');
+    if (matInput && !matInput.value.trim() && tf.material) matInput.value = tf.material;
+    const qtyInput = document.getElementById('aiSpecQty');
+    if (qtyInput && !qtyInput.value && tf.quantity) qtyInput.value = String(tf.quantity);
 
     state.operations = (res.operations || []).map(o => ({
       operation_name: o.operation_name || '',
@@ -1455,7 +1635,7 @@
     const listEl = document.getElementById('seqListOps');
     listEl.innerHTML = '';
     if (!state.operations.length) {
-      listEl.innerHTML = `<div class="empty-ops">No operations yet. Select a <b>Part Type</b> in the AI panel above, upload your SolidWorks STEP/STL or drawing, and click <b>✨ Generate Sequence with AI</b> — or add operations manually below.</div>`;
+      listEl.innerHTML = `<div class="empty-ops">No operations yet. Add a <b>CAD file</b> and/or <b>Drawing</b>, pick <b>Part Type</b> + specs, then click <b>✨ Generate Sequence with AI</b> — or add operations manually below.</div>`;
       return;
     }
     state.operations.forEach((op, idx) => listEl.appendChild(renderSeqItem(op, idx)));
