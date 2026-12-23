@@ -6,73 +6,523 @@
     <title>Inspection Report | AMIMTDE</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet" />
     <style>
+        :root {
+            --bg-base: #070b1a;
+            --bg-panel: #0d1428;
+            --bg-card: #111a33;
+            --bg-card-2: #0f1730;
+            --border-soft: rgba(148, 163, 184, 0.14);
+            --border-glow: rgba(99, 102, 241, 0.35);
+            --text-main: #e2e8f0;
+            --text-dim: #94a3b8;
+            --text-faint: #64748b;
+            --accent: #6366f1;
+            --accent-2: #22d3ee;
+            --accent-3: #a855f7;
+        }
+
         @media print {
             body * { visibility: hidden; }
             .report-container, .report-container * { visibility: visible; }
-            .report-container { position: absolute; top: 0; left: 0; width: 100%; margin: 0; padding: 0; }
+            .report-container { position: absolute; top: 0; left: 0; width: 100%; margin: 0; padding: 0; background: white !important; }
+            .report-container table, .report-container th, .report-container td { background: white !important; color: #000 !important; border-color: #999 !important; }
+            .report-container th { color: #333 !important; }
             .no-print { display: none !important; }
             .nav-bar, .filter-bar, .action-buttons, .summary-cards { display: none !important; }
             table th, table td { padding: 4px 6px !important; font-size: 0.7rem !important; border: 1px solid #b0b0b0 !important; }
-            .table-wrapper { border-radius: 0 !important; }
+            .table-wrapper { border-radius: 0 !important; overflow: visible !important; }
+            .table-wrapper::after { display: none !important; }
             .manual-edit-btn { display: none !important; }
+            .badge-card, .cell-drawing, .sub-assembly-tag { background: #f8fafc !important; color: #333 !important; border-color: #ddd !important; }
+            .badge-card .stat-label, .badge-card .stat-value { color: #333 !important; }
+            .title-name { color: #000 !important; }
+            .col-delivered { background: #eff6ff !important; color: #1e40af !important; }
+            .col-accepted { color: #166534 !important; }
+            .col-conditional { color: #6b21a8 !important; }
         }
-        body { background: #f1f5f9; font-family: 'Inter', system-ui, sans-serif; }
-        .nav-bar { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 10px 24px; display: flex; align-items: center; gap: 4px; overflow-x: auto; }
-        .nav-bar a { padding: 6px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 500; color: #475569; white-space: nowrap; text-decoration: none; transition: all 0.15s; }
-        .nav-bar a:hover { background: #f1f5f9; }
-        .nav-bar a.active { background: #eef2ff; color: #4338ca; font-weight: 600; }
-        .nav-brand { font-weight: 700; color: #1e293b; margin-right: 20px; font-size: 0.9rem; display: flex; align-items: center; gap: 6px; }
+
+        html, body {
+            background:
+                radial-gradient(1200px 600px at 10% -10%, rgba(99, 102, 241, 0.18), transparent 55%),
+                radial-gradient(900px 500px at 100% 0%, rgba(34, 211, 238, 0.12), transparent 50%),
+                radial-gradient(800px 600px at 50% 120%, rgba(168, 85, 247, 0.12), transparent 55%),
+                var(--bg-base);
+            color: var(--text-main);
+            min-height: 100vh;
+            font-family: 'Inter', system-ui, sans-serif;
+            background-attachment: fixed;
+        }
+
+        .panel {
+            background: linear-gradient(160deg, rgba(17, 26, 51, 0.92), rgba(13, 20, 40, 0.92));
+            border: 1px solid var(--border-soft);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(8px);
+        }
+
+        .nav-bar {
+            background: rgba(13, 20, 40, 0.85);
+            border-bottom: 1px solid var(--border-soft);
+            padding: 10px 24px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            overflow-x: auto;
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .nav-bar a {
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-dim);
+            white-space: nowrap;
+            text-decoration: none;
+            transition: all 0.15s;
+        }
+        .nav-bar a:hover { background: rgba(99, 102, 241, 0.12); color: var(--text-main); }
+        .nav-bar a.active {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(34, 211, 238, 0.15));
+            color: #c7d2fe;
+            font-weight: 600;
+            box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.35);
+        }
+        .nav-brand {
+            font-weight: 700;
+            color: var(--text-main);
+            margin-right: 20px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .nav-brand .ai-brand-text {
+            background: linear-gradient(90deg, #818cf8, #22d3ee, #a855f7);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
         .table-wrapper { overflow-x: auto; border-radius: 1rem; position: relative; }
-        .table-wrapper::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 24px; background: linear-gradient(to right, transparent, rgba(0,0,0,0.05)); pointer-events: none; border-radius: 0 1rem 1rem 0; }
+        .table-wrapper::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: 24px;
+            background: linear-gradient(to right, transparent, rgba(0, 0, 0, 0.35));
+            pointer-events: none;
+            border-radius: 0 1rem 1rem 0;
+        }
         .table-wrapper::-webkit-scrollbar { height: 6px; }
-        .table-wrapper::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
-        table { width: 100%; border-collapse: collapse; font-size: 0.82rem; border: 1px solid #d1d5db; }
-        th { background: #f8fafc; position: sticky; top: 0; z-index: 10; padding: 12px 10px; font-weight: 600; border: 1px solid #d1d5db; border-bottom: 2px solid #b0b8c4; white-space: nowrap; font-size: 0.7rem; text-transform: uppercase; color: #475569; }
-        td { padding: 8px 6px; border: 1px solid #d1d5db; vertical-align: middle; font-size: 0.8rem; }
-        .summary-ribbon { background: white; border-radius: 1rem; border: 1px solid #eef2f6; padding: 1rem 1.5rem; display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; justify-content: center; }
+        .table-wrapper::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+            border: 1px solid rgba(148, 163, 184, 0.18);
+        }
+        th {
+            background: rgba(15, 23, 48, 0.95);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            padding: 12px 10px;
+            font-weight: 600;
+            border: 1px solid rgba(148, 163, 184, 0.15);
+            border-bottom: 2px solid rgba(99, 102, 241, 0.45);
+            white-space: nowrap;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: #94a3b8;
+            letter-spacing: 0.03em;
+        }
+        td {
+            padding: 8px 6px;
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            vertical-align: middle;
+            font-size: 0.8rem;
+            color: var(--text-main);
+        }
+        tbody tr:hover { background: rgba(99, 102, 241, 0.08) !important; }
+
+        .summary-ribbon {
+            background: linear-gradient(160deg, rgba(17, 26, 51, 0.92), rgba(13, 20, 40, 0.92));
+            border-radius: 1rem;
+            border: 1px solid var(--border-soft);
+            padding: 1rem 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(8px);
+        }
         .summary-ribbon .metric { text-align: center; }
-        .summary-ribbon .metric .label { font-size: 0.65rem; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; }
-        .summary-ribbon .metric .value { font-size: 1.35rem; font-weight: 700; color: #0f172a; line-height: 1.2; }
-        .summary-ribbon .divider { width: 1px; height: 40px; background: #e2e8f0; }
-        .filter-bar { background: white; border-radius: 1rem; padding: 1rem 1.25rem; border: 1px solid #eef2f6; }
-        .filter-bar label { display: block; font-size: 0.65rem; font-weight: 600; color: #64748b; text-transform: uppercase; margin-bottom: 4px; }
-        .filter-input { width: 100%; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 0.6rem 0.9rem; font-size: 0.8rem; background: #fafbfc; color: #0f172a; }
-        .filter-input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.15); background: white; }
+        .summary-ribbon .metric .label {
+            font-size: 0.65rem;
+            font-weight: 600;
+            color: var(--text-faint);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+        .summary-ribbon .metric .value {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--text-main);
+            line-height: 1.2;
+        }
+        .summary-ribbon .divider { width: 1px; height: 40px; background: rgba(148, 163, 184, 0.18); }
+
+        .filter-bar {
+            background: linear-gradient(160deg, rgba(17, 26, 51, 0.92), rgba(13, 20, 40, 0.92));
+            border-radius: 1rem;
+            padding: 1rem 1.25rem;
+            border: 1px solid var(--border-soft);
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(8px);
+        }
+        .filter-bar label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.65rem;
+            font-weight: 600;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            margin-bottom: 5px;
+            letter-spacing: 0.04em;
+        }
+        .filter-input {
+            width: 100%;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 0.75rem;
+            padding: 0.6rem 0.9rem;
+            font-size: 0.8rem;
+            background: rgba(8, 13, 28, 0.8);
+            color: var(--text-main);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .filter-input::placeholder { color: #64748b; }
+        .filter-input option { background: #0d1428; color: #e2e8f0; }
+        .filter-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+            background: rgba(8, 13, 28, 0.95);
+        }
+
+        /* Buttons */
+        .btn-icon {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 500;
+            transition: transform 0.15s, box-shadow 0.2s, background 0.2s, border-color 0.2s;
+        }
+        .btn-excel {
+            background: linear-gradient(135deg, #059669, #10b981);
+            color: white;
+            box-shadow: 0 4px 18px rgba(16, 185, 129, 0.35);
+        }
+        .btn-excel:hover { box-shadow: 0 6px 26px rgba(16, 185, 129, 0.5); transform: translateY(-1px); }
+        .btn-copy {
+            background: rgba(71, 85, 105, 0.7);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            color: #e2e8f0;
+        }
+        .btn-copy:hover { background: rgba(100, 116, 139, 0.8); border-color: rgba(148, 163, 184, 0.4); }
+        .btn-primary {
+            background: linear-gradient(135deg, #4f46e5, #06b6d4);
+            color: white;
+            box-shadow: 0 4px 18px rgba(79, 70, 229, 0.35);
+        }
+        .btn-primary:hover { box-shadow: 0 6px 26px rgba(6, 182, 212, 0.45); transform: translateY(-1px); }
+        .btn-refresh {
+            background: rgba(30, 41, 80, 0.7);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            color: #cbd5e1;
+        }
+        .btn-refresh:hover { background: rgba(51, 65, 120, 0.8); border-color: rgba(99, 102, 241, 0.4); color: #fff; }
+        .btn-more {
+            background: rgba(30, 41, 80, 0.6);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            color: #cbd5e1;
+        }
+        .btn-more:hover { background: rgba(51, 65, 120, 0.8); border-color: rgba(99, 102, 241, 0.4); }
+        .btn-clear {
+            background: rgba(30, 41, 80, 0.7);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            color: #cbd5e1;
+        }
+        .btn-clear:hover { background: rgba(51, 65, 120, 0.9); border-color: rgba(99, 102, 241, 0.4); color: #fff; }
+
+        .menu-panel {
+            background: linear-gradient(160deg, rgba(17, 26, 51, 0.98), rgba(13, 20, 40, 0.98));
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+        }
+        .menu-item-danger {
+            color: #f87171;
+            transition: background 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .menu-item-danger:hover { background: rgba(239, 68, 68, 0.12); }
+
         .badge { display: inline-block; padding: 0.1rem 0.7rem; border-radius: 9999px; font-size: 0.65rem; font-weight: 600; }
-        .badge-accepted { background: #dcfce7; color: #166534; }
-        .col-delivered { background: #eff6ff; font-weight: 700; color: #1e40af; }
-        .col-accepted { color: #166534; font-weight: 600; }
-        .col-conditional { color: #6b21a8; font-weight: 600; }
+        .badge-accepted { background: rgba(52, 211, 153, 0.15); color: #6ee7b7; }
+
+        .col-delivered {
+            background: rgba(59, 130, 246, 0.1);
+            font-weight: 700;
+            color: #93c5fd;
+        }
+        th.col-delivered {
+            background: rgba(59, 130, 246, 0.16) !important;
+            color: #93c5fd !important;
+        }
+        .col-accepted { color: #34d399; font-weight: 600; }
+        .col-conditional { color: #c084fc; font-weight: 600; }
         .cell-nowrap { white-space: nowrap; }
-        .cell-drawing { white-space: nowrap; max-width: 200px; overflow: hidden; text-overflow: ellipsis; display: inline-block; font-size: 0.7rem; font-family: 'SF Mono', monospace; color: #475569; background: #f8fafc; padding: 1px 8px; border-radius: 999px; border: 1px solid #eef2f6; }
-        .title-name { font-weight: 600; color: #0f172a; display: block; line-height: 1.3; margin-bottom: 4px; font-size: 0.85rem; }
-        .sub-assembly-tag { font-size: 0.65rem; background: #eef2ff; color: #4338ca; padding: 0.1rem 0.7rem; border-radius: 9999px; display: inline-block; font-weight: 500; }
-        .badge-card { background: #fafbfc; border-radius: 0.5rem; border: 1px solid #eef2f6; padding: 4px 10px 6px; display: inline-block; min-width: 130px; width: 100%; }
+        .cell-drawing {
+            white-space: nowrap;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: inline-block;
+            font-size: 0.7rem;
+            font-family: 'SF Mono', monospace;
+            color: #a5b4fc;
+            background: rgba(99, 102, 241, 0.1);
+            padding: 1px 8px;
+            border-radius: 999px;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+        .title-name {
+            font-weight: 600;
+            color: var(--text-main);
+            display: block;
+            line-height: 1.3;
+            margin-bottom: 4px;
+            font-size: 0.85rem;
+        }
+        .sub-assembly-tag {
+            font-size: 0.65rem;
+            background: rgba(99, 102, 241, 0.15);
+            color: #c7d2fe;
+            padding: 0.15rem 0.7rem;
+            border-radius: 9999px;
+            display: inline-block;
+            font-weight: 500;
+            border: 1px solid rgba(99, 102, 241, 0.25);
+        }
+        .badge-card {
+            background: rgba(15, 23, 48, 0.7);
+            border-radius: 0.5rem;
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            padding: 4px 10px 6px;
+            display: inline-block;
+            min-width: 130px;
+            width: 100%;
+            backdrop-filter: blur(4px);
+        }
         .badge-card .stat-row { display: flex; justify-content: space-between; font-size: 0.65rem; line-height: 1.6; }
-        .badge-card .stat-label { color: #94a3b8; font-weight: 500; }
-        .badge-card .stat-value { font-weight: 700; color: #0f172a; }
-        .badge-card .manual-tag { font-size: 0.55rem; font-weight: 700; color: #b45309; background: #fef3c7; padding: 0 6px; border-radius: 999px; border: 1px solid #fcd34d; text-transform: uppercase; margin-left: 4px; }
-        .manual-edit-btn { background: none; border: none; color: #cbd5e1; cursor: pointer; padding: 2px 4px; font-size: 0.65rem; border-radius: 6px; }
-        .manual-edit-btn:hover { color: #2563eb; background: #eef2ff; }
-        .manual-edit-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(2px); z-index: 998; }
+        .badge-card .stat-label { color: var(--text-faint); font-weight: 500; }
+        .badge-card .stat-value { font-weight: 700; color: var(--text-main); }
+        .badge-card .manual-tag {
+            font-size: 0.55rem;
+            font-weight: 700;
+            color: #fbbf24;
+            background: rgba(245, 158, 11, 0.15);
+            padding: 0 6px;
+            border-radius: 999px;
+            border: 1px solid rgba(245, 158, 11, 0.4);
+            text-transform: uppercase;
+            margin-left: 4px;
+        }
+        .manual-edit-btn {
+            background: none;
+            border: none;
+            color: #64748b;
+            cursor: pointer;
+            padding: 2px 4px;
+            font-size: 0.65rem;
+            border-radius: 6px;
+            transition: color 0.15s, background 0.15s;
+            display: inline-flex;
+            align-items: center;
+            vertical-align: middle;
+        }
+        .manual-edit-btn:hover { color: #a5b4fc; background: rgba(99, 102, 241, 0.15); }
+
+        .manual-edit-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(3px);
+            z-index: 998;
+        }
         .manual-edit-overlay.active { display: block; }
-        .manual-edit-popup { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 1.25rem; padding: 1.75rem 2rem 1.5rem; box-shadow: 0 24px 80px rgba(0,0,0,0.25); z-index: 999; min-width: 300px; max-width: 94vw; border: 1px solid #e2e8f0; }
+        .manual-edit-popup {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(160deg, rgba(17, 26, 51, 0.98), rgba(13, 20, 40, 0.98));
+            border-radius: 1.25rem;
+            padding: 1.75rem 2rem 1.5rem;
+            box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+            z-index: 999;
+            min-width: 300px;
+            max-width: 94vw;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            color: var(--text-main);
+        }
         .manual-edit-popup.active { display: block; }
-        .manual-edit-popup .popup-title { font-weight: 700; font-size: 1rem; color: #0f172a; margin-bottom: 2px; }
-        .manual-edit-popup .popup-sub { font-size: 0.7rem; color: #94a3b8; word-break: break-all; margin-bottom: 1rem; padding: 4px 8px; background: #f8fafc; border-radius: 6px; }
-        .manual-edit-popup label { font-size: 0.65rem; font-weight: 600; color: #475569; display: block; margin-top: 10px; text-transform: uppercase; }
-        .manual-edit-popup input { width: 100%; border: 1px solid #d1d5db; border-radius: 0.6rem; padding: 8px 12px; font-size: 0.9rem; margin-top: 2px; background: #fafbfc; }
+        .manual-edit-popup .popup-title {
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--text-main);
+            margin-bottom: 2px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .manual-edit-popup .popup-sub {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            word-break: break-all;
+            margin-bottom: 1rem;
+            padding: 6px 10px;
+            background: rgba(15, 23, 48, 0.7);
+            border-radius: 6px;
+            border: 1px solid rgba(148, 163, 184, 0.1);
+        }
+        .manual-edit-popup label {
+            font-size: 0.65rem;
+            font-weight: 600;
+            color: var(--text-dim);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .manual-edit-popup input {
+            width: 100%;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 0.6rem;
+            padding: 8px 12px;
+            font-size: 0.9rem;
+            margin-top: 4px;
+            background: rgba(8, 13, 28, 0.85);
+            color: var(--text-main);
+        }
+        .manual-edit-popup input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+        }
         .manual-edit-popup .popup-actions { display: flex; gap: 8px; margin-top: 18px; justify-content: flex-end; }
-        .manual-edit-popup .popup-actions button { padding: 7px 18px; border-radius: 0.6rem; font-size: 0.75rem; font-weight: 600; border: none; cursor: pointer; }
-        .manual-edit-popup .btn-cancel { background: #f1f5f9; color: #475569; }
-        .manual-edit-popup .btn-reset { background: #fef2f2; color: #b91c1c; }
-        .manual-edit-popup .btn-save { background: #2563eb; color: white; }
-        .loader { border: 3px solid #e2e8f0; border-top: 3px solid #3b82f6; border-radius: 50%; width: 32px; height: 32px; animation: spin 0.7s linear infinite; margin: 20px auto; }
+        .manual-edit-popup .popup-actions button {
+            padding: 7px 18px;
+            border-radius: 0.6rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: transform 0.15s, box-shadow 0.2s;
+        }
+        .manual-edit-popup .btn-cancel { background: rgba(30, 41, 80, 0.8); color: #cbd5e1; }
+        .manual-edit-popup .btn-cancel:hover { background: rgba(51, 65, 120, 0.9); }
+        .manual-edit-popup .btn-reset { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+        .manual-edit-popup .btn-reset:hover { background: rgba(239, 68, 68, 0.25); }
+        .manual-edit-popup .btn-save {
+            background: linear-gradient(135deg, #4f46e5, #06b6d4);
+            color: white;
+            box-shadow: 0 4px 18px rgba(79, 70, 229, 0.35);
+        }
+        .manual-edit-popup .btn-save:hover { box-shadow: 0 6px 26px rgba(6, 182, 212, 0.45); }
+
+        .loader {
+            border: 3px solid rgba(148, 163, 184, 0.15);
+            border-top: 3px solid #818cf8;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            animation: spin 0.7s linear infinite;
+            margin: 20px auto;
+        }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        .btn-icon { display: inline-flex; align-items: center; gap: 6px; }
+
+        .ui-icon { width: 1.25rem; height: 1.25rem; flex: 0 0 auto; }
+        .ui-icon-sm { width: 1rem; height: 1rem; flex: 0 0 auto; }
+        .ui-icon-xs { width: 0.85rem; height: 0.85rem; flex: 0 0 auto; }
+
+        .ai-title {
+            background: linear-gradient(90deg, #818cf8, #22d3ee, #a855f7);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        /* Override Tailwind color utilities for dark theme */
+        .text-gray-400 { color: #94a3b8 !important; }
+        .text-gray-500 { color: #8b98ae !important; }
+        .text-gray-700 { color: #cbd5e1 !important; }
+        .text-slate-700 { color: #e2e8f0 !important; }
+        .text-slate-800 { color: #f1f5f9 !important; }
+        .text-blue-700 { color: #60a5fa !important; }
+        .text-emerald-700 { color: #34d399 !important; }
+        .text-amber-600 { color: #fbbf24 !important; }
+        .text-red-600 { color: #f87171 !important; }
+        .text-purple-600 { color: #c084fc !important; }
+        .text-blue-600 { color: #60a5fa !important; }
+        .text-emerald-500 { color: #34d399 !important; }
+        .text-red-500 { color: #f87171 !important; }
+
+        .bg-white { background: transparent !important; }
+        .bg-gray-50\/60 { background: rgba(15, 23, 48, 0.5) !important; }
+        .bg-gray-50 { background: rgba(15, 23, 48, 0.6) !important; }
+        .bg-gray-100 { background: rgba(15, 23, 48, 0.6) !important; }
+        .bg-gray-200 { background: rgba(30, 41, 80, 0.8) !important; }
+        .bg-blue-50 { background: rgba(59, 130, 246, 0.15) !important; }
+        .bg-blue-50\/60 { background: rgba(59, 130, 246, 0.08) !important; }
+
+        .border-gray-100 { border-color: var(--border-soft) !important; }
+        .border-gray-200 { border-color: var(--border-soft) !important; }
+
+        .hover\:bg-gray-50:hover { background: rgba(99, 102, 241, 0.08) !important; }
+        .hover\:bg-gray-50\/70:hover { background: rgba(99, 102, 241, 0.08) !important; }
+
+        .report-footer {
+            padding: 0.75rem;
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            border-top: 1px solid var(--border-soft);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(15, 23, 48, 0.5);
+        }
+
         @media (max-width: 768px) {
             th, td { padding: 4px 4px; font-size: 0.7rem; }
             .col-hide-mobile { display: none; }
@@ -83,8 +533,41 @@
 </head>
 <body>
 
+    <!-- Shared SVG gradient definitions for AI-style icons -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+            <linearGradient id="aiGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#818cf8" />
+                <stop offset="50%" stop-color="#22d3ee" />
+                <stop offset="100%" stop-color="#a855f7" />
+            </linearGradient>
+            <linearGradient id="aiGradEmerald" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#34d399" />
+                <stop offset="100%" stop-color="#10b981" />
+            </linearGradient>
+            <linearGradient id="aiGradAmber" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fbbf24" />
+                <stop offset="100%" stop-color="#fb923c" />
+            </linearGradient>
+            <linearGradient id="aiGradRed" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fb7185" />
+                <stop offset="100%" stop-color="#ef4444" />
+            </linearGradient>
+        </defs>
+    </svg>
+
     <div class="nav-bar no-print">
-        <div class="nav-brand"><i class="fa-solid fa-industry"></i> AMIMTDE</div>
+        <div class="nav-brand">
+            <!-- AI-style SVG icon: factory / industry -->
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon-sm" role="img" aria-label="AMIMTDE" focusable="false">
+                <title>AMIMTDE</title>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 18h1" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h1" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 18h1" />
+            </svg>
+            <span class="ai-brand-text">AMIMTDE</span>
+        </div>
         <a href="/">Inspection</a>
         <a href="/list" class="active">Report</a>
         <a href="/up">Follow-Up</a>
@@ -95,23 +578,86 @@
 
     <div class="max-w-7xl mx-auto p-3 md:p-6">
 
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 md:p-5 mb-6 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="panel rounded-2xl p-4 md:p-5 mb-6 flex flex-wrap items-center justify-between gap-3 no-print">
             <div class="flex items-center gap-3">
-                <div class="bg-blue-50 w-10 h-10 rounded-xl flex items-center justify-center text-blue-600"><i class="fa-solid fa-clipboard-list text-xl"></i></div>
+                <div class="w-11 h-11 rounded-xl flex items-center justify-center" style="background: rgba(99,102,241,0.15); border: 1px solid rgba(99,102,241,0.3);">
+                    <!-- AI-style SVG icon: clipboard list / page title -->
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon" role="img" aria-label="Inspection report" focusable="false">
+                        <title>Inspection report</title>
+                        <rect x="8" y="2" width="8" height="4" rx="1" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 14h8" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 18h5" />
+                    </svg>
+                </div>
                 <div>
-                    <h1 class="text-xl md:text-2xl font-bold text-slate-800">Inspection Report</h1>
+                    <h1 class="text-xl md:text-2xl font-bold text-slate-800">Inspection <span class="ai-title">Report</span></h1>
                     <p class="text-xs text-gray-400 mt-0.5">First-op quantities per part · Assemblies excluded</p>
                 </div>
             </div>
             <div class="flex flex-wrap gap-2">
-                <button onclick="exportToExcelXLSX()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-sm btn-icon"><i class="fas fa-file-excel"></i> Excel</button>
-                <button onclick="copyTableToClipboard()" class="bg-gray-600 hover:bg-gray-700 text-white px-3.5 py-2 rounded-xl text-sm btn-icon"><i class="fas fa-copy"></i> Copy</button>
-                <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-xl text-sm btn-icon"><i class="fas fa-print"></i> Print</button>
-                <button onclick="fetchReportData()" class="bg-slate-700 hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl text-sm btn-icon"><i class="fas fa-sync-alt"></i> Refresh</button>
+                <button onclick="exportToExcelXLSX()" class="btn-excel px-3.5 py-2 rounded-xl text-sm btn-icon">
+                    <!-- SVG icon: Excel export -->
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="ui-icon-sm" role="img" aria-label="Export to Excel" focusable="false">
+                        <title>Export to Excel</title>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14 2v6h6" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m9 13 6 6" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m15 13-6 6" />
+                    </svg>
+                    Excel
+                </button>
+                <button onclick="copyTableToClipboard()" class="btn-copy px-3.5 py-2 rounded-xl text-sm btn-icon">
+                    <!-- SVG icon: Copy -->
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="ui-icon-sm" role="img" aria-label="Copy to clipboard" focusable="false">
+                        <title>Copy to clipboard</title>
+                        <rect x="8" y="8" width="12" height="12" rx="2" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+                    </svg>
+                    Copy
+                </button>
+                <button onclick="window.print()" class="btn-primary px-3.5 py-2 rounded-xl text-sm btn-icon">
+                    <!-- SVG icon: Print -->
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="ui-icon-sm" role="img" aria-label="Print report" focusable="false">
+                        <title>Print report</title>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5" />
+                        <rect x="2" y="9" width="20" height="8" rx="2" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 17h12v4H6z" />
+                    </svg>
+                    Print
+                </button>
+                <button onclick="fetchReportData()" class="btn-refresh px-3.5 py-2 rounded-xl text-sm btn-icon">
+                    <!-- SVG icon: Refresh -->
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="ui-icon-sm" role="img" aria-label="Refresh report" focusable="false">
+                        <title>Refresh report</title>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 3v5h-5" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H3v5" />
+                    </svg>
+                    Refresh
+                </button>
                 <div class="relative">
-                    <button onclick="document.getElementById('moreMenu').classList.toggle('hidden')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl text-sm"><i class="fas fa-ellipsis-h"></i></button>
-                    <div id="moreMenu" class="hidden absolute right-0 mt-2 bg-white rounded-xl shadow-lg border border-gray-200 py-1 w-48 z-50">
-                        <button onclick="clearAllManualOverrides(); document.getElementById('moreMenu').classList.add('hidden')" class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50"><i class="fas fa-undo-alt mr-2"></i> Reset all overrides</button>
+                    <button onclick="document.getElementById('moreMenu').classList.toggle('hidden')" class="btn-more px-3 py-2 rounded-xl text-sm">
+                        <!-- SVG icon: More options -->
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="ui-icon-sm" role="img" aria-label="More options" focusable="false">
+                            <title>More options</title>
+                            <circle cx="5" cy="12" r="1.2" fill="currentColor" stroke="none" />
+                            <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+                            <circle cx="19" cy="12" r="1.2" fill="currentColor" stroke="none" />
+                        </svg>
+                    </button>
+                    <div id="moreMenu" class="hidden absolute right-0 mt-2 menu-panel rounded-xl py-1 w-56 z-50">
+                        <button onclick="clearAllManualOverrides(); document.getElementById('moreMenu').classList.add('hidden')" class="w-full text-left px-4 py-2 text-sm menu-item-danger">
+                            <!-- SVG icon: Undo / reset all overrides -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="ui-icon-sm" role="img" aria-label="Reset all overrides" focusable="false">
+                                <title>Reset all overrides</title>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 14 4 9l5-5" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+                            </svg>
+                            Reset all overrides
+                        </button>
                     </div>
                 </div>
             </div>
@@ -132,34 +678,183 @@
 
         <div class="filter-bar no-print mb-5">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
-                <div><label><i class="fa-regular fa-folder-open"></i> Title</label><select id="projectFilterSelect" class="filter-input"><option value="">All Titles</option></select></div>
-                <div><label><i class="fa-solid fa-gears"></i> Process</label><select id="processFilterSelect" class="filter-input"><option value="">All Processes</option></select></div>
-                <div><label><i class="fa-solid fa-user"></i> QC Engineer</label><select id="engineerFilterSelect" class="filter-input"><option value="">All Engineers</option></select></div>
-                <div><label><i class="fa-regular fa-magnifying-glass"></i> Search</label><input type="text" id="searchInput" placeholder="Parts, drawings, engineers…" class="filter-input" /></div>
-                <div><button id="clearFiltersBtn" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-5 py-2.5 rounded-xl text-sm font-medium btn-icon w-full justify-center"><i class="fas fa-eraser"></i> Clear</button></div>
+                <div>
+                    <label>
+                        <!-- SVG icon: folder / title filter -->
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon-xs" role="img" aria-label="Title filter" focusable="false">
+                            <title>Title filter</title>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m6 14 1.45-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.55 6a2 2 0 0 1-1.94 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.93a2 2 0 0 1 1.66.9l.82 1.2a2 2 0 0 0 1.66.9H18a2 2 0 0 1 2 2v2" />
+                        </svg>
+                        Title
+                    </label>
+                    <select id="projectFilterSelect" class="filter-input"><option value="">All Titles</option></select>
+                </div>
+                <div>
+                    <label>
+                        <!-- SVG icon: gears / process filter -->
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon-xs" role="img" aria-label="Process filter" focusable="false">
+                            <title>Process filter</title>
+                            <circle cx="12" cy="12" r="3" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                        </svg>
+                        Process
+                    </label>
+                    <select id="processFilterSelect" class="filter-input"><option value="">All Processes</option></select>
+                </div>
+                <div>
+                    <label>
+                        <!-- SVG icon: user / engineer filter -->
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon-xs" role="img" aria-label="Engineer filter" focusable="false">
+                            <title>Engineer filter</title>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                            <circle cx="12" cy="7" r="4" />
+                        </svg>
+                        QC Engineer
+                    </label>
+                    <select id="engineerFilterSelect" class="filter-input"><option value="">All Engineers</option></select>
+                </div>
+                <div>
+                    <label>
+                        <!-- SVG icon: search -->
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon-xs" role="img" aria-label="Search" focusable="false">
+                            <title>Search</title>
+                            <circle cx="11" cy="11" r="7" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.3-4.3" />
+                        </svg>
+                        Search
+                    </label>
+                    <input type="text" id="searchInput" placeholder="Parts, drawings, engineers…" class="filter-input" />
+                </div>
+                <div>
+                    <button id="clearFiltersBtn" class="btn-clear px-5 py-2.5 rounded-xl text-sm font-medium btn-icon w-full justify-center">
+                        <!-- SVG icon: eraser / clear -->
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="ui-icon-sm" role="img" aria-label="Clear filters" focusable="false">
+                            <title>Clear filters</title>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M22 21H7" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m5 11 9 9" />
+                        </svg>
+                        Clear
+                    </button>
+                </div>
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 report-container overflow-hidden">
+        <div class="panel rounded-2xl report-container overflow-hidden">
             <div class="table-wrapper">
                 <table id="reportTable">
                     <thead><tr>
-                        <th class="text-left"><i class="fa-regular fa-user"></i> Client</th>
-                        <th class="text-left" style="min-width:180px;"><i class="fa-regular fa-folder"></i> Title</th>
-                        <th class="text-left" style="min-width:170px;"><i class="fa-regular fa-tag"></i> Subtitle</th>
-                        <th class="text-left" style="min-width:170px;"><i class="fa-regular fa-cubes"></i> Sub Sub Assembly</th>
-                        <th class="text-left cell-nowrap"><i class="fa-regular fa-cog"></i> Part</th>
-                        <th class="text-left cell-nowrap col-hide-mobile"><i class="fa-regular fa-file-lines"></i> Drawing</th>
-                        <th class="text-right bg-blue-50/60"><i class="fa-regular fa-box"></i> Delivered</th>
-                        <th class="text-right col-hide-mobile"><i class="fa-regular fa-circle-check"></i> Accepted</th>
-                        <th class="text-right col-hide-mobile"><i class="fa-regular fa-flag"></i> Conditional</th>
+                        <th class="text-left">
+                            <!-- SVG icon: client -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon-xs inline-block" style="vertical-align:-2px; margin-right:4px;" role="img" aria-label="Client" focusable="false">
+                                <title>Client</title>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                                <circle cx="12" cy="7" r="4" />
+                            </svg>
+                            Client
+                        </th>
+                        <th class="text-left" style="min-width:180px;">
+                            <!-- SVG icon: title / folder -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon-xs inline-block" style="vertical-align:-2px; margin-right:4px;" role="img" aria-label="Title" focusable="false">
+                                <title>Title</title>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m6 14 1.45-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.55 6a2 2 0 0 1-1.94 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.93a2 2 0 0 1 1.66.9l.82 1.2a2 2 0 0 0 1.66.9H18a2 2 0 0 1 2 2v2" />
+                            </svg>
+                            Title
+                        </th>
+                        <th class="text-left" style="min-width:170px;">
+                            <!-- SVG icon: subtitle / tag -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon-xs inline-block" style="vertical-align:-2px; margin-right:4px;" role="img" aria-label="Subtitle" focusable="false">
+                                <title>Subtitle</title>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
+                                <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
+                            </svg>
+                            Subtitle
+                        </th>
+                        <th class="text-left" style="min-width:170px;">
+                            <!-- SVG icon: sub sub assembly / cubes -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon-xs inline-block" style="vertical-align:-2px; margin-right:4px;" role="img" aria-label="Sub Sub Assembly" focusable="false">
+                                <title>Sub Sub Assembly</title>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m7 16.5-4.74-2.85" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m7 16.5 5-3" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16.5v5.17" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m17 16.5-5-3" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m17 16.5 4.74-2.85" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16.5v5.17" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8 7.26 5.15" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m12 8 4.74-2.85" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 13.5V8" />
+                            </svg>
+                            Sub Sub Assembly
+                        </th>
+                        <th class="text-left cell-nowrap">
+                            <!-- SVG icon: part / cog -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon-xs inline-block" style="vertical-align:-2px; margin-right:4px;" role="img" aria-label="Part" focusable="false">
+                                <title>Part</title>
+                                <circle cx="12" cy="12" r="3" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                            </svg>
+                            Part
+                        </th>
+                        <th class="text-left cell-nowrap col-hide-mobile">
+                            <!-- SVG icon: drawing / file lines -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon-xs inline-block" style="vertical-align:-2px; margin-right:4px;" role="img" aria-label="Drawing" focusable="false">
+                                <title>Drawing</title>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14 2v6h6" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 13h8" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 17h8" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 9h2" />
+                            </svg>
+                            Drawing
+                        </th>
+                        <th class="text-right col-delivered">
+                            <!-- SVG icon: delivered / box -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="ui-icon-xs inline-block" style="vertical-align:-2px; margin-right:4px;" role="img" aria-label="Delivered" focusable="false">
+                                <title>Delivered</title>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m7.5 4.27 9 5.15" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m3.3 7 8.7 5 8.7-5" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 22V12" />
+                            </svg>
+                            Delivered
+                        </th>
+                        <th class="text-right col-hide-mobile">
+                            <!-- SVG icon: accepted / circle check -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGradEmerald)" stroke-width="1.8" class="ui-icon-xs inline-block" style="vertical-align:-2px; margin-right:4px;" role="img" aria-label="Accepted" focusable="false">
+                                <title>Accepted</title>
+                                <circle cx="12" cy="12" r="10" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4" />
+                            </svg>
+                            Accepted
+                        </th>
+                        <th class="text-right col-hide-mobile">
+                            <!-- SVG icon: conditional / flag -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon-xs inline-block" style="vertical-align:-2px; margin-right:4px;" role="img" aria-label="Conditional" focusable="false">
+                                <title>Conditional</title>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+                                <line x1="4" y1="22" x2="4" y2="15" />
+                            </svg>
+                            Conditional
+                        </th>
                     </tr></thead>
                     <tbody id="reportTableBody"><tr><td colspan="9" class="text-center py-12"><div class="loader"></div><p class="text-gray-400 text-sm mt-2">Loading…</p></td></tr></tbody>
                 </table>
             </div>
-            <div class="p-3 text-xs text-gray-400 border-t border-gray-100 flex justify-between items-center bg-gray-50/60 no-print">
-                <span><i class="fa-regular fa-circle-info"></i> <span id="recordStatus">Ready</span></span>
-                <span id="recordCount" class="font-medium text-gray-500"></span>
+            <div class="report-footer no-print">
+                <span class="flex items-center gap-1.5">
+                    <!-- SVG icon: info -->
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="ui-icon-xs" role="img" aria-label="Info" focusable="false">
+                        <title>Info</title>
+                        <circle cx="12" cy="12" r="10" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 16v-4" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8h.01" />
+                    </svg>
+                    <span id="recordStatus">Ready</span>
+                </span>
+                <span id="recordCount" class="font-medium" style="color:#cbd5e1;"></span>
             </div>
         </div>
     </div>
@@ -172,6 +867,16 @@
         const SUBTITLE_KEY = 'manualSubtitleOverrides';
         const ASSEMBLY_KEY = 'manualSubAssemblyOverrides';
         const EXCLUDED = ['Assembling (welding)', 'Assembling (fastener)'];
+
+        // Reusable SVG icon snippets for JS-generated content
+        const ICON_PEN = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="ui-icon-xs" role="img" aria-label="Override" focusable="false"><title>Override</title><path stroke-linecap="round" stroke-linejoin="round" d="M12 20h9" /><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>`;
+        const ICON_CUBES = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon-xs" role="img" aria-label="Parts" focusable="false"><title>Parts</title><path stroke-linecap="round" stroke-linejoin="round" d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z" /><path stroke-linecap="round" stroke-linejoin="round" d="m7 16.5-4.74-2.85" /><path stroke-linecap="round" stroke-linejoin="round" d="m7 16.5 5-3" /><path stroke-linecap="round" stroke-linejoin="round" d="M7 16.5v5.17" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z" /><path stroke-linecap="round" stroke-linejoin="round" d="m17 16.5-5-3" /><path stroke-linecap="round" stroke-linejoin="round" d="m17 16.5 4.74-2.85" /><path stroke-linecap="round" stroke-linejoin="round" d="M17 16.5v5.17" /><path stroke-linecap="round" stroke-linejoin="round" d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 8 7.26 5.15" /><path stroke-linecap="round" stroke-linejoin="round" d="m12 8 4.74-2.85" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 13.5V8" /></svg>`;
+        const ICON_BOX = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.8" class="ui-icon-xs" role="img" aria-label="Delivered" focusable="false"><title>Delivered</title><path stroke-linecap="round" stroke-linejoin="round" d="m7.5 4.27 9 5.15" /><path stroke-linecap="round" stroke-linejoin="round" d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" /><path stroke-linecap="round" stroke-linejoin="round" d="m3.3 7 8.7 5 8.7-5" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 22V12" /></svg>`;
+        const ICON_FLOPPY = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="ui-icon-xs" role="img" aria-label="Save" focusable="false"><title>Save</title><path stroke-linecap="round" stroke-linejoin="round" d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><path stroke-linecap="round" stroke-linejoin="round" d="M17 21v-8H7v8" /><path stroke-linecap="round" stroke-linejoin="round" d="M7 3v5h8" /></svg>`;
+        const ICON_CHECK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.8" class="ui-icon-xs inline-block" style="vertical-align:-2px;" role="img" aria-label="Success" focusable="false"><title>Success</title><circle cx="12" cy="12" r="10" /><path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4" /></svg>`;
+        const ICON_ERROR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="1.8" class="ui-icon inline-block" style="vertical-align:-3px;" role="img" aria-label="Error" focusable="false"><title>Error</title><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>`;
+        const ICON_SMILE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGrad)" stroke-width="1.6" class="ui-icon" style="width:2.5rem; height:2.5rem; opacity:0.7;" role="img" aria-label="No results" focusable="false"><title>No results</title><circle cx="12" cy="12" r="10" /><path stroke-linecap="round" stroke-linejoin="round" d="M8 14s1.5 2 4 2 4-2 4-2" /><line x1="9" y1="9" x2="9.01" y2="9" /><line x1="15" y1="9" x2="15.01" y2="9" /></svg>`;
+        const ICON_PEN_AMBER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#aiGradAmber)" stroke-width="1.8" class="ui-icon-sm" role="img" aria-label="Override" focusable="false"><title>Override</title><path stroke-linecap="round" stroke-linejoin="round" d="M12 20h9" /><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>`;
 
         function isExcluded(p) {
             if (!p) return false;
@@ -282,9 +987,9 @@
                 [...engSet].sort().forEach(v => { eSel.innerHTML += `<option value="${esc(v)}">${esc(v)}</option>`; });
                 allRows = rows;
                 applyFilters();
-                document.getElementById('recordStatus').innerHTML = `<i class="fa-solid fa-circle-check text-emerald-500"></i> ${rows.length} records · assemblies excluded`;
+                document.getElementById('recordStatus').innerHTML = `${ICON_CHECK} ${rows.length} records · assemblies excluded`;
             } catch (err) {
-                tbody.innerHTML = `<tr><td colspan="9" class="text-center py-12 text-red-500"><i class="fa-regular fa-circle-exclamation text-2xl"></i><p class="mt-2 text-sm">Error: ${err.message}</p></td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="9" class="text-center py-12 text-red-500">${ICON_ERROR}<p class="mt-2 text-sm">Error: ${err.message}</p></td></tr>`;
                 document.getElementById('recordStatus').innerText = 'Error';
             }
         }
@@ -306,7 +1011,7 @@
             const avgUnits = parts > 0 ? (deliv / parts) : 0;
             const actualAvg = origParts > 0 ? (origDeliv / origParts) : 0;
             const manualTag = isManual ? `<span class="manual-tag">manual</span>` : '';
-            const actual = isManual ? `<div class="text-[0.55rem] text-slate-400 mt-1">actual: ${actualAvg.toFixed(1)} u/p</div>` : '';
+            const actual = isManual ? `<div class="text-[0.55rem] text-slate-400 mt-1" style="color:#64748b;">actual: ${actualAvg.toFixed(1)} u/p</div>` : '';
             return `<div class="badge-card">
                 <div class="stat-row"><span class="stat-label">Parts</span><span class="stat-value">${parts}</span></div>
                 <div class="stat-row"><span class="stat-label">Delivered</span><span class="stat-value">${fmt(deliv)}</span></div>
@@ -318,7 +1023,7 @@
         function renderAggregated(rows) {
             const tbody = document.getElementById('reportTableBody');
             if (!rows.length) {
-                tbody.innerHTML = `<tr><td colspan="9" class="text-center py-12 text-gray-400"><div class="text-4xl mb-2"><i class="fa-regular fa-face-smile"></i></div><p class="text-sm mb-1">No results for these filters.</p><p class="text-xs">Assemblies excluded by design.</p><button onclick="clearFilters()" class="mt-3 text-indigo-600 underline text-xs">Clear filters</button></td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="9" class="text-center py-12 text-gray-400"><div class="mb-2">${ICON_SMILE}</div><p class="text-sm mb-1">No results for these filters.</p><p class="text-xs">Assemblies excluded by design.</p><button onclick="clearFilters()" class="mt-3 text-indigo-400 underline text-xs">Clear filters</button></td></tr>`;
                 document.getElementById('recordCount').innerText = '0 parts';
                 return;
             }
@@ -411,12 +1116,12 @@
                                 if (pe.deliv === 0) continue;
                                 totalParts++;
                                 html += `<tr class="hover:bg-gray-50/70">`;
-                                if (!cPrinted) { html += `<td rowspan="${cTotal}" class="font-semibold align-middle text-slate-700">${esc(ce.client)}</td>`; cPrinted = true; }
-                                if (!tPrinted) { html += `<td rowspan="${tTotal}" class="align-top"><div class="title-name">${esc(te.title)}</div>${tBadge}<button class="manual-edit-btn" onclick="openManualEdit('title','${esc(te.title)}',${dispTP},${dispTD})" title="Override"><i class="fa-regular fa-pen-to-square"></i></button></td>`; tPrinted = true; }
-                                if (!sPrinted) { html += `<td rowspan="${sTotal}" class="align-top"><div class="text-sm font-medium text-gray-600">${esc(se.subtitle) || '—'}</div>${sBadge}<button class="manual-edit-btn" onclick="openManualEdit('subtitle','${esc(sId)}',${dispSP},${dispSD})" title="Override"><i class="fa-regular fa-pen-to-square"></i></button></td>`; sPrinted = true; }
-                                if (!aPrinted) { html += `<td rowspan="${aTotal}" class="align-top"><div class="sub-assembly-tag">${esc(ae.assembly) || '—'}</div>${aBadge}<button class="manual-edit-btn" onclick="openManualEdit('assembly','${esc(aId)}',${dispAP},${dispAD})" title="Override"><i class="fa-regular fa-pen-to-square"></i></button></td>`; aPrinted = true; }
+                                if (!cPrinted) { html += `<td rowspan="${cTotal}" class="font-semibold align-middle" style="color:#e2e8f0;">${esc(ce.client)}</td>`; cPrinted = true; }
+                                if (!tPrinted) { html += `<td rowspan="${tTotal}" class="align-top"><div class="title-name">${esc(te.title)}</div>${tBadge}<button class="manual-edit-btn" onclick="openManualEdit('title','${esc(te.title)}',${dispTP},${dispTD})" title="Override">${ICON_PEN}</button></td>`; tPrinted = true; }
+                                if (!sPrinted) { html += `<td rowspan="${sTotal}" class="align-top"><div class="text-sm font-medium" style="color:#cbd5e1;">${esc(se.subtitle) || '—'}</div>${sBadge}<button class="manual-edit-btn" onclick="openManualEdit('subtitle','${esc(sId)}',${dispSP},${dispSD})" title="Override">${ICON_PEN}</button></td>`; sPrinted = true; }
+                                if (!aPrinted) { html += `<td rowspan="${aTotal}" class="align-top"><div class="sub-assembly-tag">${esc(ae.assembly) || '—'}</div>${aBadge}<button class="manual-edit-btn" onclick="openManualEdit('assembly','${esc(aId)}',${dispAP},${dispAD})" title="Override">${ICON_PEN}</button></td>`; aPrinted = true; }
                                 const draws = [...pe.drawings].sort().join(', ');
-                                html += `<td class="cell-nowrap font-medium">${esc(pe.part)}</td><td class="col-hide-mobile"><span class="cell-drawing" title="${esc(draws) || '—'}">${esc(draws) || '—'}</span></td><td class="text-right tabular-nums font-bold text-blue-700 col-delivered">${fmt(pe.deliv)}</td><td class="text-right tabular-nums col-accepted col-hide-mobile">${fmt(pe.acc)}</td><td class="text-right tabular-nums col-conditional col-hide-mobile">${fmt(pe.cond)}</td></tr>`;
+                                html += `<td class="cell-nowrap font-medium">${esc(pe.part)}</td><td class="col-hide-mobile"><span class="cell-drawing" title="${esc(draws) || '—'}">${esc(draws) || '—'}</span></td><td class="text-right tabular-nums font-bold col-delivered">${fmt(pe.deliv)}</td><td class="text-right tabular-nums col-accepted col-hide-mobile">${fmt(pe.acc)}</td><td class="text-right tabular-nums col-conditional col-hide-mobile">${fmt(pe.cond)}</td></tr>`;
                             }
                         }
                     }
@@ -432,16 +1137,16 @@
             document.getElementById('manualEditOverlay').classList.add('active');
             popup.classList.add('active');
             popup.innerHTML = `
-                <div class="popup-title"><i class="fa-regular fa-pen-to-square text-amber-500 mr-2"></i>Override — ${labels[level]}</div>
+                <div class="popup-title">${ICON_PEN_AMBER} Override — ${labels[level]}</div>
                 <div class="popup-sub">${esc(id)}</div>
-                <label><i class="fa-regular fa-cubes mr-1"></i> Parts (unique)</label>
+                <label>${ICON_CUBES} Parts (unique)</label>
                 <input type="number" id="manualPartsInput" value="${curParts}" min="0" step="1" />
-                <label><i class="fa-regular fa-box mr-1"></i> Delivered (total)</label>
+                <label>${ICON_BOX} Delivered (total)</label>
                 <input type="number" id="manualDelivInput" value="${curDeliv}" min="0" step="1" />
                 <div class="popup-actions">
                     <button class="btn-cancel" onclick="closeManualEdit()">Cancel</button>
                     <button class="btn-reset" onclick="saveOverride('${level}','${esc(id)}',undefined,undefined); closeManualEdit();">Reset</button>
-                    <button class="btn-save" onclick="saveOverride('${level}','${esc(id)}', parseInt(document.getElementById('manualPartsInput').value) || 0, parseInt(document.getElementById('manualDelivInput').value) || 0); closeManualEdit();"><i class="fa-regular fa-floppy-disk mr-1"></i>Save</button>
+                    <button class="btn-save" onclick="saveOverride('${level}','${esc(id)}', parseInt(document.getElementById('manualPartsInput').value) || 0, parseInt(document.getElementById('manualDelivInput').value) || 0); closeManualEdit();">${ICON_FLOPPY} Save</button>
                 </div>`;
             setTimeout(() => document.getElementById('manualPartsInput')?.focus(), 50);
         }
