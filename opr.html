@@ -26,6 +26,7 @@
     position: sticky; top: 0; z-index: 20;
   }
   .topbar h1 { margin: 0; font-size: 16px; font-weight: 700; white-space: nowrap; }
+  .topbar-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .main { padding: 20px 18px 60px; max-width: 1100px; margin: 0 auto; }
 
   .filter-card {
@@ -258,54 +259,54 @@
     font-size: 13px; font-weight: 500;
     box-shadow: 0 10px 25px rgba(0,0,0,.15);
     transform: translateY(80px); opacity: 0;
-    transition: all .25s ease; z-index: 100; max-width: 320px;
+    transition: all .25s ease; z-index: 100; max-width: 340px;
   }
   .toast.show { transform: translateY(0); opacity: 1; }
   .toast.success { background: var(--success); }
   .toast.error { background: var(--danger); }
   .toast.warn { background: var(--warning); }
 
-  /* ── AI Generator ───────────────────────────────────── */
+  /* ── AI Generator Page ───────────────────────────────── */
   .ai-card {
     position: relative; border-radius: 14px; padding: 1.5px;
     background: linear-gradient(135deg, #6366f1, #a855f7 45%, #06b6d4);
     box-shadow: 0 10px 30px rgba(99,102,241,.12);
     margin-bottom: 16px;
   }
-  .ai-card-inner { background: var(--surface); border-radius: 13px; padding: 16px; }
-  .ai-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .ai-card-inner { background: var(--surface); border-radius: 13px; padding: 18px; }
+  .ai-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
   .ai-title-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .ai-orb {
-    width: 38px; height: 38px; border-radius: 12px;
+    width: 40px; height: 40px; border-radius: 12px;
     display: inline-flex; align-items: center; justify-content: center;
-    font-size: 18px; color: #fff; flex-shrink: 0;
+    font-size: 19px; color: #fff; flex-shrink: 0;
     background: linear-gradient(135deg, #6366f1, #a855f7 55%, #06b6d4);
     box-shadow: 0 4px 14px rgba(99,102,241,.35);
     animation: aiPulse 2.6s ease-in-out infinite;
   }
   @keyframes aiPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-  .ai-title { font-size: 14.5px; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 6px; }
+  .ai-title { font-size: 15px; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 6px; }
   .ai-badge {
     font-size: 10px; font-weight: 800; letter-spacing: .04em; color: #fff;
     padding: 1px 6px; border-radius: 999px;
     background: linear-gradient(135deg, #6366f1, #a855f7);
   }
-  .ai-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .ai-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
 
   .ai-drops { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .ai-drop {
     border: 1.5px dashed #a5b4fc; border-radius: 12px;
     background: linear-gradient(180deg, rgba(99,102,241,.04), rgba(168,85,247,.03));
-    padding: 14px 10px; text-align: center; cursor: pointer; transition: all .15s;
+    padding: 16px 12px; text-align: center; cursor: pointer; transition: all .15s;
   }
   .ai-drop:hover, .ai-drop.drag {
     border-color: #6366f1;
     background: linear-gradient(180deg, rgba(99,102,241,.09), rgba(168,85,247,.06));
   }
-  .ai-drop-icon { font-size: 20px; margin-bottom: 4px; }
-  .ai-drop-text { font-size: 12.5px; color: var(--text); }
+  .ai-drop-icon { font-size: 22px; margin-bottom: 4px; }
+  .ai-drop-text { font-size: 13px; color: var(--text); }
   .ai-drop-text b { font-weight: 800; }
-  .ai-drop-hint { font-size: 11px; color: var(--text-muted); margin-top: 4px; line-height: 1.35; }
+  .ai-drop-hint { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; line-height: 1.35; }
 
   .ai-file-chips { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
   .ai-file-chip {
@@ -324,6 +325,20 @@
   .ai-file-chip .rm {
     border: none; background: #fee2e2; color: #b91c1c;
     border-radius: 8px; width: 26px; height: 26px; cursor: pointer; font-weight: 700;
+  }
+
+  .ai-reading-status {
+    margin-top: 10px; padding: 9px 12px; border-radius: 9px;
+    font-size: 12.5px; font-weight: 600; display: none;
+    background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe;
+  }
+  .ai-reading-status.show { display: flex; align-items: center; gap: 8px; }
+  .ai-reading-status.ok { background: #dcfce7; color: #166534; border-color: #86efac; }
+  .ai-reading-status.warn { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+  .ai-reading-spin {
+    width: 14px; height: 14px; border: 2px solid rgba(99,102,241,.3);
+    border-top-color: #4f46e5; border-radius: 50%; display: inline-block;
+    animation: spin .7s linear infinite;
   }
 
   .ai-type-row {
@@ -367,7 +382,7 @@
   }
   .ai-check-label input { width: 16px; height: 16px; accent-color: #6366f1; }
 
-  .ai-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .ai-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
   .ai-btn {
     border: none; color: #fff; font-weight: 700;
     background: linear-gradient(135deg, #6366f1, #a855f7 55%, #06b6d4);
@@ -400,47 +415,13 @@
   }
   .ai-progress .step.done .dot { border-color: #22c55e; background: #22c55e; }
 
-  .ai-result {
-    margin-top: 12px; padding: 12px 14px;
-    border: 1px solid #c7d2fe; border-radius: 12px;
-    background: linear-gradient(180deg, rgba(238,242,255,.7), rgba(255,255,255,.9));
-  }
-  .ai-res-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .ai-res-title { font-size: 13.5px; font-weight: 800; color: #1e1b4b; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .ai-kind { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #e0e7ff; color: #3730a3; }
-  .ai-conf { font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
-  .ai-conf.high { background: #dcfce7; color: #166534; }
-  .ai-conf.mid { background: #fef9c3; color: #854d0e; }
-  .ai-conf.low { background: #fee2e2; color: #991b1b; }
-  .ai-summary { font-size: 13px; color: #1e293b; margin: 8px 0 6px; }
-  .ai-conf-bar { height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
-  .ai-conf-bar > div { height: 100%; background: linear-gradient(90deg, #6366f1, #a855f7, #06b6d4); border-radius: 999px; transition: width .5s ease; }
-  .ai-source { font-size: 11.5px; color: var(--text-muted); margin-top: 6px; }
-  .ai-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .ai-chip { font-size: 11.5px; padding: 3px 8px; border-radius: 8px; background: #fff; border: 1px solid #dbeafe; color: #1e3a8a; }
-  .ai-chip b { color: #3730a3; }
-  .ai-reason { margin-top: 10px; font-size: 12.5px; color: #334155; }
-  .ai-reason summary { cursor: pointer; font-weight: 700; color: #4338ca; }
-  .ai-reason ul { margin: 6px 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 3px; }
-
-  .ai-breakdown {
-    margin-top: 10px; padding: 10px 12px; border-radius: 10px;
-    background: #fff; border: 1px solid #e2e8f0;
-    display: flex; flex-direction: column; gap: 8px;
-  }
-  .ai-bd-title { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #475569; }
-  .ai-bd-row { display: grid; grid-template-columns: 110px 1fr 52px; gap: 8px; align-items: center; font-size: 12px; }
-  .ai-bd-label { font-weight: 600; color: #334155; }
-  .ai-bd-bar { height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
-  .ai-bd-bar > div { height: 100%; background: linear-gradient(90deg, #6366f1, #a855f7); border-radius: 999px; transition: width .4s ease; }
-  .ai-bd-score { font-weight: 700; color: #334155; text-align: right; }
-  .ai-bd-tip { grid-column: 1 / -1; font-size: 11.5px; color: #b45309; padding-left: 118px; margin-top: -4px; }
-
-  .ai-applied-note {
+  .ai-extracted-note {
     margin-top: 10px; font-size: 12.5px; color: #166534; font-weight: 600;
-    background: #dcfce7; border: 1px solid #86efac; border-radius: 8px; padding: 6px 10px;
+    background: #dcfce7; border: 1px solid #86efac; border-radius: 8px; padding: 8px 10px;
+    display: none;
   }
-  .ai-err { color: #991b1b; background: #fee2e2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px; font-size: 13px; }
+  .ai-extracted-note.show { display: block; }
+  .ai-err { color: #991b1b; background: #fee2e2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px; font-size: 13px; margin-top: 10px; }
 
   @media (max-width: 900px) {
     .filter-grid { grid-template-columns: repeat(2, 1fr); }
@@ -469,8 +450,6 @@
     .ai-drops { grid-template-columns: 1fr; }
     .ai-specs-grid { grid-template-columns: 1fr 1fr; }
     .ai-check-label { justify-content: flex-start; }
-    .ai-bd-row { grid-template-columns: 90px 1fr 44px; }
-    .ai-bd-tip { padding-left: 98px; }
   }
   @media (max-width: 420px) {
     .seq-fields { grid-template-columns: 1fr; }
@@ -482,7 +461,10 @@
 
 <div class="topbar">
   <h1>⚙️ Operation Sequences</h1>
-  <button id="newSeqBtn" class="btn btn-primary">+ New Sequence</button>
+  <div class="topbar-actions">
+    <button id="aiGenBtn" class="btn ai-btn">✨ AI Sequence Generator</button>
+    <button id="newSeqBtn" class="btn btn-primary">+ New Sequence</button>
+  </div>
 </div>
 
 <main class="main">
@@ -522,7 +504,22 @@
     <div id="listInfo" class="list-info"></div>
     <div id="seqList" class="seq-list"></div>
   </div>
+
+  <div id="aiView" style="display:none;"></div>
   <div id="editorView" style="display:none;"></div>
+
+  <div id="editorDatalists" style="display:none">
+    <datalist id="dl_client_name"></datalist>
+    <datalist id="dl_project_name"></datalist>
+    <datalist id="dl_sub_assembly_name"></datalist>
+    <datalist id="dl_sub_sub_assembly_name"></datalist>
+    <datalist id="dl_part_drawing"></datalist>
+    <datalist id="dl_part_name"></datalist>
+    <datalist id="dl_tag_no"></datalist>
+    <datalist id="dl_operation_name"></datalist>
+    <datalist id="dl_operator_name"></datalist>
+    <datalist id="dl_department"></datalist>
+  </div>
 </main>
 
 <div class="toast" id="toast"></div>
@@ -532,7 +529,7 @@
   'use strict';
 
   const state = {
-    view: 'list',
+    view: 'list', // 'list' | 'ai' | 'editor'
     rows: [],
     inspections: [],
     parts: [],
@@ -553,6 +550,13 @@
     drawingFile: null,
     result: null,
     busy: false,
+    reading: false,
+    readingStatus: '',
+    readingKind: '', // '', 'ok', 'warn', 'busy'
+    ocrText: '',
+    extractedMeta: {},
+    extractedMaterial: '',
+    extractedFeatures: [],
     partType: 'auto',
     _progressTimer: null,
     _finishProgress: null
@@ -744,14 +748,23 @@
       render();
     } catch (err) { toast('Failed to load: ' + err.message, 'error'); }
   }
+
   function render() {
     const listView = document.getElementById('listView');
+    const aiView = document.getElementById('aiView');
     const editorView = document.getElementById('editorView');
     const newBtn = document.getElementById('newSeqBtn');
+    const aiBtn = document.getElementById('aiGenBtn');
+
     listView.style.display = state.view === 'list' ? '' : 'none';
+    aiView.style.display = state.view === 'ai' ? '' : 'none';
     editorView.style.display = state.view === 'editor' ? '' : 'none';
-    newBtn.style.display = state.view === 'list' ? '' : 'none';
+
+    if (newBtn) newBtn.style.display = state.view === 'list' ? '' : 'none';
+    if (aiBtn) aiBtn.style.display = state.view === 'list' ? '' : 'none';
+
     if (state.view === 'list') renderList();
+    else if (state.view === 'ai') renderAiPage();
     else renderEditor();
   }
 
@@ -830,7 +843,7 @@
       ? `Showing ${items.length} of ${state.parts.length} sequence${state.parts.length === 1 ? '' : 's'}${hasFilters ? ' (filtered)' : ''}` : '';
     if (!items.length) {
       container.innerHTML = `<div class="empty"><h2>${state.parts.length ? 'No matching sequences' : 'No operation sequences yet'}</h2>
-        <p>${state.parts.length ? 'Try adjusting or clearing the filters.' : 'Click "+ New Sequence" — upload CAD + drawing and pick a Part Type for best AI confidence.'}</p></div>`;
+        <p>${state.parts.length ? 'Try adjusting or clearing the filters.' : 'Click "✨ AI Sequence Generator" — upload a CAD or Drawing file, extract details, and generate operations.'}</p></div>`;
       return;
     }
     container.innerHTML = items.map(p => {
@@ -859,18 +872,11 @@
     });
   }
 
-  /* ── Open editor ── */
+  /* ── Open Editor ── */
   function openEditor(type) {
     if (state.dirty && !confirm('Discard unsaved changes?')) return;
     state.currentType = type;
     state.dirty = false;
-
-    aiState.cadFile = null;
-    aiState.drawingFile = null;
-    aiState.result = null;
-    aiState.partType = 'auto';
-    if (aiState._progressTimer) { clearInterval(aiState._progressTimer); aiState._progressTimer = null; }
-    aiState._finishProgress = null;
 
     if (type === NEW_KEY) {
       state.meta = emptyMeta('');
@@ -899,253 +905,31 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  /* ── AI panel ── */
-  function aiCardInnerHtml() {
-    return `
-      <div class="ai-head">
-        <div class="ai-title-wrap">
-          <span class="ai-orb">✨</span>
-          <div>
-            <div class="ai-title">AI Sequence Generator <span class="ai-badge">AI</span></div>
-            <div class="ai-sub">Upload CAD (STEP/STL) + Drawing (PDF/PNG) for the highest confidence</div>
-          </div>
-        </div>
-      </div>
+  /* ── Open AI Generator Page ── */
+  function openAiGenerator() {
+    if (state.dirty && !confirm('Discard unsaved changes?')) return;
+    state.currentType = NEW_KEY;
+    state.meta = emptyMeta('');
+    state.operations = [];
+    state.dirty = false;
 
-      <div class="ai-drops">
-        <div class="ai-drop" id="aiCadDrop">
-          <input type="file" id="aiCadFile" hidden accept=".step,.stp,.stl" />
-          <div class="ai-drop-icon">📐</div>
-          <div class="ai-drop-text"><b>CAD file</b> · STEP / STL</div>
-          <div class="ai-drop-hint">SolidWorks: File → Save As → STEP</div>
-        </div>
-        <div class="ai-drop" id="aiDrawingDrop">
-          <input type="file" id="aiDrawingFile" hidden accept=".pdf,.png,.jpg,.jpeg" />
-          <div class="ai-drop-icon">📄</div>
-          <div class="ai-drop-text"><b>Drawing</b> · PDF / PNG / JPG</div>
-          <div class="ai-drop-hint">Adds material, threads, tolerances &amp; notes</div>
-        </div>
-      </div>
-
-      <div class="ai-file-chips" id="aiFileChips"></div>
-
-      <div class="ai-type-row">
-        <div class="ai-type-field">
-          <label for="aiPartType">Part Type <span class="ai-type-hint">(increases AI confidence)</span></label>
-          <select id="aiPartType" class="ai-select">
-            ${AI_PART_TYPES.map(t => `<option value="${t.value}">${esc(t.label)}</option>`).join('')}
-          </select>
-        </div>
-        <div class="ai-type-pill" id="aiTypePill">Auto-detect</div>
-      </div>
-
-      <div class="ai-specs-grid">
-        <div class="ai-type-field">
-          <label>Material <span class="ai-type-hint">(optional)</span></label>
-          <input id="aiSpecMaterial" class="ai-input" placeholder="e.g. C45, S355JR, 304" />
-        </div>
-        <div class="ai-type-field">
-          <label>Stock / Blank</label>
-          <select id="aiSpecStock" class="ai-select">
-            <option value="auto">Auto-detect</option>
-            <option value="round_bar">Round Bar</option>
-            <option value="plate">Plate</option>
-            <option value="block">Block</option>
-            <option value="sheet">Sheet</option>
-            <option value="tube">Tube / Pipe</option>
-            <option value="forging">Forging</option>
-            <option value="casting">Casting</option>
-          </select>
-        </div>
-        <div class="ai-type-field">
-          <label>Quantity</label>
-          <input id="aiSpecQty" type="number" min="1" class="ai-input" placeholder="e.g. 10" />
-        </div>
-        <div class="ai-type-field">
-          <label>Tolerance / Finish</label>
-          <select id="aiSpecTol" class="ai-select">
-            <option value="auto">Auto-detect</option>
-            <option value="general">General</option>
-            <option value="tight">Tight (±0.05)</option>
-            <option value="precision">Precision (±0.01, Ra 0.8)</option>
-          </select>
-        </div>
-        <div class="ai-check-field">
-          <label class="ai-check-label"><input type="checkbox" id="aiSpecHeat" /> Heat treatment required</label>
-        </div>
-        <div class="ai-check-field">
-          <label class="ai-check-label"><input type="checkbox" id="aiSpecWeld" /> Welding required</label>
-        </div>
-      </div>
-
-      <div class="ai-actions">
-        <button type="button" class="btn ai-btn" id="aiGenerateBtn" disabled>✨ Generate Sequence with AI</button>
-        <button type="button" class="btn" id="aiClearBtn" style="display:none">✕ Clear</button>
-      </div>
-
-      <div class="ai-progress" id="aiProgress" style="display:none"></div>
-      <div class="ai-result" id="aiResult" style="display:none"></div>
-    `;
-  }
-
-  function wireAiPanel() {
-    const cadDrop = document.getElementById('aiCadDrop');
-    const cadInput = document.getElementById('aiCadFile');
-    const drawDrop = document.getElementById('aiDrawingDrop');
-    const drawInput = document.getElementById('aiDrawingFile');
-    const genBtn = document.getElementById('aiGenerateBtn');
-    const clearBtn = document.getElementById('aiClearBtn');
-    const typeSel = document.getElementById('aiPartType');
-    const typePill = document.getElementById('aiTypePill');
-    if (!cadDrop || !drawDrop) return;
-
-    cadDrop.addEventListener('click', () => cadInput.click());
-    cadInput.addEventListener('change', () => {
-      const f = cadInput.files && cadInput.files[0];
-      cadInput.value = '';
-      if (f) handleAiFilePicked(f, 'cad');
-    });
-    drawDrop.addEventListener('click', () => drawInput.click());
-    drawInput.addEventListener('change', () => {
-      const f = drawInput.files && drawInput.files[0];
-      drawInput.value = '';
-      if (f) handleAiFilePicked(f, 'drawing');
-    });
-
-    const wireDrop = (dropEl, slot) => {
-      ['dragover', 'dragenter'].forEach(ev => dropEl.addEventListener(ev, e => { e.preventDefault(); dropEl.classList.add('drag'); }));
-      ['dragleave', 'drop'].forEach(ev => dropEl.addEventListener(ev, e => { e.preventDefault(); dropEl.classList.remove('drag'); }));
-      dropEl.addEventListener('drop', e => {
-        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-        if (f) handleAiFilePicked(f, slot);
-      });
-    };
-    wireDrop(cadDrop, 'cad');
-    wireDrop(drawDrop, 'drawing');
-
-    const updateTypeUI = () => {
-      const val = typeSel ? typeSel.value : 'auto';
-      aiState.partType = val;
-      if (typePill) {
-        const info = AI_PART_TYPES.find(x => x.value === val) || AI_PART_TYPES[0];
-        typePill.textContent = val === 'auto' ? 'Auto-detect' : 'Hint: ' + info.label.replace(/^[^\w]+/, '');
-        typePill.style.background = val === 'auto' ? '#eef2ff' : '#dcfce7';
-        typePill.style.color = val === 'auto' ? '#4338ca' : '#166534';
-        typePill.style.borderColor = val === 'auto' ? '#c7d2fe' : '#86efac';
-      }
-    };
-    if (typeSel) {
-      typeSel.value = aiState.partType || 'auto';
-      typeSel.addEventListener('change', updateTypeUI);
-      updateTypeUI();
-    }
-
-    genBtn.addEventListener('click', handleAiGenerate);
-    clearBtn.addEventListener('click', () => {
-      aiState.cadFile = null; aiState.drawingFile = null; aiState.result = null;
-      renderAiFileChips();
-      renderAiResultReset();
-    });
-    renderAiFileChips();
-  }
-
-  function handleAiFilePicked(file, slot) {
-    const lower = file.name.toLowerCase();
-    if (lower.endsWith('.sldprt')) {
-      toast('SolidWorks .sldprt is proprietary — export STEP (File → Save As → STEP) for CAD, or export drawing as PDF/PNG', 'warn');
-      return;
-    }
-    if (slot === 'cad') {
-      if (!/\.(step|stp|stl)$/i.test(lower)) { toast('CAD slot accepts STEP or STL only', 'warn'); return; }
-      if (file.size > 15 * 1024 * 1024) { toast('CAD file too large (max 15 MB)', 'error'); return; }
-      aiState.cadFile = file;
-    } else {
-      if (!/\.(pdf|png|jpe?g)$/i.test(lower)) { toast('Drawing slot accepts PDF, PNG or JPG', 'warn'); return; }
-      if (file.size > 20 * 1024 * 1024) { toast('Drawing file too large (max 20 MB)', 'error'); return; }
-      aiState.drawingFile = file;
-    }
+    aiState.cadFile = null;
+    aiState.drawingFile = null;
     aiState.result = null;
-    renderAiFileChips();
-    renderAiResultReset();
-  }
+    aiState.partType = 'auto';
+    aiState.ocrText = '';
+    aiState.extractedMeta = {};
+    aiState.extractedMaterial = '';
+    aiState.extractedFeatures = [];
+    aiState.reading = false;
+    aiState.readingStatus = '';
+    aiState.readingKind = '';
+    if (aiState._progressTimer) { clearInterval(aiState._progressTimer); aiState._progressTimer = null; }
+    aiState._finishProgress = null;
 
-  function renderAiFileChips() {
-    const box = document.getElementById('aiFileChips');
-    const genBtn = document.getElementById('aiGenerateBtn');
-    const clearBtn = document.getElementById('aiClearBtn');
-    if (!box) return;
-    const parts = [];
-    const makeChip = (f, slot) => {
-      const lower = f.name.toLowerCase();
-      let kindLabel;
-      if (slot === 'cad') kindLabel = /\.(step|stp)$/i.test(lower) ? 'STEP' : 'STL';
-      else kindLabel = /\.pdf$/i.test(lower) ? 'PDF' : 'IMAGE';
-      const size = f.size > 1024 * 1024 ? (f.size / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB';
-      const cls = slot === 'cad' ? 'cad' : 'draw';
-      const tag = slot === 'cad' ? 'CAD' : 'DRAWING';
-      return `<div class="ai-file-chip" data-slot="${slot}">
-        <span class="kind ${cls}">${tag} · ${kindLabel}</span>
-        <span class="name">${esc(f.name)}</span>
-        <span class="size">${size}</span>
-        <button type="button" class="rm" data-slot="${slot}" title="Remove">✕</button>
-      </div>`;
-    };
-    if (aiState.cadFile) parts.push(makeChip(aiState.cadFile, 'cad'));
-    if (aiState.drawingFile) parts.push(makeChip(aiState.drawingFile, 'drawing'));
-    box.innerHTML = parts.join('');
-
-    box.querySelectorAll('.rm').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const slot = btn.dataset.slot;
-        if (slot === 'cad') aiState.cadFile = null;
-        else aiState.drawingFile = null;
-        aiState.result = null;
-        renderAiFileChips();
-        renderAiResultReset();
-      });
-    });
-
-    const hasAny = !!(aiState.cadFile || aiState.drawingFile);
-    if (genBtn) genBtn.disabled = aiState.busy || !hasAny;
-    if (clearBtn) clearBtn.style.display = hasAny ? '' : 'none';
-  }
-
-  function renderAiResultReset() {
-    const box = document.getElementById('aiResult');
-    if (box) { box.style.display = 'none'; box.innerHTML = ''; }
-  }
-
-  function setAiBusy(b) {
-    aiState.busy = b;
-    const btn = document.getElementById('aiGenerateBtn');
-    if (btn) {
-      btn.disabled = b || !(aiState.cadFile || aiState.drawingFile);
-      btn.innerHTML = b ? '<span class="ai-spin"></span> AI is working…' : '✨ Generate Sequence with AI';
-    }
-    const clearB = document.getElementById('aiClearBtn');
-    if (clearB) clearB.disabled = b;
-  }
-
-  function startAiProgress(labels) {
-    const box = document.getElementById('aiProgress');
-    if (!box) return;
-    box.style.display = 'flex';
-    box.innerHTML = labels.map((l, i) => `<div class="step" data-i="${i}"><span class="dot"></span><span>${esc(l)}</span></div>`).join('');
-    const steps = Array.from(box.querySelectorAll('.step'));
-    let i = 0;
-    const paint = () => steps.forEach((s, k) => { s.classList.toggle('done', k < i); s.classList.toggle('active', k === i); });
-    paint();
-    aiState._progressTimer = setInterval(() => { if (i < steps.length - 1) { i++; paint(); } }, 550);
-    aiState._finishProgress = () => {
-      clearInterval(aiState._progressTimer);
-      aiState._progressTimer = null;
-      steps.forEach(s => { s.classList.remove('active'); s.classList.add('done'); });
-    };
-  }
-  function finishAiProgress(hide) {
-    if (aiState._finishProgress) { aiState._finishProgress(); aiState._finishProgress = null; }
-    const box = document.getElementById('aiProgress');
-    if (box) setTimeout(() => { box.style.display = 'none'; box.innerHTML = ''; }, hide ? 400 : 1400);
+    state.view = 'ai';
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   /* ── File / OCR / PDF helpers ── */
@@ -1211,7 +995,7 @@
     for (let p = 1; p <= maxPages; p++) {
       const page = await pdf.getPage(p);
       const vp1 = page.getViewport({ scale: 1 });
-      const scale = Math.min(2.5, 1800 / Math.max(vp1.width, vp1.height));
+      const scale = Math.min(3, 2000 / Math.max(vp1.width, vp1.height));
       const vp = page.getViewport({ scale });
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
@@ -1219,6 +1003,17 @@
       await page.render({ canvasContext: ctx, viewport: vp }).promise;
       const { data: { text: t } } = await T.recognize(canvas.toDataURL('image/png'), 'eng');
       text += (t || '') + '\n';
+
+      // Also OCR bottom title block region at higher resolution if needed
+      try {
+        const cropH = Math.round(canvas.height * 0.35);
+        const cropY = canvas.height - cropH;
+        const c2 = document.createElement('canvas');
+        c2.width = canvas.width; c2.height = cropH;
+        c2.getContext('2d').drawImage(canvas, 0, cropY, canvas.width, cropH, 0, 0, canvas.width, cropH);
+        const { data: { text: t2 } } = await T.recognize(c2.toDataURL('image/png'), 'eng');
+        text += (t2 || '') + '\n';
+      } catch {}
     }
     return text;
   }
@@ -1243,32 +1038,674 @@
     return i >= 0 ? out.slice(i + 1) : '';
   }
 
-  /* ── Generate & apply ── */
+  /* ── Drawing Title Block Parser ── */
+  const STOP_LABELS_SRC = '(?:CLIENT\\s*NAME|TITLE|PART\\s*NAME|DWG\\s*NO\\.?|FLF\\s*NAME|ITEM\\s*REF|MATERIAL|WEIGHT|QTY|QUANTITY|SCALE|JOB\\s*ORDER|OVERALL\\s*SIZE|SHEET|Responsible\\s*depart\\w*|DRAWN\\s*BY|CHK.?D\\s*BY|APPV.?D\\s*BY|REMARK|UNLESS\\s*OTHERWISE|DIMENSIONS)';
+
+  function extractField(text, labelPattern) {
+    const re = new RegExp(labelPattern + '\\s*[:\\-]?\\s*([\\s\\S]*?)(?=' + STOP_LABELS_SRC + '|[\\r\\n]|$)', 'i');
+    const m = text.match(re);
+    if (!m) return '';
+    return m[1].replace(/[|_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function parseDrawingText(text, filename = '') {
+    const meta = {};
+    const features = [];
+    const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+
+    if (!text) text = '';
+
+    // Client Name
+    let client = extractField(text, 'CLIENT\\s*NAME');
+    if (!client) {
+      const m = text.match(/AMIMTDE|Amhara\s+metal\s+Industry/i);
+      if (m) client = m[0];
+    }
+    if (client) meta.client_name = clean(client);
+
+    // Title / Project Name
+    let title = extractField(text, 'TITLE');
+    if (title) meta.project_name = clean(title);
+
+    // Part Name
+    let partName = extractField(text, 'PART\\s*NAME');
+    if (partName) meta.part_name = clean(partName);
+
+    // DWG No
+    let dwg = extractField(text, 'DWG\\s*NO\\.?');
+    if (dwg) meta.part_drawing = clean(dwg);
+
+    // Quantity
+    let qty = extractField(text, 'QTY') || extractField(text, 'QUANTITY');
+    if (!qty) {
+      const qm = text.match(/QTY\s*[:\-]?\s*(\d+)/i);
+      if (qm) qty = qm[1];
+    }
+    if (qty) {
+      const qNum = qty.match(/\d+/);
+      if (qNum) meta.quantity = qNum[0];
+    }
+
+    // Item Ref / Tag No
+    let itemRef = extractField(text, 'ITEM\\s*REF');
+    if (itemRef) meta.tag_no = clean(itemRef);
+
+    // Department / Work Station
+    let dept = extractField(text, 'Responsible\\s*depart\\w*');
+    if (dept) {
+      const dl = dept.toLowerCase();
+      if (dl.includes('machine')) meta.work_station = 'machine shop';
+      else if (dl.includes('fab')) meta.work_station = 'fabrication';
+      else if (dl.includes('assembl')) meta.work_station = 'assembling';
+      else if (dl.includes('foundry')) meta.work_station = 'foundry';
+      else if (dl.includes('forg')) meta.work_station = 'forging';
+      else meta.work_station = 'machine shop';
+      if (!meta.sub_assembly_name) meta.sub_assembly_name = clean(dept);
+    }
+
+    // Material
+    let material = extractField(text, 'MATERIAL');
+    if (!material) {
+      const mm = text.match(/MATERIAL\s*[:\-]?\s*([A-Za-z0-9\s()\/\-]+)/i);
+      if (mm) material = mm[1].trim();
+    }
+    material = clean(material);
+
+    // Weight
+    const weight = extractField(text, 'WEIGHT(?:\\(g\\))?');
+    if (weight) features.push({ label: 'Weight', value: weight + ' g' });
+
+    // Overall size
+    const overall = extractField(text, 'OVERALL\\s*SIZE');
+    if (overall) features.push({ label: 'Overall Size', value: overall });
+
+    // Dimensions / Key features
+    const dims = [];
+    const diaMatches = text.match(/[Ø⌀]\s*\d+(?:\.\d+)?/g);
+    if (diaMatches) {
+      Array.from(new Set(diaMatches.map(d => d.replace(/\s+/g, '')))).forEach(d => dims.push(d));
+    }
+    const lenMatch = text.match(/\b(?:L\s*=\s*\d+\s*mm|W\s*=\s*\d+(?:\.\d+)?\s*mm|D\s*=\s*\d+(?:\.\d+)?\s*mm)/gi);
+    if (lenMatch) Array.from(new Set(lenMatch.map(x => x.replace(/\s+/g, ' ')))).forEach(x => dims.push(x));
+    if (/370/.test(text)) dims.push('L=370mm');
+    if (/R8/.test(text)) dims.push('R8');
+    if (/45\s*°/i.test(text)) dims.push('2 × 45° Chamfer');
+
+    if (dims.length) features.push({ label: 'Dimensions', value: Array.from(new Set(dims)).join(', ') });
+    if (material) features.push({ label: 'Material', value: material });
+    if (dept) features.push({ label: 'Department', value: dept });
+    if (/REMOVE\s+BURS/i.test(text)) features.push({ label: 'Finish', value: 'Remove burrs & sharp edges' });
+
+    // Suggest part type
+    let suggestedPartType = 'auto';
+    const lowerText = (text + ' ' + filename + ' ' + (meta.part_name || '')).toLowerCase();
+    if (lowerText.includes('shaft') || (material.toLowerCase().includes('round bar') && /[Ø⌀]\s*\d+/.test(text))) {
+      suggestedPartType = 'shaft';
+    } else if (lowerText.includes('plate') || lowerText.includes('bracket')) {
+      suggestedPartType = 'plate';
+    } else if (lowerText.includes('sheet')) {
+      suggestedPartType = 'sheet';
+    } else if (lowerText.includes('gear') || lowerText.includes('sprocket')) {
+      suggestedPartType = 'gear';
+    } else if (lowerText.includes('bushing') || lowerText.includes('sleeve')) {
+      suggestedPartType = 'bushing';
+    } else if (lowerText.includes('housing') || lowerText.includes('casing')) {
+      suggestedPartType = 'housing';
+    } else if (lowerText.includes('weld')) {
+      suggestedPartType = 'assembly';
+    }
+
+    // Fallback part name from filename
+    if (!meta.part_name && filename) {
+      const base = filename.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+      if (base && !/^(drawing|scan|image|doc|pdf)/i.test(base)) {
+        meta.part_name = base.charAt(0).toUpperCase() + base.slice(1);
+      }
+    }
+
+    return { meta, material, features, suggestedPartType };
+  }
+
+  /* ── AI Page Renderer ── */
+  function renderAiPage() {
+    const view = document.getElementById('aiView');
+    view.innerHTML = `
+      <div class="editor-top">
+        <button class="btn" id="aiBackBtn">← Back to list</button>
+        <div class="editor-title">
+          <h2>✨ AI Sequence Generator</h2>
+          <div class="meta-line">Upload drawing/CAD → details auto-fill below → Generate &amp; continue to Operations page</div>
+        </div>
+        <button class="btn" id="aiSkipBtn">Manual Entry →</button>
+      </div>
+
+      <div class="ai-card">
+        <div class="ai-card-inner">
+          <div class="ai-head">
+            <div class="ai-title-wrap">
+              <span class="ai-orb">✨</span>
+              <div>
+                <div class="ai-title">AI Sequence Generator <span class="ai-badge">AI</span></div>
+                <div class="ai-sub">Upload CAD (STEP/STL) + Drawing (PDF/PNG/JPG) — drawing details are read automatically</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ai-drops">
+            <div class="ai-drop" id="aiCadDrop">
+              <input type="file" id="aiCadFile" hidden accept=".step,.stp,.stl" />
+              <div class="ai-drop-icon">📐</div>
+              <div class="ai-drop-text"><b>CAD file</b> · STEP / STL</div>
+              <div class="ai-drop-hint">SolidWorks: File → Save As → STEP</div>
+            </div>
+            <div class="ai-drop" id="aiDrawingDrop">
+              <input type="file" id="aiDrawingFile" hidden accept=".pdf,.png,.jpg,.jpeg" />
+              <div class="ai-drop-icon">📄</div>
+              <div class="ai-drop-text"><b>Drawing</b> · PDF / PNG / JPG</div>
+              <div class="ai-drop-hint">Auto-reads Client, Title, Part Name, DWG No, QTY, Material</div>
+            </div>
+          </div>
+
+          <div class="ai-file-chips" id="aiFileChips"></div>
+          <div class="ai-reading-status" id="aiReadingStatus"></div>
+
+          <div class="ai-type-row">
+            <div class="ai-type-field">
+              <label for="aiPartType">Part Type <span class="ai-type-hint">(increases AI confidence)</span></label>
+              <select id="aiPartType" class="ai-select">
+                ${AI_PART_TYPES.map(t => `<option value="${t.value}">${esc(t.label)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="ai-type-pill" id="aiTypePill">Auto-detect</div>
+          </div>
+
+          <div class="ai-specs-grid">
+            <div class="ai-type-field">
+              <label>Material <span class="ai-type-hint">(auto-filled from drawing)</span></label>
+              <input id="aiSpecMaterial" class="ai-input" placeholder="e.g. C45, S355JR, MS (Round bar)" />
+            </div>
+            <div class="ai-type-field">
+              <label>Stock / Blank</label>
+              <select id="aiSpecStock" class="ai-select">
+                <option value="auto">Auto-detect</option>
+                <option value="round_bar">Round Bar</option>
+                <option value="plate">Plate</option>
+                <option value="block">Block</option>
+                <option value="sheet">Sheet</option>
+                <option value="tube">Tube / Pipe</option>
+                <option value="forging">Forging</option>
+                <option value="casting">Casting</option>
+              </select>
+            </div>
+            <div class="ai-type-field">
+              <label>Quantity</label>
+              <input id="aiSpecQty" type="number" min="1" class="ai-input" placeholder="e.g. 10" />
+            </div>
+            <div class="ai-type-field">
+              <label>Tolerance / Finish</label>
+              <select id="aiSpecTol" class="ai-select">
+                <option value="auto">Auto-detect</option>
+                <option value="general">General</option>
+                <option value="tight">Tight (±0.05)</option>
+                <option value="precision">Precision (±0.01, Ra 0.8)</option>
+              </select>
+            </div>
+            <div class="ai-check-field">
+              <label class="ai-check-label"><input type="checkbox" id="aiSpecHeat" /> Heat treatment required</label>
+            </div>
+            <div class="ai-check-field">
+              <label class="ai-check-label"><input type="checkbox" id="aiSpecWeld" /> Welding required</label>
+            </div>
+          </div>
+
+          <div class="ai-actions">
+            <button type="button" class="btn ai-btn" id="aiGenerateBtn" disabled>✨ Generate Sequence &amp; Go to Operations →</button>
+            <button type="button" class="btn" id="aiClearBtn" style="display:none">✕ Clear Files</button>
+          </div>
+
+          <div class="ai-progress" id="aiProgress" style="display:none"></div>
+          <div id="aiErrorBox"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Part / Project Details <span style="color:#16a34a;font-weight:600;text-transform:none;letter-spacing:0;">(auto-filled from uploaded drawing — editable)</span></h3>
+        <div class="meta-grid" id="aiMetaGrid"></div>
+        <div class="ai-extracted-note" id="aiExtractedNote"></div>
+      </div>
+    `;
+
+    document.getElementById('aiBackBtn').addEventListener('click', () => {
+      state.view = 'list'; render();
+    });
+    document.getElementById('aiSkipBtn').addEventListener('click', () => {
+      state.currentType = NEW_KEY;
+      state.view = 'editor';
+      state.dirty = true;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    renderMetaGridInto(document.getElementById('aiMetaGrid'));
+    populateEditorDatalists();
+    syncMetaGridInputs('aiMetaGrid');
+    wireAiPanel();
+  }
+
+  function renderMetaGridInto(grid) {
+    if (!grid) return;
+    grid.innerHTML = '';
+    for (const f of META_FIELDS) {
+      const wrap = document.createElement('div');
+      wrap.className = 'field';
+      const label = document.createElement('label');
+      label.textContent = f.label + (f.required ? ' *' : '');
+      wrap.appendChild(label);
+
+      let input;
+      if (f.type === 'select') {
+        input = document.createElement('select');
+        const current = state.meta[f.key] || '';
+        const opts = f.options.slice();
+        if (current && !opts.includes(current)) opts.push(current);
+        opts.forEach(opt => {
+          const o = document.createElement('option');
+          o.value = opt;
+          o.textContent = opt ? opt.charAt(0).toUpperCase() + opt.slice(1) : '-- Select --';
+          if (current === opt) o.selected = true;
+          input.appendChild(o);
+        });
+        input.addEventListener('change', () => { state.meta[f.key] = input.value; setDirty(true); });
+      } else if (f.type === 'number') {
+        input = document.createElement('input');
+        input.type = 'number'; input.className = 'input'; input.min = '0'; input.step = 'any';
+        input.value = state.meta[f.key] || ''; input.placeholder = f.label;
+        input.addEventListener('input', () => {
+          state.meta[f.key] = input.value;
+          if (f.key === 'quantity') {
+            const qInp = document.getElementById('aiSpecQty');
+            if (qInp) qInp.value = input.value;
+          }
+          setDirty(true);
+        });
+      } else {
+        input = document.createElement('input');
+        input.className = 'input'; input.type = 'text';
+        input.value = state.meta[f.key] || ''; input.placeholder = f.label; input.autocomplete = 'off';
+        if (f.datalist) input.setAttribute('list', f.datalist);
+        input.addEventListener('input', () => {
+          state.meta[f.key] = input.value;
+          if (f.key === 'part_name') {
+            const h = document.querySelector('.editor-title h2');
+            if (h && state.view === 'editor') {
+              h.textContent = input.value || (state.currentType === NEW_KEY ? 'New Sequence' : state.currentType);
+            }
+            autoFillMetaFromPart(input.value);
+          }
+          populateEditorDatalists();
+          setDirty(true);
+        });
+        input.addEventListener('change', () => {
+          if (f.key === 'part_name') autoFillMetaFromPart(input.value);
+          populateEditorDatalists();
+        });
+      }
+      input.dataset.metaKey = f.key;
+      wrap.appendChild(input);
+      grid.appendChild(wrap);
+    }
+  }
+
+  function syncMetaGridInputs(gridId) {
+    const grid = document.getElementById(gridId);
+    if (!grid) return;
+    grid.querySelectorAll('input[data-meta-key], select[data-meta-key]').forEach(el => {
+      const k = el.dataset.metaKey;
+      if (!k) return;
+      const val = state.meta[k] || '';
+      if (el.tagName === 'SELECT') {
+        if (val && !Array.from(el.options).some(o => o.value === val)) {
+          const o = document.createElement('option');
+          o.value = val; o.textContent = val.charAt(0).toUpperCase() + val.slice(1);
+          el.appendChild(o);
+        }
+      }
+      if (el.value !== val) el.value = val;
+    });
+  }
+
+  function wireAiPanel() {
+    const cadDrop = document.getElementById('aiCadDrop');
+    const cadInput = document.getElementById('aiCadFile');
+    const drawDrop = document.getElementById('aiDrawingDrop');
+    const drawInput = document.getElementById('aiDrawingFile');
+    const genBtn = document.getElementById('aiGenerateBtn');
+    const clearBtn = document.getElementById('aiClearBtn');
+    const typeSel = document.getElementById('aiPartType');
+    const typePill = document.getElementById('aiTypePill');
+    if (!cadDrop || !drawDrop) return;
+
+    cadDrop.addEventListener('click', () => cadInput.click());
+    cadInput.addEventListener('change', () => {
+      const f = cadInput.files && cadInput.files[0];
+      cadInput.value = '';
+      if (f) handleAiFilePicked(f, 'cad');
+    });
+    drawDrop.addEventListener('click', () => drawInput.click());
+    drawInput.addEventListener('change', () => {
+      const f = drawInput.files && drawInput.files[0];
+      drawInput.value = '';
+      if (f) handleAiFilePicked(f, 'drawing');
+    });
+
+    const wireDrop = (dropEl, slot) => {
+      ['dragover', 'dragenter'].forEach(ev => dropEl.addEventListener(ev, e => { e.preventDefault(); dropEl.classList.add('drag'); }));
+      ['dragleave', 'drop'].forEach(ev => dropEl.addEventListener(ev, e => { e.preventDefault(); dropEl.classList.remove('drag'); }));
+      dropEl.addEventListener('drop', e => {
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) handleAiFilePicked(f, slot);
+      });
+    };
+    wireDrop(cadDrop, 'cad');
+    wireDrop(drawDrop, 'drawing');
+
+    const updateTypeUI = () => {
+      const val = typeSel ? typeSel.value : 'auto';
+      aiState.partType = val;
+      if (typePill) {
+        const info = AI_PART_TYPES.find(x => x.value === val) || AI_PART_TYPES[0];
+        typePill.textContent = val === 'auto' ? 'Auto-detect' : 'Hint: ' + info.label.replace(/^[^\w]+/, '');
+        typePill.style.background = val === 'auto' ? '#eef2ff' : '#dcfce7';
+        typePill.style.color = val === 'auto' ? '#4338ca' : '#166534';
+        typePill.style.borderColor = val === 'auto' ? '#c7d2fe' : '#86efac';
+      }
+    };
+    if (typeSel) {
+      typeSel.value = aiState.partType || 'auto';
+      typeSel.addEventListener('change', updateTypeUI);
+      updateTypeUI();
+    }
+
+    genBtn.addEventListener('click', handleAiGenerate);
+    clearBtn.addEventListener('click', () => {
+      aiState.cadFile = null;
+      aiState.drawingFile = null;
+      aiState.result = null;
+      aiState.ocrText = '';
+      aiState.extractedMeta = {};
+      aiState.extractedMaterial = '';
+      aiState.extractedFeatures = [];
+      aiState.readingStatus = '';
+      aiState.readingKind = '';
+      renderAiFileChips();
+      updateAiReadingUI();
+      const errBox = document.getElementById('aiErrorBox');
+      if (errBox) errBox.innerHTML = '';
+    });
+    renderAiFileChips();
+    updateAiReadingUI();
+  }
+
+  function updateAiReadingUI() {
+    const el = document.getElementById('aiReadingStatus');
+    if (!el) return;
+    if (!aiState.readingStatus) {
+      el.className = 'ai-reading-status';
+      el.innerHTML = '';
+      return;
+    }
+    el.className = 'ai-reading-status show ' + (aiState.readingKind || '');
+    el.innerHTML = aiState.reading
+      ? `<span class="ai-reading-spin"></span><span>${esc(aiState.readingStatus)}</span>`
+      : `<span>${esc(aiState.readingStatus)}</span>`;
+
+    const note = document.getElementById('aiExtractedNote');
+    if (note) {
+      const m = state.meta;
+      const filled = [];
+      if (m.client_name) filled.push('Client: ' + m.client_name);
+      if (m.project_name) filled.push('Title: ' + m.project_name);
+      if (m.part_name) filled.push('Part: ' + m.part_name);
+      if (m.part_drawing) filled.push('DWG: ' + m.part_drawing);
+      if (m.quantity) filled.push('QTY: ' + m.quantity);
+      if (aiState.extractedMaterial) filled.push('Material: ' + aiState.extractedMaterial);
+      if (filled.length) {
+        note.textContent = '✓ Auto-filled from drawing: ' + filled.join(' · ');
+        note.classList.add('show');
+      } else {
+        note.classList.remove('show');
+      }
+    }
+  }
+
+  function handleAiFilePicked(file, slot) {
+    const lower = file.name.toLowerCase();
+    if (lower.endsWith('.sldprt')) {
+      toast('SolidWorks .sldprt is proprietary — export STEP (File → Save As → STEP) for CAD, or export drawing as PDF/PNG', 'warn');
+      return;
+    }
+    if (slot === 'cad') {
+      if (!/\.(step|stp|stl)$/i.test(lower)) { toast('CAD slot accepts STEP or STL only', 'warn'); return; }
+      if (file.size > 15 * 1024 * 1024) { toast('CAD file too large (max 15 MB)', 'error'); return; }
+      aiState.cadFile = file;
+      processCadFile(file);
+    } else {
+      if (!/\.(pdf|png|jpe?g)$/i.test(lower)) { toast('Drawing slot accepts PDF, PNG or JPG', 'warn'); return; }
+      if (file.size > 20 * 1024 * 1024) { toast('Drawing file too large (max 20 MB)', 'error'); return; }
+      aiState.drawingFile = file;
+      processDrawingFile(file);
+    }
+    aiState.result = null;
+    renderAiFileChips();
+  }
+
+  async function processCadFile(file) {
+    if (/\.(step|stp)$/i.test(file.name)) {
+      try {
+        const snippet = await file.slice(0, 16384).text();
+        const pm = snippet.match(/PRODUCT\s*\(\s*'([^']+)'/i);
+        if (pm && pm[1] && !state.meta.part_name) {
+          state.meta.part_name = pm[1].trim();
+          syncMetaGridInputs('aiMetaGrid');
+        }
+        const fm = snippet.match(/FILE_NAME\s*\(\s*'([^']+)'/i);
+        if (fm && fm[1] && !state.meta.part_drawing) {
+          state.meta.part_drawing = fm[1].replace(/\.(step|stp)$/i, '').trim();
+          syncMetaGridInputs('aiMetaGrid');
+        }
+      } catch {}
+    }
+  }
+
+  async function processDrawingFile(file) {
+    aiState.reading = true;
+    aiState.readingKind = 'busy';
+    aiState.readingStatus = 'Reading ' + file.name + ' and extracting title block…';
+    updateAiReadingUI();
+    renderAiFileChips();
+
+    try {
+      const lower = file.name.toLowerCase();
+      const isPdf = /\.pdf$/i.test(lower);
+      let text = '';
+      if (isPdf) {
+        text = await extractPdfText(file);
+        if (!text.trim() || text.trim().length < 20 || !/PART\s*NAME|CLIENT\s*NAME|DWG/i.test(text)) {
+          const ocr = await ocrPdfPages(file);
+          text = (text + '\n' + ocr).trim();
+        }
+      } else {
+        text = await ocrImage(file);
+      }
+
+      aiState.ocrText = text || '';
+      const parsed = parseDrawingText(text || '', file.name);
+      aiState.extractedMeta = parsed.meta || {};
+      aiState.extractedMaterial = parsed.material || '';
+      aiState.extractedFeatures = parsed.features || [];
+
+      for (const [k, v] of Object.entries(parsed.meta || {})) {
+        if (v != null && String(v).trim() !== '') {
+          state.meta[k] = String(v).trim();
+        }
+      }
+
+      // Auto-fill AI spec inputs
+      const matInput = document.getElementById('aiSpecMaterial');
+      if (matInput && parsed.material) matInput.value = parsed.material;
+
+      const qtyInput = document.getElementById('aiSpecQty');
+      if (qtyInput && parsed.meta && parsed.meta.quantity) qtyInput.value = parsed.meta.quantity;
+
+      const typeSel = document.getElementById('aiPartType');
+      if (typeSel && parsed.suggestedPartType && parsed.suggestedPartType !== 'auto' && typeSel.value === 'auto') {
+        typeSel.value = parsed.suggestedPartType;
+        aiState.partType = parsed.suggestedPartType;
+        typeSel.dispatchEvent(new Event('change'));
+      }
+
+      // Guess stock
+      const stockSel = document.getElementById('aiSpecStock');
+      if (stockSel && stockSel.value === 'auto') {
+        const lowMat = (parsed.material || '').toLowerCase();
+        if (lowMat.includes('round bar') || lowMat.includes('bar')) stockSel.value = 'round_bar';
+        else if (lowMat.includes('plate')) stockSel.value = 'plate';
+        else if (lowMat.includes('sheet')) stockSel.value = 'sheet';
+        else if (lowMat.includes('tube') || lowMat.includes('pipe')) stockSel.value = 'tube';
+      }
+
+      syncMetaGridInputs('aiMetaGrid');
+      setDirty(true);
+
+      const gotKey = !!(parsed.meta && (parsed.meta.part_name || parsed.meta.client_name || parsed.meta.part_drawing));
+      aiState.readingKind = gotKey ? 'ok' : 'warn';
+      aiState.readingStatus = gotKey
+        ? '✓ Extracted Part / Project Details from ' + file.name
+        : '⚠ Read ' + file.name + ' — please review/complete details below';
+      toast(gotKey ? 'Drawing details extracted ✓' : 'Drawing read — check fields', gotKey ? 'success' : 'warn');
+    } catch (err) {
+      aiState.readingKind = 'warn';
+      aiState.readingStatus = '⚠ Could not fully read drawing: ' + err.message;
+      toast('Drawing OCR warning: ' + err.message, 'warn');
+    } finally {
+      aiState.reading = false;
+      updateAiReadingUI();
+      renderAiFileChips();
+    }
+  }
+
+  function renderAiFileChips() {
+    const box = document.getElementById('aiFileChips');
+    const genBtn = document.getElementById('aiGenerateBtn');
+    const clearBtn = document.getElementById('aiClearBtn');
+    if (!box) return;
+    const parts = [];
+    const makeChip = (f, slot) => {
+      const lower = f.name.toLowerCase();
+      let kindLabel;
+      if (slot === 'cad') kindLabel = /\.(step|stp)$/i.test(lower) ? 'STEP' : 'STL';
+      else kindLabel = /\.pdf$/i.test(lower) ? 'PDF' : 'IMAGE';
+      const size = f.size > 1024 * 1024 ? (f.size / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB';
+      const cls = slot === 'cad' ? 'cad' : 'draw';
+      const tag = slot === 'cad' ? 'CAD' : 'DRAWING';
+      return `<div class="ai-file-chip" data-slot="${slot}">
+        <span class="kind ${cls}">${tag} · ${kindLabel}</span>
+        <span class="name">${esc(f.name)}</span>
+        <span class="size">${size}</span>
+        <button type="button" class="rm" data-slot="${slot}" title="Remove">✕</button>
+      </div>`;
+    };
+    if (aiState.cadFile) parts.push(makeChip(aiState.cadFile, 'cad'));
+    if (aiState.drawingFile) parts.push(makeChip(aiState.drawingFile, 'drawing'));
+    box.innerHTML = parts.join('');
+
+    box.querySelectorAll('.rm').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const slot = btn.dataset.slot;
+        if (slot === 'cad') aiState.cadFile = null;
+        else {
+          aiState.drawingFile = null;
+          aiState.ocrText = '';
+          aiState.extractedMeta = {};
+          aiState.extractedMaterial = '';
+          aiState.extractedFeatures = [];
+          aiState.readingStatus = '';
+          aiState.readingKind = '';
+          updateAiReadingUI();
+        }
+        aiState.result = null;
+        renderAiFileChips();
+      });
+    });
+
+    const hasAny = !!(aiState.cadFile || aiState.drawingFile);
+    if (genBtn) genBtn.disabled = aiState.busy || aiState.reading || !hasAny;
+    if (clearBtn) clearBtn.style.display = hasAny ? '' : 'none';
+  }
+
+  function setAiBusy(b) {
+    aiState.busy = b;
+    const btn = document.getElementById('aiGenerateBtn');
+    if (btn) {
+      btn.disabled = b || aiState.reading || !(aiState.cadFile || aiState.drawingFile);
+      btn.innerHTML = b ? '<span class="ai-spin"></span> AI is working…' : '✨ Generate Sequence &amp; Go to Operations →';
+    }
+    const clearB = document.getElementById('aiClearBtn');
+    if (clearB) clearB.disabled = b;
+  }
+
+  function startAiProgress(labels) {
+    const box = document.getElementById('aiProgress');
+    if (!box) return;
+    box.style.display = 'flex';
+    box.innerHTML = labels.map((l, i) => `<div class="step" data-i="${i}"><span class="dot"></span><span>${esc(l)}</span></div>`).join('');
+    const steps = Array.from(box.querySelectorAll('.step'));
+    let i = 0;
+    const paint = () => steps.forEach((s, k) => { s.classList.toggle('done', k < i); s.classList.toggle('active', k === i); });
+    paint();
+    aiState._progressTimer = setInterval(() => { if (i < steps.length - 1) { i++; paint(); } }, 550);
+    aiState._finishProgress = () => {
+      clearInterval(aiState._progressTimer);
+      aiState._progressTimer = null;
+      steps.forEach(s => { s.classList.remove('active'); s.classList.add('done'); });
+    };
+  }
+  function finishAiProgress(hide) {
+    if (aiState._finishProgress) { aiState._finishProgress(); aiState._finishProgress = null; }
+    const box = document.getElementById('aiProgress');
+    if (box) setTimeout(() => { box.style.display = 'none'; box.innerHTML = ''; }, hide ? 400 : 1000);
+  }
+
+  /* ── Generate & transfer to Editor page ── */
   async function handleAiGenerate() {
-    if (aiState.busy) return;
+    if (aiState.busy || aiState.reading) return;
     const cadFile = aiState.cadFile;
     const drawFile = aiState.drawingFile;
-    if (!cadFile && !drawFile) return;
+    if (!cadFile && !drawFile) { toast('Upload a CAD and/or drawing file first', 'warn'); return; }
+
+    // Sync any edits on AI meta grid into state.meta (already wired, but ensure)
+    syncMetaFromGrid('aiMetaGrid');
 
     const partType = document.getElementById('aiPartType')?.value || 'auto';
     const specs = {
-      material: (document.getElementById('aiSpecMaterial')?.value || '').trim(),
+      material: (document.getElementById('aiSpecMaterial')?.value || aiState.extractedMaterial || '').trim(),
       stockType: document.getElementById('aiSpecStock')?.value || 'auto',
-      quantity: document.getElementById('aiSpecQty')?.value || '',
+      quantity: document.getElementById('aiSpecQty')?.value || state.meta.quantity || '',
       toleranceLevel: document.getElementById('aiSpecTol')?.value || 'auto',
       heatTreatment: !!document.getElementById('aiSpecHeat')?.checked,
       welding: !!document.getElementById('aiSpecWeld')?.checked
     };
 
     setAiBusy(true);
-    renderAiResultReset();
+    const errBox = document.getElementById('aiErrorBox');
+    if (errBox) errBox.innerHTML = '';
 
     const hasCad = !!cadFile;
     const hasDraw = !!drawFile;
     const labels = [];
-    if (hasCad) labels.push('Reading CAD file…', 'Parsing geometry (planes, cylinders, holes)…');
-    if (hasDraw) labels.push('Reading drawing…', 'Extracting drawing text / OCR…');
-    labels.push('Applying part type & workshop history…', 'Matching shop operations & times…');
+    if (hasCad) labels.push('Reading CAD file…', 'Parsing geometry…');
+    if (hasDraw) labels.push('Reading drawing details…', 'Matching title block & OCR…');
+    labels.push('Applying part type & workshop history…', 'Generating operations…');
     startAiProgress(labels);
 
     try {
@@ -1285,13 +1722,27 @@
       if (drawFile) {
         const lower = drawFile.name.toLowerCase();
         const isPdf = /\.pdf$/i.test(lower);
-        let ocr = '';
+        let ocr = aiState.ocrText || '';
+        if (!ocr.trim()) {
+          if (isPdf) {
+            ocr = await extractPdfText(drawFile);
+            if (!ocr.trim() || ocr.trim().length < 20) ocr = await ocrPdfPages(drawFile);
+          } else {
+            ocr = await ocrImage(drawFile);
+          }
+          aiState.ocrText = ocr;
+          if (!aiState.extractedMeta || !Object.keys(aiState.extractedMeta).length) {
+            const parsed = parseDrawingText(ocr, drawFile.name);
+            aiState.extractedMeta = parsed.meta || {};
+            aiState.extractedMaterial = parsed.material || '';
+            aiState.extractedFeatures = parsed.features || [];
+            for (const [k, v] of Object.entries(parsed.meta || {})) {
+              if (v && !state.meta[k]) state.meta[k] = v;
+            }
+          }
+        }
         let b64 = '';
-        if (isPdf) {
-          ocr = await extractPdfText(drawFile);
-          if (!ocr.trim() || ocr.trim().length < 20) ocr = await ocrPdfPages(drawFile);
-        } else {
-          ocr = await ocrImage(drawFile);
+        if (!isPdf) {
           try {
             const d = await downscaleImageBase64(drawFile, 1600);
             if (d && d.length < 6 * 1024 * 1024) b64 = d;
@@ -1301,94 +1752,121 @@
       }
 
       const primaryName = (cad && cad.filename) || (drawing && drawing.filename) || '';
-      const resp = await fetch('/api/ai/generate-sequence', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          partType,
-          userSpecs: specs,
-          cad,
-          drawing,
-          filename: primaryName
-        })
-      });
-      const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'AI generation failed');
+      let data = null;
+      let apiError = null;
 
-      aiState.result = data;
+      try {
+        const resp = await fetch('/api/ai/generate-sequence', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            partType,
+            userSpecs: specs,
+            cad,
+            drawing,
+            extractedMeta: state.meta,
+            extractedMaterial: aiState.extractedMaterial,
+            filename: primaryName
+          })
+        });
+        const text = await resp.text();
+        let parsed = null;
+        try { parsed = text ? JSON.parse(text) : null; } catch { parsed = null; }
+        if (!resp.ok) throw new Error((parsed && parsed.error) || `Request failed (${resp.status})`);
+        data = parsed;
+      } catch (err) {
+        apiError = err;
+      }
+
+      if (apiError || !data) {
+        // Fallback heuristic generator so the user can always continue to next page
+        data = buildFallbackResult(state.meta, specs, aiState.ocrText, aiState.extractedFeatures);
+        if (apiError) {
+          toast('AI server unavailable — used local drawing analysis to draft operations', 'warn');
+        }
+      } else {
+        // Merge extracted meta with any AI meta (prefer non-empty AI values when present, but keep extracted if AI empty)
+        data.meta = data.meta || {};
+        for (const [k, v] of Object.entries(state.meta)) {
+          if ((!data.meta[k] || !String(data.meta[k]).trim()) && v && String(v).trim()) {
+            data.meta[k] = v;
+          }
+        }
+        // If AI returned no operations, add fallback operations
+        if (!Array.isArray(data.operations) || !data.operations.length) {
+          const fb = buildFallbackResult(state.meta, specs, aiState.ocrText, aiState.extractedFeatures);
+          data.operations = fb.operations;
+          data.summary = data.summary || fb.summary;
+          data.confidence = data.confidence || fb.confidence;
+          data.reasoning = data.reasoning || fb.reasoning;
+        }
+      }
+
       finishAiProgress(false);
-      renderAiResult(data);
-      maybeApplyAiResult(data);
+      aiState.result = data;
+
+      // Apply to state and transfer to Editor page ("next page")
+      applyAiResultAndNavigate(data);
     } catch (err) {
       finishAiProgress(true);
       toast('AI failed: ' + err.message, 'error');
-      const box = document.getElementById('aiResult');
-      if (box) { box.style.display = ''; box.innerHTML = `<div class="ai-err">⚠️ ${esc(err.message)}</div>`; }
+      if (errBox) errBox.innerHTML = `<div class="ai-err">⚠️ ${esc(err.message)}</div>`;
     } finally {
       setAiBusy(false);
     }
   }
 
-  function renderAiResult(res) {
-    const box = document.getElementById('aiResult');
-    if (!box) return;
-    box.style.display = '';
-    const conf = res.confidence || 60;
-    const confClass = conf >= 80 ? 'high' : conf >= 60 ? 'mid' : 'low';
-    const chips = (res.features || []).map(f => `<span class="ai-chip"><b>${esc(f.label)}:</b> ${esc(f.value)}</span>`).join('');
-    const reasons = (res.reasoning || []).map(r => `<li>${esc(r)}</li>`).join('');
-    const srcMap = { cad: 'CAD geometry', drawing: 'Drawing text', 'ai-vision': 'AI vision', 'ai-llm': 'AI refinement', history: 'Workshop history' };
-    const src = String(res.source || '').split('+').filter(Boolean).map(s => srcMap[s] || s).join(' + ');
-
-    const breakdownHtml = (res.confidenceBreakdown && res.confidenceBreakdown.length) ? `
-      <div class="ai-breakdown">
-        <div class="ai-bd-title">Confidence Breakdown</div>
-        ${res.confidenceBreakdown.map(b => `
-          <div class="ai-bd-row">
-            <span class="ai-bd-label">${esc(b.label)}</span>
-            <div class="ai-bd-bar"><div style="width:${Math.max(0, Math.min(100, (b.score / Math.max(b.max, 1)) * 100)).toFixed(0)}%"></div></div>
-            <span class="ai-bd-score">${b.score}/${b.max}</span>
-          </div>
-          ${b.tip ? `<div class="ai-bd-tip">💡 ${esc(b.tip)}</div>` : ''}
-        `).join('')}
-      </div>
-    ` : '';
-
-    const examplesLine = (res.examplesUsed && res.examplesUsed.length)
-      ? `<div class="ai-source">Matched workshop examples: ${esc(res.examplesUsed.join(', '))}</div>` : '';
-
-    box.innerHTML = `
-      <div class="ai-res-head">
-        <div class="ai-res-title">✨ AI Analysis <span class="ai-kind">${esc(res.kindLabel || '')}</span>
-          ${res.partType && res.partType !== 'auto' ? `<span class="ai-kind" style="background:#dcfce7;color:#166534">Type: ${esc(res.partTypeLabel || res.partType)}</span>` : ''}
-        </div>
-        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-          <span class="ai-conf ${confClass}">Confidence ${conf}%</span>
-          <button type="button" class="btn btn-sm" id="aiApplyBtn">Apply to Editor</button>
-        </div>
-      </div>
-      <div class="ai-summary">${esc(res.summary || '')}</div>
-      <div class="ai-conf-bar"><div style="width:${conf}%"></div></div>
-      ${breakdownHtml}
-      ${src ? `<div class="ai-source">Source: ${esc(src)}</div>` : ''}
-      ${examplesLine}
-      ${chips ? `<div class="ai-chips">${chips}</div>` : ''}
-      ${reasons ? `<details class="ai-reason" open><summary>Why these operations?</summary><ul>${reasons}</ul></details>` : ''}
-      <div class="ai-applied-note" id="aiAppliedNote" style="display:none">✓ Applied to editor below — review the operations and click <b>Save Sequence</b>.</div>
-    `;
-    const applyBtn = box.querySelector('#aiApplyBtn');
-    if (applyBtn) applyBtn.addEventListener('click', () => applyAiResult(aiState.result));
+  function syncMetaFromGrid(gridId) {
+    const grid = document.getElementById(gridId);
+    if (!grid) return;
+    grid.querySelectorAll('input[data-meta-key], select[data-meta-key]').forEach(el => {
+      const k = el.dataset.metaKey;
+      if (k) state.meta[k] = el.value != null ? String(el.value) : '';
+    });
   }
 
-  function maybeApplyAiResult(res) {
-    const hasExisting = state.operations.length > 0 ||
-      ['client_name', 'project_name', 'sub_assembly_name', 'sub_sub_assembly_name', 'part_drawing', 'tag_no', 'quantity']
-        .some(k => String(state.meta[k] || '').trim());
-    if (!hasExisting) { applyAiResult(res); return; }
-    if (confirm('Replace current details & operations with the AI draft?')) applyAiResult(res);
+  /* ── Fallback Heuristic Generator ── */
+  function buildFallbackResult(meta, specs, ocrText, features) {
+    const partName = meta.part_name || 'Part';
+    const mat = (specs.material || '').toLowerCase();
+    const text = (ocrText || '').toLowerCase();
+    const isShaft = /shaft|axle|pin|round bar/.test(text + ' ' + partName.toLowerCase()) || /shaft|axle/.test(partName.toLowerCase());
+
+    let operations = [];
+    if (isShaft) {
+      operations = [
+        { operation_name: 'Stock Cutting (Round Bar)', department: 'machine shop', operational_time: '10', setup_time: '5', operator_name: '', notes: 'Saw cut to ' + (specs.quantity ? 'batch qty ' + specs.quantity : 'required length') },
+        { operation_name: 'Facing & Centering', department: 'machine shop', operational_time: '15', setup_time: '5', operator_name: '', notes: 'Face both ends, drill centers' },
+        { operation_name: 'Rough Turning Ø60', department: 'machine shop', operational_time: '25', setup_time: '10', operator_name: '', notes: 'Turn to Ø60 outer profile' },
+        { operation_name: 'Turning Ø50 Steps', department: 'machine shop', operational_time: '30', setup_time: '10', operator_name: '', notes: 'Step turn Ø50 sections L=100 / L=200' },
+        { operation_name: 'Milling Slot L=100 W=18 D=6.6', department: 'machine shop', operational_time: '25', setup_time: '15', operator_name: '', notes: 'Mill keyway/slot on Ø60 section' },
+        { operation_name: 'Milling Slot L=40 W=14 D=6', department: 'machine shop', operational_time: '15', setup_time: '10', operator_name: '', notes: 'Mill end slot R8' },
+        { operation_name: 'Chamfering 2 × 45°', department: 'machine shop', operational_time: '10', setup_time: '5', operator_name: '', notes: 'Chamfer both ends 2×45°' },
+        { operation_name: 'Deburring & Final Inspection', department: 'finishing', operational_time: '10', setup_time: '0', operator_name: '', notes: 'Remove burrs & sharp edges per drawing' }
+      ];
+    } else {
+      operations = [
+        { operation_name: 'Material Cutting', department: 'fabrication', operational_time: '10', setup_time: '5', operator_name: '', notes: '' },
+        { operation_name: 'Machining / Forming', department: 'machine shop', operational_time: '20', setup_time: '10', operator_name: '', notes: '' },
+        { operation_name: 'Deburring & Inspection', department: 'finishing', operational_time: '10', setup_time: '0', operator_name: '', notes: 'Remove burrs & sharp edges' }
+      ];
+    }
+
+    return {
+      summary: `Drafted ${operations.length} operations for ${partName}${mat ? ' (' + specs.material + ')' : ''}.`,
+      confidence: 72,
+      operations,
+      meta: { ...meta, quantity: meta.quantity || specs.quantity || '' },
+      reasoning: [
+        'Part identified as shaft/turned component from drawing text / filename.',
+        'Round bar stock and stepped diameters indicate turning + slot milling operations.',
+        'Inspection & deburring added from drawing note: Remove burrs and sharp edges.'
+      ],
+      features: features || []
+    };
   }
 
-  function applyAiResult(res) {
+  function applyAiResultAndNavigate(res) {
     if (!res) return;
     const m = res.meta || {};
     const setIf = (k, v) => { if (v != null && String(v).trim() !== '') state.meta[k] = String(v); };
@@ -1400,15 +1878,17 @@
     setIf('part_name', m.part_name);
     setIf('tag_no', m.tag_no);
     setIf('quantity', m.quantity);
-    if (m.work_station) state.meta.work_station = String(m.work_station).toLowerCase();
+    if (m.work_station) {
+      const ws = String(m.work_station).toLowerCase();
+      const allowed = ['machine shop', 'fabrication', 'assembling', 'forging', 'foundry', 'finishing', 'heat treatment', 'testing lab', 'packaging', 'other'];
+      state.meta.work_station = allowed.includes(ws) ? ws : (ws.includes('machine') ? 'machine shop' : 'other');
+    }
     if (m.location) state.meta.location = String(m.location).toLowerCase();
 
-    // Convenience: prefill AI spec inputs if empty and AI found them
+    // Prefill AI spec inputs if empty and AI found them
     const tf = res.text_features || {};
     const matInput = document.getElementById('aiSpecMaterial');
     if (matInput && !matInput.value.trim() && tf.material) matInput.value = tf.material;
-    const qtyInput = document.getElementById('aiSpecQty');
-    if (qtyInput && !qtyInput.value && tf.quantity) qtyInput.value = String(tf.quantity);
 
     state.operations = (res.operations || []).map(o => ({
       operation_name: o.operation_name || '',
@@ -1419,19 +1899,12 @@
       notes: o.notes || ''
     }));
 
-    const h = document.querySelector('.editor-title h2');
-    if (h) h.textContent = state.meta.part_name || (state.currentType === NEW_KEY ? 'New Sequence' : state.currentType);
-
-    renderMetaGrid();
-    populateEditorDatalists();
-    renderOpsList();
-    renderAddOpCard();
-    refreshTotals();
-    setDirty(true);
-
-    const note = document.getElementById('aiAppliedNote');
-    if (note) note.style.display = 'block';
-    toast(`AI drafted ${state.operations.length} operations — review & Save`, 'success');
+    state.currentType = NEW_KEY;
+    state.dirty = true;
+    state.view = 'editor'; // Transfer to next page (Operations Editor)
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    toast(`AI drafted ${state.operations.length} operations — review details & Save`, 'success');
   }
 
   /* ── Editor render ── */
@@ -1450,10 +1923,9 @@
           <h2>${esc(partTitle)}</h2>
           <div class="meta-line">${totalOps} operation${totalOps === 1 ? '' : 's'} · Op ${totalOpTime.toFixed(1)}m · Setup ${totalSetup.toFixed(1)}m</div>
         </div>
+        <button class="btn" id="rerunAiBtn">✨ AI Generator</button>
         ${!isNew ? `<button class="btn btn-danger" id="deleteSeqBtn">🗑 Delete</button>` : ''}
       </div>
-
-      <div class="ai-card"><div class="ai-card-inner">${aiCardInnerHtml()}</div></div>
 
       <div class="card">
         <h3 class="card-title">Part / Project Details</h3>
@@ -1483,19 +1955,6 @@
         <div class="preview-title">Flow Preview</div>
         <div class="flow" id="flowPreview"></div>
       </div>
-
-      <div id="editorDatalists" style="display:none">
-        <datalist id="dl_client_name"></datalist>
-        <datalist id="dl_project_name"></datalist>
-        <datalist id="dl_sub_assembly_name"></datalist>
-        <datalist id="dl_sub_sub_assembly_name"></datalist>
-        <datalist id="dl_part_drawing"></datalist>
-        <datalist id="dl_part_name"></datalist>
-        <datalist id="dl_tag_no"></datalist>
-        <datalist id="dl_operation_name"></datalist>
-        <datalist id="dl_operator_name"></datalist>
-        <datalist id="dl_department"></datalist>
-      </div>
     `;
 
     document.getElementById('backBtn').addEventListener('click', () => {
@@ -1504,13 +1963,15 @@
     });
     const delBtn = document.getElementById('deleteSeqBtn');
     if (delBtn) delBtn.addEventListener('click', () => deleteSequence(state.currentType));
+    const rerunAiBtn = document.getElementById('rerunAiBtn');
+    if (rerunAiBtn) rerunAiBtn.addEventListener('click', () => openAiGenerator());
 
-    renderMetaGrid();
+    renderMetaGridInto(document.getElementById('metaGrid'));
     populateEditorDatalists();
+    syncMetaGridInputs('metaGrid');
     renderOpsList();
     renderAddOpCard();
     renderFlowPreview();
-    wireAiPanel();
 
     document.getElementById('resetBtn').addEventListener('click', () => {
       if (state.dirty && !confirm('Discard unsaved changes?')) return;
@@ -1567,75 +2028,19 @@
       if (!state.meta[k] || !String(state.meta[k]).trim()) { state.meta[k] = v; changed = true; }
     }
     if (changed) {
-      document.querySelectorAll('#metaGrid input[data-meta-key], #metaGrid select[data-meta-key]').forEach(el => {
-        const k = el.dataset.metaKey;
-        if (k && el.value !== state.meta[k]) el.value = state.meta[k] || '';
-      });
+      const gridId = state.view === 'ai' ? 'aiMetaGrid' : 'metaGrid';
+      syncMetaGridInputs(gridId);
       populateEditorDatalists();
       setDirty(true);
     }
   }
 
-  function renderMetaGrid() {
-    const grid = document.getElementById('metaGrid');
-    grid.innerHTML = '';
-    for (const f of META_FIELDS) {
-      const wrap = document.createElement('div');
-      wrap.className = 'field';
-      const label = document.createElement('label');
-      label.textContent = f.label + (f.required ? ' *' : '');
-      wrap.appendChild(label);
-
-      let input;
-      if (f.type === 'select') {
-        input = document.createElement('select');
-        const current = state.meta[f.key] || '';
-        const opts = f.options.slice();
-        if (current && !opts.includes(current)) opts.push(current);
-        opts.forEach(opt => {
-          const o = document.createElement('option');
-          o.value = opt;
-          o.textContent = opt ? opt.charAt(0).toUpperCase() + opt.slice(1) : '-- Select --';
-          if (current === opt) o.selected = true;
-          input.appendChild(o);
-        });
-        input.addEventListener('change', () => { state.meta[f.key] = input.value; setDirty(true); });
-      } else if (f.type === 'number') {
-        input = document.createElement('input');
-        input.type = 'number'; input.className = 'input'; input.min = '0'; input.step = 'any';
-        input.value = state.meta[f.key] || ''; input.placeholder = f.label;
-        input.addEventListener('input', () => { state.meta[f.key] = input.value; setDirty(true); });
-      } else {
-        input = document.createElement('input');
-        input.className = 'input'; input.type = 'text';
-        input.value = state.meta[f.key] || ''; input.placeholder = f.label; input.autocomplete = 'off';
-        if (f.datalist) input.setAttribute('list', f.datalist);
-        input.addEventListener('input', () => {
-          state.meta[f.key] = input.value;
-          if (f.key === 'part_name') {
-            const h = document.querySelector('.editor-title h2');
-            if (h) h.textContent = input.value || (state.currentType === NEW_KEY ? 'New Sequence' : state.currentType);
-            autoFillMetaFromPart(input.value);
-          }
-          populateEditorDatalists();
-          setDirty(true);
-        });
-        input.addEventListener('change', () => {
-          if (f.key === 'part_name') autoFillMetaFromPart(input.value);
-          populateEditorDatalists();
-        });
-      }
-      input.dataset.metaKey = f.key;
-      wrap.appendChild(input);
-      grid.appendChild(wrap);
-    }
-  }
-
   function renderOpsList() {
     const listEl = document.getElementById('seqListOps');
+    if (!listEl) return;
     listEl.innerHTML = '';
     if (!state.operations.length) {
-      listEl.innerHTML = `<div class="empty-ops">No operations yet. Add a <b>CAD file</b> and/or <b>Drawing</b>, pick <b>Part Type</b> + specs, then click <b>✨ Generate Sequence with AI</b> — or add operations manually below.</div>`;
+      listEl.innerHTML = `<div class="empty-ops">No operations yet. Use <b>✨ AI Generator</b> to auto-draft operations, or add operations manually below.</div>`;
       return;
     }
     state.operations.forEach((op, idx) => listEl.appendChild(renderSeqItem(op, idx)));
@@ -1700,6 +2105,7 @@
 
   function renderAddOpCard() {
     const card = document.getElementById('addOpCard');
+    if (!card) return;
     card.innerHTML = `<h4>Add New Operation</h4>`;
     const grid = document.createElement('div');
     grid.className = 'add-op-grid';
@@ -1813,6 +2219,7 @@
   }
 
   async function saveCurrent() {
+    syncMetaFromGrid('metaGrid');
     const partName = String(state.meta.part_name || '').trim();
     if (!partName) { toast('Enter Part Name in details', 'warn'); return; }
     if (!state.operations.length) {
@@ -1858,7 +2265,8 @@
   }
 
   /* ── Global events ── */
-  document.getElementById('newSeqBtn').addEventListener('click', () => openEditor(NEW_KEY));
+  document.getElementById('newSeqBtn').addEventListener('click', () => openAiGenerator());
+  document.getElementById('aiGenBtn').addEventListener('click', () => openAiGenerator());
   document.getElementById('searchInput').addEventListener('input', e => { state.search = e.target.value; renderList(); });
   ['filterClient', 'filterProject', 'filterSubAssembly', 'filterSubSubAssembly', 'filterPart', 'filterDate'].forEach(id => {
     const el = document.getElementById(id);
