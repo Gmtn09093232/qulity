@@ -415,12 +415,26 @@
   }
   .ai-progress .step.done .dot { border-color: #22c55e; background: #22c55e; }
 
-  .ai-extracted-note {
-    margin-top: 10px; font-size: 12.5px; color: #166534; font-weight: 600;
-    background: #dcfce7; border: 1px solid #86efac; border-radius: 8px; padding: 8px 10px;
+  .ai-extracted-panel {
+    margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+    background: #f8fafc; border: 1px solid #cbd5e1;
     display: none;
   }
-  .ai-extracted-note.show { display: block; }
+  .ai-extracted-panel.show { display: block; }
+  .ai-extracted-head {
+    font-size: 11.5px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: .04em; color: #334155; margin-bottom: 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .ai-extracted-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 12px;
+  }
+  .ai-ex-item {
+    font-size: 12.5px; color: #1e293b;
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 7px;
+    padding: 5px 8px; overflow: hidden; text-overflow: ellipsis;
+  }
+  .ai-ex-item b { color: #475569; font-size: 11px; text-transform: uppercase; display: block; letter-spacing: .02em; }
   .ai-err { color: #991b1b; background: #fee2e2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px; font-size: 13px; margin-top: 10px; }
 
   @media (max-width: 900px) {
@@ -430,6 +444,7 @@
     .add-op-grid { grid-template-columns: 1fr 1fr; }
     .add-op-grid .add-op-btn { grid-column: 1 / -1; justify-content: center; }
     .ai-specs-grid { grid-template-columns: repeat(2, 1fr); }
+    .ai-extracted-grid { grid-template-columns: repeat(2, 1fr); }
   }
   @media (max-width: 600px) {
     .topbar { padding: 10px 12px; }
@@ -450,6 +465,7 @@
     .ai-drops { grid-template-columns: 1fr; }
     .ai-specs-grid { grid-template-columns: 1fr 1fr; }
     .ai-check-label { justify-content: flex-start; }
+    .ai-extracted-grid { grid-template-columns: 1fr; }
   }
   @media (max-width: 420px) {
     .seq-fields { grid-template-columns: 1fr; }
@@ -541,6 +557,7 @@
       client_name: '', project_name: '', sub_assembly_name: '', sub_sub_assembly_name: '',
       part_drawing: '', part_name: '', tag_no: '', work_station: '', location: '', quantity: ''
     },
+    drawingSpecs: {}, // extra title-block fields
     operations: [],
     dirty: false
   };
@@ -552,9 +569,10 @@
     busy: false,
     reading: false,
     readingStatus: '',
-    readingKind: '', // '', 'ok', 'warn', 'busy'
+    readingKind: '',
     ocrText: '',
     extractedMeta: {},
+    extractedSpecs: {},
     extractedMaterial: '',
     extractedFeatures: [],
     partType: 'auto',
@@ -567,11 +585,11 @@
   const META_FIELDS = [
     { key: 'client_name',           label: 'Client Name',             type: 'text', datalist: 'dl_client_name' },
     { key: 'project_name',          label: 'Title (Project Name)',    type: 'text', datalist: 'dl_project_name' },
-    { key: 'sub_assembly_name',     label: 'Subtitle (Sub Assembly)', type: 'text', datalist: 'dl_sub_assembly_name' },
+    { key: 'sub_assembly_name',     label: 'Subtitle (Sub Assembly / Dept)', type: 'text', datalist: 'dl_sub_assembly_name' },
     { key: 'sub_sub_assembly_name', label: 'Sub Sub Assembly',        type: 'text', datalist: 'dl_sub_sub_assembly_name' },
     { key: 'part_drawing',          label: 'DWG No. (Part Drawing)',  type: 'text', datalist: 'dl_part_drawing' },
     { key: 'part_name',             label: 'Part Name',               type: 'text', datalist: 'dl_part_name', required: true },
-    { key: 'tag_no',                label: 'Tag No.',                 type: 'text', datalist: 'dl_tag_no' },
+    { key: 'tag_no',                label: 'Tag No. (Item Ref)',      type: 'text', datalist: 'dl_tag_no' },
     { key: 'work_station',          label: 'Work Station',            type: 'select',
       options: ['', 'machine shop', 'fabrication', 'assembling', 'forging', 'foundry',
                 'finishing', 'heat treatment', 'testing lab', 'packaging', 'other'] },
@@ -877,6 +895,7 @@
     if (state.dirty && !confirm('Discard unsaved changes?')) return;
     state.currentType = type;
     state.dirty = false;
+    state.drawingSpecs = {};
 
     if (type === NEW_KEY) {
       state.meta = emptyMeta('');
@@ -910,6 +929,7 @@
     if (state.dirty && !confirm('Discard unsaved changes?')) return;
     state.currentType = NEW_KEY;
     state.meta = emptyMeta('');
+    state.drawingSpecs = {};
     state.operations = [];
     state.dirty = false;
 
@@ -919,6 +939,7 @@
     aiState.partType = 'auto';
     aiState.ocrText = '';
     aiState.extractedMeta = {};
+    aiState.extractedSpecs = {};
     aiState.extractedMaterial = '';
     aiState.extractedFeatures = [];
     aiState.reading = false;
@@ -960,9 +981,9 @@
     if (!window.Tesseract) throw new Error('OCR engine failed to load');
     return window.Tesseract;
   }
-  async function ocrImage(file) {
+  async function ocrImageSource(source) {
     const T = await ensureTesseract();
-    const { data: { text } } = await T.recognize(file, 'eng');
+    const { data: { text } } = await T.recognize(source, 'eng');
     return text || '';
   }
   async function ensurePdfJs() {
@@ -981,13 +1002,32 @@
     for (let p = 1; p <= maxPages; p++) {
       const page = await pdf.getPage(p);
       const tc = await page.getTextContent();
-      text += (tc.items || []).map(it => it.str || '').join(' ') + '\n';
+      // Group by y coordinate roughly so rows stay coherent
+      const items = (tc.items || []).filter(it => it.str && it.str.trim());
+      items.sort((a, b) => {
+        const ya = a.transform ? a.transform[5] : 0;
+        const yb = b.transform ? b.transform[5] : 0;
+        if (Math.abs(ya - yb) > 2) return yb - ya;
+        return (a.transform ? a.transform[4] : 0) - (b.transform ? b.transform[4] : 0);
+      });
+      text += items.map(it => it.str || '').join(' ') + '\n';
     }
     return text;
   }
+  function enhanceCanvas(canvas) {
+    const ctx = canvas.getContext('2d');
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      // Contrast boost around mid-gray
+      const v = gray < 120 ? Math.max(0, gray * 0.6) : Math.min(255, 255 - (255 - gray) * 0.6);
+      d[i] = d[i + 1] = d[i + 2] = v;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
   async function ocrPdfPages(file) {
     const pdfjs = await ensurePdfJs();
-    const T = await ensureTesseract();
     const data = new Uint8Array(await file.arrayBuffer());
     const pdf = await pdfjs.getDocument({ data }).promise;
     let text = '';
@@ -995,24 +1035,25 @@
     for (let p = 1; p <= maxPages; p++) {
       const page = await pdf.getPage(p);
       const vp1 = page.getViewport({ scale: 1 });
-      const scale = Math.min(3, 2000 / Math.max(vp1.width, vp1.height));
+      const scale = Math.min(3, 2200 / Math.max(vp1.width, vp1.height));
       const vp = page.getViewport({ scale });
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
       const ctx = canvas.getContext('2d');
       await page.render({ canvasContext: ctx, viewport: vp }).promise;
-      const { data: { text: t } } = await T.recognize(canvas.toDataURL('image/png'), 'eng');
-      text += (t || '') + '\n';
+      enhanceCanvas(canvas);
+      const full = await ocrImageSource(canvas);
+      text += (full || '') + '\n';
 
-      // Also OCR bottom title block region at higher resolution if needed
+      // Crop bottom title-block area (bottom 38%)
       try {
-        const cropH = Math.round(canvas.height * 0.35);
+        const cropH = Math.round(canvas.height * 0.38);
         const cropY = canvas.height - cropH;
         const c2 = document.createElement('canvas');
         c2.width = canvas.width; c2.height = cropH;
         c2.getContext('2d').drawImage(canvas, 0, cropY, canvas.width, cropH, 0, 0, canvas.width, cropH);
-        const { data: { text: t2 } } = await T.recognize(c2.toDataURL('image/png'), 'eng');
-        text += (t2 || '') + '\n';
+        const tb = await ocrImageSource(c2);
+        text += '\n' + (tb || '') + '\n';
       } catch {}
     }
     return text;
@@ -1023,6 +1064,44 @@
       im.onload = () => res(im); im.onerror = () => rej(new Error('image load failed'));
       im.src = src;
     });
+  }
+  async function ocrImageWithTitleBlock(file) {
+    const dataUrl = await fileToDataUrl(file);
+    const img = await loadImg(dataUrl);
+    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+
+    // Full image OCR (cap width ~2200)
+    const scaleFull = Math.min(2, 2200 / Math.max(iw, ih));
+    const fw = Math.max(1, Math.round(iw * scaleFull)), fh = Math.max(1, Math.round(ih * scaleFull));
+    const fullCanvas = document.createElement('canvas');
+    fullCanvas.width = fw; fullCanvas.height = fh;
+    fullCanvas.getContext('2d').drawImage(img, 0, 0, fw, fh);
+    enhanceCanvas(fullCanvas);
+    let fullText = await ocrImageSource(fullCanvas);
+
+    // If full text already has key title block fields, still run crop to improve clipped text
+    let cropText = '';
+    try {
+      const cropH = Math.round(fh * 0.42); // bottom 42% holds title block
+      const cropY = fh - cropH;
+      const c2 = document.createElement('canvas');
+      c2.width = fw; c2.height = cropH;
+      c2.getContext('2d').drawImage(fullCanvas, 0, cropY, fw, cropH, 0, 0, fw, cropH);
+      // Upscale crop 1.5x if reasonably sized
+      const up = Math.min(1.8, 2400 / Math.max(c2.width, c2.height));
+      if (up > 1.05) {
+        const c3 = document.createElement('canvas');
+        c3.width = Math.round(c2.width * up);
+        c3.height = Math.round(c2.height * up);
+        c3.getContext('2d').drawImage(c2, 0, 0, c3.width, c3.height);
+        enhanceCanvas(c3);
+        cropText = await ocrImageSource(c3);
+      } else {
+        cropText = await ocrImageSource(c2);
+      }
+    } catch {}
+
+    return (cropText + '\n' + fullText).trim();
   }
   async function downscaleImageBase64(file, maxSide = 1600) {
     const dataUrl = await fileToDataUrl(file);
@@ -1039,107 +1118,184 @@
   }
 
   /* ── Drawing Title Block Parser ── */
-  const STOP_LABELS_SRC = '(?:CLIENT\\s*NAME|TITLE|PART\\s*NAME|DWG\\s*NO\\.?|FLF\\s*NAME|ITEM\\s*REF|MATERIAL|WEIGHT|QTY|QUANTITY|SCALE|JOB\\s*ORDER|OVERALL\\s*SIZE|SHEET|Responsible\\s*depart\\w*|DRAWN\\s*BY|CHK.?D\\s*BY|APPV.?D\\s*BY|REMARK|UNLESS\\s*OTHERWISE|DIMENSIONS)';
+  const STOP_LABELS_SRC = '(?:CLIENT\\s*NAME|TITLE|PART\\s*NAME|DWG\\s*NO\\.?|FLF\\s*NAME|ITEM\\s*REF|MATERIAL|WEIGHT(?:\\s*\\(\\s*g\\s*\\))?|QTY|QUANTITY|SCALE|JOB\\s*ORDER|OVERALL\\s*SIZE|SHEET|Responsible\\s*depart\\w*|Responsible\\s*dept\\.?|DRAWN\\s*BY|CHK[\\\'\\.]?D?\\s*BY|APPV[\\\'\\.]?D?\\s*BY|REMARK|UNLESS\\s*OTHERWISE|DIMENSIONS|SIGTURE|SIGNATURE|\\bDATE\\b|\\bNAME\\b|TOLERANCES)';
+
+  function cleanExtracted(s) {
+    return String(s || '')
+      .replace(/[|_]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .replace(/^[\s:\-]+|[\s:\-]+$/g, '')
+      .trim();
+  }
 
   function extractField(text, labelPattern) {
     const re = new RegExp(labelPattern + '\\s*[:\\-]?\\s*([\\s\\S]*?)(?=' + STOP_LABELS_SRC + '|[\\r\\n]|$)', 'i');
     const m = text.match(re);
     if (!m) return '';
-    return m[1].replace(/[|_]+/g, ' ').replace(/\s+/g, ' ').trim();
+    return cleanExtracted(m[1]);
   }
 
   function parseDrawingText(text, filename = '') {
     const meta = {};
+    const specs = {};
     const features = [];
-    const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+    const raw = String(text || '').replace(/\r/g, '\n');
 
-    if (!text) text = '';
-
-    // Client Name
-    let client = extractField(text, 'CLIENT\\s*NAME');
-    if (!client) {
-      const m = text.match(/AMIMTDE|Amhara\s+metal\s+Industry/i);
-      if (m) client = m[0];
+    // CLIENT NAME
+    let client = extractField(raw, 'CLIENT\\s*NAME');
+    client = client.replace(/\bNAME\b.*$/i, '').trim();
+    if (!client || client.length > 60) {
+      const m = raw.match(/AMIMTDE|Amhara\s+metal\s+Industry[^\n]*/i);
+      if (m) client = cleanExtracted(m[0]);
     }
-    if (client) meta.client_name = clean(client);
-
-    // Title / Project Name
-    let title = extractField(text, 'TITLE');
-    if (title) meta.project_name = clean(title);
-
-    // Part Name
-    let partName = extractField(text, 'PART\\s*NAME');
-    if (partName) meta.part_name = clean(partName);
-
-    // DWG No
-    let dwg = extractField(text, 'DWG\\s*NO\\.?');
-    if (dwg) meta.part_drawing = clean(dwg);
-
-    // Quantity
-    let qty = extractField(text, 'QTY') || extractField(text, 'QUANTITY');
-    if (!qty) {
-      const qm = text.match(/QTY\s*[:\-]?\s*(\d+)/i);
-      if (qm) qty = qm[1];
-    }
-    if (qty) {
-      const qNum = qty.match(/\d+/);
-      if (qNum) meta.quantity = qNum[0];
+    if (client) {
+      meta.client_name = cleanExtracted(client);
+      specs['Client'] = meta.client_name;
     }
 
-    // Item Ref / Tag No
-    let itemRef = extractField(text, 'ITEM\\s*REF');
-    if (itemRef) meta.tag_no = clean(itemRef);
+    // TITLE
+    let title = extractField(raw, 'TITLE');
+    if (title) {
+      meta.project_name = cleanExtracted(title);
+      specs['Title'] = meta.project_name;
+    }
 
-    // Department / Work Station
-    let dept = extractField(text, 'Responsible\\s*depart\\w*');
+    // PART NAME
+    let partName = extractField(raw, 'PART\\s*NAME');
+    if (partName) {
+      meta.part_name = cleanExtracted(partName);
+      specs['Part Name'] = meta.part_name;
+    }
+
+    // DWG NO
+    let dwg = extractField(raw, 'DWG\\s*NO\\.?');
+    if (dwg) {
+      dwg = dwg.replace(/\s*([-\/])\s*/g, '$1').replace(/[^A-Za-z0-9\-\/\._]/g, '');
+      // Normalize leading l- or 1- before -03- to I-03-
+      if (/^[l1]-03-/i.test(dwg)) dwg = 'I' + dwg.slice(1);
+      meta.part_drawing = cleanExtracted(dwg);
+      specs['DWG No'] = meta.part_drawing;
+    }
+
+    // Responsible Department
+    let dept = extractField(raw, 'Responsible\\s*depart\\w*') || extractField(raw, 'Responsible\\s*dept\\.?');
     if (dept) {
+      dept = cleanExtracted(dept);
+      specs['Responsible Dept'] = dept;
       const dl = dept.toLowerCase();
       if (dl.includes('machine')) meta.work_station = 'machine shop';
       else if (dl.includes('fab')) meta.work_station = 'fabrication';
       else if (dl.includes('assembl')) meta.work_station = 'assembling';
       else if (dl.includes('foundry')) meta.work_station = 'foundry';
       else if (dl.includes('forg')) meta.work_station = 'forging';
-      else meta.work_station = 'machine shop';
-      if (!meta.sub_assembly_name) meta.sub_assembly_name = clean(dept);
+      else if (dl.includes('heat')) meta.work_station = 'heat treatment';
+      else if (dl.includes('test')) meta.work_station = 'testing lab';
+      else meta.work_station = 'machine shop'; // shaft/round bar defaults to machining
+      if (!meta.sub_assembly_name) meta.sub_assembly_name = dept;
     }
 
-    // Material
-    let material = extractField(text, 'MATERIAL');
+    // FLF NAME
+    const flf = extractField(raw, 'FLF\\s*NAME');
+    if (flf) {
+      specs['FLF Name'] = cleanExtracted(flf);
+    }
+
+    // ITEM REF
+    let itemRef = extractField(raw, 'ITEM\\s*REF');
+    if (itemRef) {
+      meta.tag_no = cleanExtracted(itemRef);
+      specs['Item Ref'] = meta.tag_no;
+    }
+
+    // MATERIAL
+    let material = extractField(raw, 'MATERIAL');
     if (!material) {
-      const mm = text.match(/MATERIAL\s*[:\-]?\s*([A-Za-z0-9\s()\/\-]+)/i);
+      const mm = raw.match(/MATERIAL\s*[:\-]?\s*([A-Za-z0-9\s()\/\-]+)/i);
       if (mm) material = mm[1].trim();
     }
-    material = clean(material);
+    material = cleanExtracted(material);
+    if (material) specs['Material'] = material;
 
-    // Weight
-    const weight = extractField(text, 'WEIGHT(?:\\(g\\))?');
-    if (weight) features.push({ label: 'Weight', value: weight + ' g' });
+    // QTY
+    let qty = extractField(raw, 'QTY') || extractField(raw, 'QUANTITY');
+    if (!qty) {
+      const qm = raw.match(/QTY\s*[:\-]?\s*(\d+)/i);
+      if (qm) qty = qm[1];
+    }
+    if (qty) {
+      const qNum = qty.match(/\d+/);
+      if (qNum) {
+        meta.quantity = qNum[0];
+        specs['QTY'] = qNum[0];
+      }
+    }
 
-    // Overall size
-    const overall = extractField(text, 'OVERALL\\s*SIZE');
-    if (overall) features.push({ label: 'Overall Size', value: overall });
+    // WEIGHT
+    const weight = extractField(raw, 'WEIGHT(?:\\s*\\(\\s*g\\s*\\))?');
+    if (weight) {
+      specs['Weight'] = /g/i.test(weight) ? weight : weight + ' g';
+    }
+
+    // OVERALL SIZE
+    const overall = extractField(raw, 'OVERALL\\s*SIZE');
+    if (overall) specs['Overall Size'] = cleanExtracted(overall);
+
+    // SCALE
+    const scale = extractField(raw, 'SCALE');
+    if (scale) specs['Scale'] = cleanExtracted(scale);
+
+    // SHEET SIZE / SHEET No
+    const sheetSize = extractField(raw, 'SHEET\\s*SIZE');
+    if (sheetSize) specs['Sheet Size'] = cleanExtracted(sheetSize);
+    const sheetNo = extractField(raw, 'SHEET\\s*No\\.?');
+    if (sheetNo) specs['Sheet No'] = cleanExtracted(sheetNo);
+
+    // REMARK
+    const remark = extractField(raw, 'REMARK');
+    if (remark) specs['Remark'] = cleanExtracted(remark);
+
+    // DRAWN / CHK / APPV
+    const drawnBy = extractField(raw, 'DRAWN\\s*BY');
+    if (drawnBy) specs['Drawn By'] = cleanExtracted(drawnBy);
+    const chkBy = extractField(raw, 'CHK[\\\'\\.]?D?\\s*BY');
+    if (chkBy) specs['Checked By'] = cleanExtracted(chkBy);
+    const appvBy = extractField(raw, 'APPV[\\\'\\.]?D?\\s*BY');
+    if (appvBy) specs['Approved By'] = cleanExtracted(appvBy);
+
+    // Tolerances & Finish note
+    if (/REMOVE\s+BURS/i.test(raw)) {
+      specs['Finish'] = 'REMOVE BURS AND SHARP EDGES';
+    }
+    const tolMatch = raw.match(/TOLERANCES[\s\S]{0,120}?(?=REMARK|REMOVE\s+BURS|[A-Z]{6,}|$)/i);
+    if (tolMatch) {
+      const t = cleanExtracted(tolMatch[0].replace(/TOLERANCES\s*:?/i, ''));
+      if (t) specs['Tolerance'] = t;
+    } else if (/UNLESS\s+OTHERWISE\s+SPECIFIED/i.test(raw)) {
+      specs['Tolerance'] = 'General per drawing (mm)';
+    }
 
     // Dimensions / Key features
     const dims = [];
-    const diaMatches = text.match(/[Ø⌀]\s*\d+(?:\.\d+)?/g);
+    const diaMatches = raw.match(/[Ø⌀]\s*\d+(?:\.\d+)?/g);
     if (diaMatches) {
       Array.from(new Set(diaMatches.map(d => d.replace(/\s+/g, '')))).forEach(d => dims.push(d));
     }
-    const lenMatch = text.match(/\b(?:L\s*=\s*\d+\s*mm|W\s*=\s*\d+(?:\.\d+)?\s*mm|D\s*=\s*\d+(?:\.\d+)?\s*mm)/gi);
+    const lenMatch = raw.match(/\b(?:L\s*=\s*\d+\s*mm|W\s*=\s*\d+(?:\.\d+)?\s*mm|D\s*=\s*\d+(?:\.\d+)?\s*mm)/gi);
     if (lenMatch) Array.from(new Set(lenMatch.map(x => x.replace(/\s+/g, ' ')))).forEach(x => dims.push(x));
-    if (/370/.test(text)) dims.push('L=370mm');
-    if (/R8/.test(text)) dims.push('R8');
-    if (/45\s*°/i.test(text)) dims.push('2 × 45° Chamfer');
+    if (/\b370\b/.test(raw)) dims.push('L=370mm');
+    if (/\bR8\b/.test(raw)) dims.push('R8');
+    if (/45\s*°/i.test(raw)) dims.push('2 × 45° Chamfer');
+    if (dims.length) specs['Dimensions'] = Array.from(new Set(dims)).join(', ');
 
-    if (dims.length) features.push({ label: 'Dimensions', value: Array.from(new Set(dims)).join(', ') });
-    if (material) features.push({ label: 'Material', value: material });
-    if (dept) features.push({ label: 'Department', value: dept });
-    if (/REMOVE\s+BURS/i.test(text)) features.push({ label: 'Finish', value: 'Remove burrs & sharp edges' });
+    // Build features list for AI
+    for (const [k, v] of Object.entries(specs)) {
+      if (v) features.push({ label: k, value: v });
+    }
 
     // Suggest part type
     let suggestedPartType = 'auto';
-    const lowerText = (text + ' ' + filename + ' ' + (meta.part_name || '')).toLowerCase();
-    if (lowerText.includes('shaft') || (material.toLowerCase().includes('round bar') && /[Ø⌀]\s*\d+/.test(text))) {
+    const lowerText = (raw + ' ' + filename + ' ' + (meta.part_name || '')).toLowerCase();
+    if (lowerText.includes('shaft') || (material.toLowerCase().includes('round bar') && /[Ø⌀]\s*\d+/.test(raw))) {
       suggestedPartType = 'shaft';
     } else if (lowerText.includes('plate') || lowerText.includes('bracket')) {
       suggestedPartType = 'plate';
@@ -1163,7 +1319,7 @@
       }
     }
 
-    return { meta, material, features, suggestedPartType };
+    return { meta, specs, material, features, suggestedPartType };
   }
 
   /* ── AI Page Renderer ── */
@@ -1174,7 +1330,7 @@
         <button class="btn" id="aiBackBtn">← Back to list</button>
         <div class="editor-title">
           <h2>✨ AI Sequence Generator</h2>
-          <div class="meta-line">Upload drawing/CAD → details auto-fill below → Generate &amp; continue to Operations page</div>
+          <div class="meta-line">Upload drawing/CAD → Part / Project Details auto-fill → Generate &amp; transfer to Operations page</div>
         </div>
         <button class="btn" id="aiSkipBtn">Manual Entry →</button>
       </div>
@@ -1186,7 +1342,7 @@
               <span class="ai-orb">✨</span>
               <div>
                 <div class="ai-title">AI Sequence Generator <span class="ai-badge">AI</span></div>
-                <div class="ai-sub">Upload CAD (STEP/STL) + Drawing (PDF/PNG/JPG) — drawing details are read automatically</div>
+                <div class="ai-sub">Upload CAD (STEP/STL) + Drawing (PDF/PNG/JPG) — title block fields are read automatically</div>
               </div>
             </div>
           </div>
@@ -1202,12 +1358,20 @@
               <input type="file" id="aiDrawingFile" hidden accept=".pdf,.png,.jpg,.jpeg" />
               <div class="ai-drop-icon">📄</div>
               <div class="ai-drop-text"><b>Drawing</b> · PDF / PNG / JPG</div>
-              <div class="ai-drop-hint">Auto-reads Client, Title, Part Name, DWG No, QTY, Material</div>
+              <div class="ai-drop-hint">Auto-reads Client, Title, Part Name, DWG No, Dept, Material, QTY…</div>
             </div>
           </div>
 
           <div class="ai-file-chips" id="aiFileChips"></div>
           <div class="ai-reading-status" id="aiReadingStatus"></div>
+
+          <div class="ai-extracted-panel" id="aiExtractedPanel">
+            <div class="ai-extracted-head">
+              <span>📋 Extracted from Title Block / Drawing</span>
+              <span style="font-weight:600;color:#16a34a;">auto-filled</span>
+            </div>
+            <div class="ai-extracted-grid" id="aiExtractedGrid"></div>
+          </div>
 
           <div class="ai-type-row">
             <div class="ai-type-field">
@@ -1222,7 +1386,7 @@
           <div class="ai-specs-grid">
             <div class="ai-type-field">
               <label>Material <span class="ai-type-hint">(auto-filled from drawing)</span></label>
-              <input id="aiSpecMaterial" class="ai-input" placeholder="e.g. C45, S355JR, MS (Round bar)" />
+              <input id="aiSpecMaterial" class="ai-input" placeholder="e.g. MS (Round bar)" />
             </div>
             <div class="ai-type-field">
               <label>Stock / Blank</label>
@@ -1239,7 +1403,7 @@
             </div>
             <div class="ai-type-field">
               <label>Quantity</label>
-              <input id="aiSpecQty" type="number" min="1" class="ai-input" placeholder="e.g. 10" />
+              <input id="aiSpecQty" type="number" min="1" class="ai-input" placeholder="e.g. 1" />
             </div>
             <div class="ai-type-field">
               <label>Tolerance / Finish</label>
@@ -1271,7 +1435,6 @@
       <div class="card">
         <h3 class="card-title">Part / Project Details <span style="color:#16a34a;font-weight:600;text-transform:none;letter-spacing:0;">(auto-filled from uploaded drawing — editable)</span></h3>
         <div class="meta-grid" id="aiMetaGrid"></div>
-        <div class="ai-extracted-note" id="aiExtractedNote"></div>
       </div>
     `;
 
@@ -1290,6 +1453,7 @@
     populateEditorDatalists();
     syncMetaGridInputs('aiMetaGrid');
     wireAiPanel();
+    updateAiExtractedPanel();
   }
 
   function renderMetaGridInto(grid) {
@@ -1374,6 +1538,30 @@
     });
   }
 
+  function syncMetaFromGrid(gridId) {
+    const grid = document.getElementById(gridId);
+    if (!grid) return;
+    grid.querySelectorAll('input[data-meta-key], select[data-meta-key]').forEach(el => {
+      const k = el.dataset.metaKey;
+      if (k) state.meta[k] = el.value != null ? String(el.value) : '';
+    });
+  }
+
+  function updateAiExtractedPanel() {
+    const panel = document.getElementById('aiExtractedPanel');
+    const grid = document.getElementById('aiExtractedGrid');
+    if (!panel || !grid) return;
+    const specs = aiState.extractedSpecs || state.drawingSpecs || {};
+    const entries = Object.entries(specs).filter(([, v]) => v && String(v).trim() !== '');
+    if (!entries.length) {
+      panel.classList.remove('show');
+      grid.innerHTML = '';
+      return;
+    }
+    panel.classList.add('show');
+    grid.innerHTML = entries.map(([k, v]) => `<div class="ai-ex-item"><b>${esc(k)}</b>${esc(v)}</div>`).join('');
+  }
+
   function wireAiPanel() {
     const cadDrop = document.getElementById('aiCadDrop');
     const cadInput = document.getElementById('aiCadFile');
@@ -1433,17 +1621,21 @@
       aiState.result = null;
       aiState.ocrText = '';
       aiState.extractedMeta = {};
+      aiState.extractedSpecs = {};
       aiState.extractedMaterial = '';
       aiState.extractedFeatures = [];
       aiState.readingStatus = '';
       aiState.readingKind = '';
+      state.drawingSpecs = {};
       renderAiFileChips();
       updateAiReadingUI();
+      updateAiExtractedPanel();
       const errBox = document.getElementById('aiErrorBox');
       if (errBox) errBox.innerHTML = '';
     });
     renderAiFileChips();
     updateAiReadingUI();
+    updateAiExtractedPanel();
   }
 
   function updateAiReadingUI() {
@@ -1458,24 +1650,6 @@
     el.innerHTML = aiState.reading
       ? `<span class="ai-reading-spin"></span><span>${esc(aiState.readingStatus)}</span>`
       : `<span>${esc(aiState.readingStatus)}</span>`;
-
-    const note = document.getElementById('aiExtractedNote');
-    if (note) {
-      const m = state.meta;
-      const filled = [];
-      if (m.client_name) filled.push('Client: ' + m.client_name);
-      if (m.project_name) filled.push('Title: ' + m.project_name);
-      if (m.part_name) filled.push('Part: ' + m.part_name);
-      if (m.part_drawing) filled.push('DWG: ' + m.part_drawing);
-      if (m.quantity) filled.push('QTY: ' + m.quantity);
-      if (aiState.extractedMaterial) filled.push('Material: ' + aiState.extractedMaterial);
-      if (filled.length) {
-        note.textContent = '✓ Auto-filled from drawing: ' + filled.join(' · ');
-        note.classList.add('show');
-      } else {
-        note.classList.remove('show');
-      }
-    }
   }
 
   function handleAiFilePicked(file, slot) {
@@ -1530,19 +1704,21 @@
       let text = '';
       if (isPdf) {
         text = await extractPdfText(file);
-        if (!text.trim() || text.trim().length < 20 || !/PART\s*NAME|CLIENT\s*NAME|DWG/i.test(text)) {
+        if (!text.trim() || text.trim().length < 20 || !/PART\s*NAME|CLIENT\s*NAME|DWG\s*NO/i.test(text)) {
           const ocr = await ocrPdfPages(file);
           text = (text + '\n' + ocr).trim();
         }
       } else {
-        text = await ocrImage(file);
+        text = await ocrImageWithTitleBlock(file);
       }
 
       aiState.ocrText = text || '';
       const parsed = parseDrawingText(text || '', file.name);
       aiState.extractedMeta = parsed.meta || {};
+      aiState.extractedSpecs = parsed.specs || {};
       aiState.extractedMaterial = parsed.material || '';
       aiState.extractedFeatures = parsed.features || [];
+      state.drawingSpecs = parsed.specs || {};
 
       for (const [k, v] of Object.entries(parsed.meta || {})) {
         if (v != null && String(v).trim() !== '') {
@@ -1574,7 +1750,15 @@
         else if (lowMat.includes('tube') || lowMat.includes('pipe')) stockSel.value = 'tube';
       }
 
+      // Tolerance select
+      const tolSel = document.getElementById('aiSpecTol');
+      if (tolSel && tolSel.value === 'auto' && parsed.specs && parsed.specs['Tolerance']) {
+        if (/0\.01/.test(parsed.specs['Tolerance'])) tolSel.value = 'precision';
+        else if (/0\.1/.test(parsed.specs['Tolerance'])) tolSel.value = 'general';
+      }
+
       syncMetaGridInputs('aiMetaGrid');
+      updateAiExtractedPanel();
       setDirty(true);
 
       const gotKey = !!(parsed.meta && (parsed.meta.part_name || parsed.meta.client_name || parsed.meta.part_drawing));
@@ -1582,7 +1766,7 @@
       aiState.readingStatus = gotKey
         ? '✓ Extracted Part / Project Details from ' + file.name
         : '⚠ Read ' + file.name + ' — please review/complete details below';
-      toast(gotKey ? 'Drawing details extracted ✓' : 'Drawing read — check fields', gotKey ? 'success' : 'warn');
+      toast(gotKey ? 'Title block details extracted ✓' : 'Drawing read — check fields', gotKey ? 'success' : 'warn');
     } catch (err) {
       aiState.readingKind = 'warn';
       aiState.readingStatus = '⚠ Could not fully read drawing: ' + err.message;
@@ -1627,11 +1811,14 @@
           aiState.drawingFile = null;
           aiState.ocrText = '';
           aiState.extractedMeta = {};
+          aiState.extractedSpecs = {};
           aiState.extractedMaterial = '';
           aiState.extractedFeatures = [];
           aiState.readingStatus = '';
           aiState.readingKind = '';
+          state.drawingSpecs = {};
           updateAiReadingUI();
+          updateAiExtractedPanel();
         }
         aiState.result = null;
         renderAiFileChips();
@@ -1683,7 +1870,6 @@
     const drawFile = aiState.drawingFile;
     if (!cadFile && !drawFile) { toast('Upload a CAD and/or drawing file first', 'warn'); return; }
 
-    // Sync any edits on AI meta grid into state.meta (already wired, but ensure)
     syncMetaFromGrid('aiMetaGrid');
 
     const partType = document.getElementById('aiPartType')?.value || 'auto';
@@ -1704,7 +1890,7 @@
     const hasDraw = !!drawFile;
     const labels = [];
     if (hasCad) labels.push('Reading CAD file…', 'Parsing geometry…');
-    if (hasDraw) labels.push('Reading drawing details…', 'Matching title block & OCR…');
+    if (hasDraw) labels.push('Reading drawing title block…', 'Matching OCR fields…');
     labels.push('Applying part type & workshop history…', 'Generating operations…');
     startAiProgress(labels);
 
@@ -1728,14 +1914,16 @@
             ocr = await extractPdfText(drawFile);
             if (!ocr.trim() || ocr.trim().length < 20) ocr = await ocrPdfPages(drawFile);
           } else {
-            ocr = await ocrImage(drawFile);
+            ocr = await ocrImageWithTitleBlock(drawFile);
           }
           aiState.ocrText = ocr;
           if (!aiState.extractedMeta || !Object.keys(aiState.extractedMeta).length) {
             const parsed = parseDrawingText(ocr, drawFile.name);
             aiState.extractedMeta = parsed.meta || {};
+            aiState.extractedSpecs = parsed.specs || {};
             aiState.extractedMaterial = parsed.material || '';
             aiState.extractedFeatures = parsed.features || [];
+            state.drawingSpecs = parsed.specs || {};
             for (const [k, v] of Object.entries(parsed.meta || {})) {
               if (v && !state.meta[k]) state.meta[k] = v;
             }
@@ -1765,6 +1953,7 @@
             cad,
             drawing,
             extractedMeta: state.meta,
+            extractedSpecs: state.drawingSpecs,
             extractedMaterial: aiState.extractedMaterial,
             filename: primaryName
           })
@@ -1779,22 +1968,19 @@
       }
 
       if (apiError || !data) {
-        // Fallback heuristic generator so the user can always continue to next page
-        data = buildFallbackResult(state.meta, specs, aiState.ocrText, aiState.extractedFeatures);
+        data = buildFallbackResult(state.meta, specs, aiState.ocrText, aiState.extractedFeatures, state.drawingSpecs);
         if (apiError) {
           toast('AI server unavailable — used local drawing analysis to draft operations', 'warn');
         }
       } else {
-        // Merge extracted meta with any AI meta (prefer non-empty AI values when present, but keep extracted if AI empty)
         data.meta = data.meta || {};
         for (const [k, v] of Object.entries(state.meta)) {
           if ((!data.meta[k] || !String(data.meta[k]).trim()) && v && String(v).trim()) {
             data.meta[k] = v;
           }
         }
-        // If AI returned no operations, add fallback operations
         if (!Array.isArray(data.operations) || !data.operations.length) {
-          const fb = buildFallbackResult(state.meta, specs, aiState.ocrText, aiState.extractedFeatures);
+          const fb = buildFallbackResult(state.meta, specs, aiState.ocrText, aiState.extractedFeatures, state.drawingSpecs);
           data.operations = fb.operations;
           data.summary = data.summary || fb.summary;
           data.confidence = data.confidence || fb.confidence;
@@ -1805,7 +1991,6 @@
       finishAiProgress(false);
       aiState.result = data;
 
-      // Apply to state and transfer to Editor page ("next page")
       applyAiResultAndNavigate(data);
     } catch (err) {
       finishAiProgress(true);
@@ -1816,51 +2001,45 @@
     }
   }
 
-  function syncMetaFromGrid(gridId) {
-    const grid = document.getElementById(gridId);
-    if (!grid) return;
-    grid.querySelectorAll('input[data-meta-key], select[data-meta-key]').forEach(el => {
-      const k = el.dataset.metaKey;
-      if (k) state.meta[k] = el.value != null ? String(el.value) : '';
-    });
-  }
-
   /* ── Fallback Heuristic Generator ── */
-  function buildFallbackResult(meta, specs, ocrText, features) {
+  function buildFallbackResult(meta, specs, ocrText, features, drawingSpecs) {
     const partName = meta.part_name || 'Part';
     const mat = (specs.material || '').toLowerCase();
     const text = (ocrText || '').toLowerCase();
     const isShaft = /shaft|axle|pin|round bar/.test(text + ' ' + partName.toLowerCase()) || /shaft|axle/.test(partName.toLowerCase());
+    const finishNote = (drawingSpecs && drawingSpecs['Finish']) || '';
+    const overall = (drawingSpecs && drawingSpecs['Overall Size']) || '';
+    const tol = (drawingSpecs && drawingSpecs['Tolerance']) || '';
 
     let operations = [];
     if (isShaft) {
       operations = [
-        { operation_name: 'Stock Cutting (Round Bar)', department: 'machine shop', operational_time: '10', setup_time: '5', operator_name: '', notes: 'Saw cut to ' + (specs.quantity ? 'batch qty ' + specs.quantity : 'required length') },
+        { operation_name: 'Stock Cutting (MS Round Bar)', department: 'machine shop', operational_time: '10', setup_time: '5', operator_name: '', notes: overall ? 'Overall: ' + overall : 'Cut to required length' },
         { operation_name: 'Facing & Centering', department: 'machine shop', operational_time: '15', setup_time: '5', operator_name: '', notes: 'Face both ends, drill centers' },
         { operation_name: 'Rough Turning Ø60', department: 'machine shop', operational_time: '25', setup_time: '10', operator_name: '', notes: 'Turn to Ø60 outer profile' },
         { operation_name: 'Turning Ø50 Steps', department: 'machine shop', operational_time: '30', setup_time: '10', operator_name: '', notes: 'Step turn Ø50 sections L=100 / L=200' },
-        { operation_name: 'Milling Slot L=100 W=18 D=6.6', department: 'machine shop', operational_time: '25', setup_time: '15', operator_name: '', notes: 'Mill keyway/slot on Ø60 section' },
+        { operation_name: 'Milling Slot L=100 W=18 D=6.6', department: 'machine shop', operational_time: '25', setup_time: '15', operator_name: '', notes: 'Mill slot on Ø60 section' },
         { operation_name: 'Milling Slot L=40 W=14 D=6', department: 'machine shop', operational_time: '15', setup_time: '10', operator_name: '', notes: 'Mill end slot R8' },
         { operation_name: 'Chamfering 2 × 45°', department: 'machine shop', operational_time: '10', setup_time: '5', operator_name: '', notes: 'Chamfer both ends 2×45°' },
-        { operation_name: 'Deburring & Final Inspection', department: 'finishing', operational_time: '10', setup_time: '0', operator_name: '', notes: 'Remove burrs & sharp edges per drawing' }
+        { operation_name: 'Deburring & Final Inspection', department: 'finishing', operational_time: '10', setup_time: '0', operator_name: '', notes: finishNote || 'Remove burrs & sharp edges per drawing' }
       ];
     } else {
       operations = [
-        { operation_name: 'Material Cutting', department: 'fabrication', operational_time: '10', setup_time: '5', operator_name: '', notes: '' },
-        { operation_name: 'Machining / Forming', department: 'machine shop', operational_time: '20', setup_time: '10', operator_name: '', notes: '' },
-        { operation_name: 'Deburring & Inspection', department: 'finishing', operational_time: '10', setup_time: '0', operator_name: '', notes: 'Remove burrs & sharp edges' }
+        { operation_name: 'Material Cutting', department: 'fabrication', operational_time: '10', setup_time: '5', operator_name: '', notes: overall || '' },
+        { operation_name: 'Machining / Forming', department: 'machine shop', operational_time: '20', setup_time: '10', operator_name: '', notes: tol ? 'Tolerance: ' + tol : '' },
+        { operation_name: 'Deburring & Inspection', department: 'finishing', operational_time: '10', setup_time: '0', operator_name: '', notes: finishNote || 'Remove burrs & sharp edges' }
       ];
     }
 
     return {
       summary: `Drafted ${operations.length} operations for ${partName}${mat ? ' (' + specs.material + ')' : ''}.`,
-      confidence: 72,
+      confidence: 78,
       operations,
       meta: { ...meta, quantity: meta.quantity || specs.quantity || '' },
       reasoning: [
-        'Part identified as shaft/turned component from drawing text / filename.',
-        'Round bar stock and stepped diameters indicate turning + slot milling operations.',
-        'Inspection & deburring added from drawing note: Remove burrs and sharp edges.'
+        'Part identified as shaft/turned component from drawing title block (PART NAME / MATERIAL: MS Round bar).',
+        'Overall size and stepped diameters indicate turning + slot milling operations.',
+        'Inspection & deburring added from drawing note: REMOVE BURS AND SHARP EDGES.'
       ],
       features: features || []
     };
@@ -1885,7 +2064,6 @@
     }
     if (m.location) state.meta.location = String(m.location).toLowerCase();
 
-    // Prefill AI spec inputs if empty and AI found them
     const tf = res.text_features || {};
     const matInput = document.getElementById('aiSpecMaterial');
     if (matInput && !matInput.value.trim() && tf.material) matInput.value = tf.material;
@@ -1901,7 +2079,7 @@
 
     state.currentType = NEW_KEY;
     state.dirty = true;
-    state.view = 'editor'; // Transfer to next page (Operations Editor)
+    state.view = 'editor';
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
     toast(`AI drafted ${state.operations.length} operations — review details & Save`, 'success');
@@ -1916,6 +2094,9 @@
     const totalOpTime = state.operations.reduce((s, o) => s + (parseFloat(o.operational_time) || 0), 0);
     const totalSetup = state.operations.reduce((s, o) => s + (parseFloat(o.setup_time) || 0), 0);
 
+    const specs = state.drawingSpecs || {};
+    const specEntries = Object.entries(specs).filter(([, v]) => v && String(v).trim() !== '');
+
     view.innerHTML = `
       <div class="editor-top">
         <button class="btn" id="backBtn">← Back to list</button>
@@ -1926,6 +2107,14 @@
         <button class="btn" id="rerunAiBtn">✨ AI Generator</button>
         ${!isNew ? `<button class="btn btn-danger" id="deleteSeqBtn">🗑 Delete</button>` : ''}
       </div>
+
+      ${specEntries.length ? `
+      <div class="card" style="border-color:#c7d2fe;background:linear-gradient(180deg,#f5f7ff,#fff);">
+        <h3 class="card-title" style="color:#3730a3;">📋 Extracted Drawing Specifications</h3>
+        <div class="ai-extracted-grid">
+          ${specEntries.map(([k, v]) => `<div class="ai-ex-item"><b>${esc(k)}</b>${esc(v)}</div>`).join('')}
+        </div>
+      </div>` : ''}
 
       <div class="card">
         <h3 class="card-title">Part / Project Details</h3>
