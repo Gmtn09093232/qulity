@@ -290,7 +290,7 @@ app.get('/up',     (req, res) => res.sendFile(path.join(__dirname, 'up.html')));
 app.get('/tools',  (req, res) => res.sendFile(path.join(__dirname, 'tools.html')));
 app.get('/dash',   (req, res) => res.sendFile(path.join(__dirname, 'dash.html')));
 app.get('/opr',    (req, res) => res.sendFile(path.join(__dirname, 'opr.html')));
-
+app.get('/ai',    (req, res) => res.sendFile(path.join(__dirname, 'ai.html')));
 // ═══════════════════════════════════════════════════════════════════════════
 // INSPECTIONS
 // ═══════════════════════════════════════════════════════════════════════════
