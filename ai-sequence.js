@@ -1,13 +1,19 @@
 'use strict';
 
 /* ═══════════════════════════════════════════════════════════════════
-   ai-sequence.js
-   - Part type hint (user-selected)
-   - User specs (material, stock, qty, tolerance, heat treatment, welding)
-   - Dual input: CAD (STEP/STL) + Drawing (PDF text / image vision)
-   - Workshop history few-shot (blends names/times with saved sequences)
-   - Confidence breakdown
+   ai-sequence.js  (v2 — with Gold Training Example Support)
+   ─────────────────────────────────────────────────────────────────
+   New in v2:
+   • Loads gold examples from disk (JSON file written by training studio)
+   • Gold examples are prioritized over workshop history in blending
+   • Gold examples are marked `is_gold: true` in the LLM payload so the
+     model follows them closely
+   • Graceful fallback: if no gold file and no LLM key → deterministic
+     rules still work, using workshop history alone
    ═══════════════════════════════════════════════════════════════════ */
+
+const fs   = require('fs');
+const path = require('path');
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const r05 = v => Math.round(v * 2) / 2;
@@ -73,6 +79,51 @@ function normalizePartType(raw) {
   return PART_TYPE_MAP[k] ? k : 'auto';
 }
 function partTypeInfo(raw) { return PART_TYPE_MAP[normalizePartType(raw)] || PART_TYPE_MAP.auto; }
+
+/* ─────────────────────────── Gold Example Loading ────────────────── */
+
+function loadGoldExamples() {
+  const filePath = process.env.TRAINING_EXAMPLES_PATH
+    || path.join(process.cwd(), 'data', 'training-examples.json');
+  try {
+    if (!fs.existsSync(filePath)) return [];
+    const raw = fs.readFileSync(filePath, 'utf8');
+    const data = JSON.parse(raw);
+    const arr = Array.isArray(data) ? data : (data.examples || []);
+    return arr
+      .filter(e => (e.quality_score || 0) >= 4)
+      .map(normalizeTrainingExample)
+      .filter(e => e && e.operations.length);
+  } catch (err) {
+    console.warn('[ai-sequence] Could not load gold examples:', err.message);
+    return [];
+  }
+}
+
+function normalizeTrainingExample(e) {
+  const input   = e.input || {};
+  const output  = e.output || {};
+  const specs   = input.drawing_specs || {};
+  const partName = input.part_name || e.part_name || specs['Part Name'] || '';
+  const material = input.material || specs.Material || specs['Material'] || e.material || '';
+  const ops = (output.operations || e.operations || []).map(o => ({
+    operation_name:   o.operation_name || '',
+    operational_time: pnum(o.operational_time),
+    setup_time:       pnum(o.setup_time),
+    department:       o.department || '',
+    notes:            o.notes || ''
+  })).filter(o => o.operation_name);
+  if (!ops.length) return null;
+  return {
+    part_name: partName,
+    part_type: e.part_type || 'auto',
+    material,
+    operations: ops,
+    quality_score: e.quality_score || 5,
+    drawing_specs: specs,
+    is_gold: true
+  };
+}
 
 /* ─────────────────────────── STEP parser ─────────────────────────── */
 
@@ -505,7 +556,6 @@ function classify(geo, tf, partTypeRaw) {
   if (tf.keywords.includes('bushing')) { scores.bushing += 3; reasons.push('Drawing keyword: bushing/sleeve/ring'); }
   if (tf.keywords.includes('housing')) { scores.housing += 2; reasons.push('Drawing keyword: housing/casing'); }
 
-  // User stock type hints
   const st = tf.userStockType;
   if (st && st !== 'auto') {
     if (st === 'round_bar' || st === 'round bar') { scores.shaft += 4; reasons.push('User stock type: Round Bar → turned shaft'); }
@@ -517,7 +567,6 @@ function classify(geo, tf, partTypeRaw) {
     else if (st === 'forging') { scores.shaft += 1; scores.complex += 1; reasons.push('User stock type: Forging → machined forging'); }
   }
 
-  // User part-type prior
   let matchedHint = false;
   if (hintKey !== 'auto' && hintInfo.kind) {
     const boost = hintInfo.boost || 6;
@@ -803,35 +852,69 @@ const KIND_OP_TOKENS = {
   housing: ['milling', 'boring', 'drilling', 'tapping', 'facing']
 };
 
-function findRelevantExamples(examples, kindInfo, textF) {
-  if (!examples || !examples.length) return [];
+/* ─────────────────────────── UPDATED: gold-aware example finding ──── */
+
+function findRelevantExamples(examples, kindInfo, textF, goldExamples = []) {
+  const combined = [
+    ...goldExamples.map(e => ({ ...e, is_gold: true })),
+    ...(examples || []).map(e => ({ ...e, is_gold: false }))
+  ];
+  if (!combined.length) return [];
+
   const targetTokens = new Set(KIND_OP_TOKENS[kindInfo.kind] || []);
   const partNameNorm = norm(textF.partName || '');
-  const scored = examples.map(ex => {
+  const materialNorm = norm(textF.material || '');
+  const dimsNorm = norm(textF.dimensionsText || '');
+
+  const scored = combined.map(ex => {
     let score = 0;
     const opTokens = new Set();
     for (const op of ex.operations || []) tokenizeOp(op.operation_name).forEach(t => opTokens.add(t));
     for (const t of targetTokens) if (opTokens.has(t)) score += 2;
     if (partNameNorm && ex.part_name && norm(ex.part_name).includes(partNameNorm)) score += 6;
+    if (materialNorm && ex.material && norm(ex.material).includes(materialNorm)) score += 4;
+    if (materialNorm && ex.material && norm(ex.material).includes('round bar') && materialNorm.includes('round bar')) score += 3;
+    if (dimsNorm && ex.drawing_specs?.Dimensions && norm(ex.drawing_specs.Dimensions).includes(dimsNorm)) score += 3;
+    if (ex.is_gold) score += 5;
     return { ex, score };
   }).sort((a, b) => b.score - a.score);
-  return scored.filter(s => s.score > 0).slice(0, 4).map(s => ({ ...s.ex, score: s.score }));
+
+  return scored.filter(s => s.score > 0).slice(0, 5).map(s => ({ ...s.ex, score: s.score }));
 }
 
+/* ─────────────────────────── UPDATED: gold-aware blending ─────────── */
+
 function blendWithExamples(ops, examples) {
-  if (!examples || !examples.length) return { ops, matched: false };
+  if (!examples || !examples.length) return { ops, matched: false, goldMatched: 0 };
   let matched = false;
+  let goldMatched = 0;
   const exOps = [];
-  for (const ex of examples) for (const op of ex.operations || []) exOps.push(op);
+  for (const ex of examples) {
+    for (const op of ex.operations || []) exOps.push({ ...op, _is_gold: !!ex.is_gold });
+  }
 
   const out = ops.map(op => {
     let best = null, bestSim = 0;
     for (const eo of exOps) {
       const sim = opSimilarity(op.operation_name, eo.operation_name);
-      if (sim > bestSim) { bestSim = sim; best = eo; }
+      const boosted = eo._is_gold ? sim + 0.1 : sim;
+      if (boosted > bestSim) { bestSim = boosted; best = eo; }
     }
+
     if (best && bestSim >= 0.45) {
       matched = true;
+      const isGold = !!best._is_gold;
+      if (isGold && bestSim >= 0.55) {
+        // Adopt gold directly — its times and name are authoritative
+        goldMatched++;
+        return {
+          ...op,
+          operation_name: best.operation_name || op.operation_name,
+          operational_time: best.operational_time > 0 ? r05(best.operational_time) : op.operational_time,
+          setup_time: best.setup_time >= 0 ? r05(best.setup_time) : op.setup_time,
+          department: best.department || op.department
+        };
+      }
       const newName = (bestSim >= 0.6 && best.operation_name) ? best.operation_name : op.operation_name;
       let opTime = op.operational_time, setupTime = op.setup_time, dept = op.department;
       if (bestSim >= 0.75 && best.operational_time > 0) {
@@ -843,7 +926,7 @@ function blendWithExamples(ops, examples) {
     }
     return op;
   });
-  return { ops: out, matched };
+  return { ops: out, matched, goldMatched };
 }
 
 /* ─────────────────────────── Feature chips / reasoning ───────────── */
@@ -881,7 +964,7 @@ function buildFeatureChips(geo, tf, kindInfo) {
   return chips;
 }
 
-function buildReasoning(geo, tf, kindInfo, historyMatched, examplesUsed) {
+function buildReasoning(geo, tf, kindInfo, historyMatched, examplesUsed, goldMatched) {
   const out = [];
   if (kindInfo.hintKey !== 'auto') {
     out.push(`Part type selected by user: "${kindInfo.hintLabel}"${kindInfo.matchedHint ? ' — matches file features (high confidence)' : ' — applied as strong prior'}`);
@@ -910,7 +993,11 @@ function buildReasoning(geo, tf, kindInfo, historyMatched, examplesUsed) {
   if (tf.coating) out.push(`Coating: ${tf.coating}`);
   if (tf.welding) out.push('Weld callout found → joining operation included');
   if (tf.tightTol) out.push('Tight tolerance / fine finish → grinding or precision finishing included');
-  if (historyMatched) out.push(`Blended operation names/times with ${examplesUsed?.length || 1} workshop example(s)${examplesUsed?.length ? ': ' + examplesUsed.join(', ') : ''}`);
+  if (goldMatched > 0) {
+    out.push(`Adopted ${goldMatched} operation(s) directly from gold training example(s): ${examplesUsed.slice(0, 3).join(', ')}`);
+  } else if (historyMatched) {
+    out.push(`Blended operation names/times with ${examplesUsed?.length || 1} workshop example(s)${examplesUsed?.length ? ': ' + examplesUsed.join(', ') : ''}`);
+  }
   return out;
 }
 
@@ -929,7 +1016,7 @@ function buildSummary(kindInfo, geo, tf, nOps) {
   return `${bits.join(' · ')} → drafted ${nOps} operation${nOps === 1 ? '' : 's'}.`;
 }
 
-function computeConfidence(geo, tf, kindInfo, historyMatched) {
+function computeConfidence(geo, tf, kindInfo, historyMatched, goldMatched) {
   const breakdown = [];
 
   let cadScore = 0, cadMax = 50;
@@ -961,8 +1048,9 @@ function computeConfidence(geo, tf, kindInfo, historyMatched) {
   breakdown.push({ label: 'Part type hint', score: hintScore, max: hintMax, tip: kindInfo.hintKey === 'auto' ? 'Select Part Type to boost' : '' });
 
   let histScore = 0, histMax = 15;
-  if (historyMatched) histScore = 15;
-  breakdown.push({ label: 'Workshop history', score: histScore, max: histMax, tip: historyMatched ? '' : 'No similar saved sequence found yet' });
+  if (goldMatched > 0) histScore = 15;
+  else if (historyMatched) histScore = 10;
+  breakdown.push({ label: 'Training / workshop', score: histScore, max: histMax, tip: historyMatched ? '' : 'No similar saved sequence or gold example matched yet' });
 
   const base = 25;
   const raw = base + cadScore + drawScore + hintScore + histScore;
@@ -1085,6 +1173,27 @@ Use null/empty when not shown.`;
 }
 
 async function refineOpsWithLLM({ kindInfo, geo, textF, ops, filename, examples, userSpecs }) {
+  const goldEx = (examples || []).filter(e => e.is_gold).map(e => ({
+    part_name: e.part_name,
+    is_gold: true,
+    operations: (e.operations || []).map(o => ({
+      operation_name: o.operation_name,
+      operational_time: o.operational_time,
+      setup_time: o.setup_time,
+      department: o.department
+    }))
+  }));
+  const recentEx = (examples || []).filter(e => !e.is_gold).map(e => ({
+    part_name: e.part_name,
+    is_gold: false,
+    operations: (e.operations || []).map(o => ({
+      operation_name: o.operation_name,
+      operational_time: o.operational_time,
+      setup_time: o.setup_time,
+      department: o.department
+    }))
+  }));
+
   const payload = {
     filename,
     selected_part_type: kindInfo.hintKey !== 'auto' ? kindInfo.hintLabel : null,
@@ -1112,15 +1221,8 @@ async function refineOpsWithLLM({ kindInfo, geo, textF, ops, filename, examples,
       quantity: textF.quantity,
       tight_tolerance: !!textF.tightTol
     },
-    workshop_examples: (examples || []).map(e => ({
-      part_name: e.part_name,
-      operations: (e.operations || []).map(o => ({
-        operation_name: o.operation_name,
-        operational_time: o.operational_time,
-        setup_time: o.setup_time,
-        department: o.department
-      }))
-    })),
+    gold_examples: goldEx,
+    workshop_examples: recentEx,
     draft_operations: ops.map(o => ({
       operation_name: o.operation_name,
       operational_time: o.operational_time,
@@ -1130,8 +1232,19 @@ async function refineOpsWithLLM({ kindInfo, geo, textF, ops, filename, examples,
   };
 
   const system = 'You are an experienced machine-shop process planner. You produce realistic operation sequences for quality inspection. Reply with strict JSON only.';
-  const user = `Given this extracted part data and draft sequence, refine the sequence. Honour the selected_part_type and user_specs if provided. If workshop_examples are given, prefer their operation names, department names and time ranges unless geometry clearly requires otherwise. Keep operation names short and standard. Do not invent features not present. Times are minutes. Return JSON:
+  const user = `Given this extracted part data and draft sequence, refine the sequence.
+
+CRITICAL RULES FOR EXAMPLES:
+- gold_examples (is_gold: true) are QUALITY-APPROVED training data. Follow their operation names, department names, and time ranges VERY closely. Deviate only if the geometry clearly requires a different operation.
+- workshop_examples (is_gold: false) are recent saved sequences — use them as soft hints, not authoritative.
+- Honour selected_part_type and user_specs.
+- Keep operation names short and standard.
+- Do not invent features not present in the input.
+- Times are minutes.
+
+Return JSON:
 {"operations":[{"operation_name":"","operational_time":0,"setup_time":0,"department":"","notes":""}],"reasoning":["short point"]}
+
 Data:
 ${JSON.stringify(payload)}`;
 
@@ -1160,13 +1273,19 @@ ${JSON.stringify(payload)}`;
 async function generateSequence(input = {}) {
   const {
     filename = '', dataBase64 = '', ocrText = '', fileKind = '',
-    partType = 'auto', part_type, userSpecs = {}, workshopExamples = []
+    partType = 'auto', part_type,
+    userSpecs = {},
+    workshopExamples = [],
+    goldExamples: goldInput = null
   } = input;
 
   const hintKey = normalizePartType(partType || part_type || 'auto');
   const hintInfo = partTypeInfo(hintKey);
 
-  // Normalise new dual-file shape + legacy single-file shape
+  // Load gold examples: caller can pass them in, otherwise load from disk
+  const goldExamples = Array.isArray(goldInput) ? goldInput.map(normalizeTrainingExample).filter(Boolean)
+    : loadGoldExamples();
+
   let cadObj = input.cad || null;
   let drawObj = input.drawing || null;
 
@@ -1212,24 +1331,27 @@ async function generateSequence(input = {}) {
     } catch {}
   }
 
-  // Apply user specs on top of drawing text
   textF = applyUserSpecs(textF, userSpecs);
 
   const kindInfo = classify(geo, textF, hintKey);
   let ops = estimateOps(kindInfo, geo, textF);
 
-  // Workshop history
-  let matchedExamples = findRelevantExamples(workshopExamples, kindInfo, textF);
+  // Gold + workshop history combined
+  let matchedExamples = findRelevantExamples(workshopExamples, kindInfo, textF, goldExamples);
   let historyMatched = false;
+  let goldMatched = 0;
   if (matchedExamples.length) {
     const blended = blendWithExamples(ops, matchedExamples);
     ops = blended.ops;
     historyMatched = blended.matched;
+    goldMatched = blended.goldMatched;
     if (historyMatched) sourceParts.push('history');
+    if (goldMatched > 0) sourceParts.push('gold');
   }
-  const examplesUsed = matchedExamples.slice(0, 4).map(e => e.part_name);
+  const examplesUsed = matchedExamples.slice(0, 4).map(e => e.part_name || '(untitled)');
+  const goldExamplesUsed = matchedExamples.filter(e => e.is_gold).map(e => e.part_name || '(untitled)');
 
-  // LLM refinement
+  // LLM refinement (with gold + recent examples clearly separated)
   if (getLLM() && ops.length && typeof fetch === 'function') {
     try {
       const refined = await refineOpsWithLLM({
@@ -1258,8 +1380,11 @@ async function generateSequence(input = {}) {
   };
 
   const features = buildFeatureChips(geo, textF, kindInfo);
-  const confObj = computeConfidence(geo, textF, kindInfo, historyMatched);
-  const reasoning = [...kindInfo.reasons, ...buildReasoning(geo, textF, kindInfo, historyMatched, examplesUsed)].slice(0, 14);
+  const confObj = computeConfidence(geo, textF, kindInfo, historyMatched, goldMatched);
+  const reasoning = [
+    ...kindInfo.reasons,
+    ...buildReasoning(geo, textF, kindInfo, historyMatched, examplesUsed, goldMatched)
+  ].slice(0, 16);
   const summary = buildSummary(kindInfo, geo, textF, ops.length);
 
   return {
@@ -1271,7 +1396,10 @@ async function generateSequence(input = {}) {
     partTypeLabel: hintInfo.label,
     matchedHint: kindInfo.matchedHint,
     matchedHistory: historyMatched,
+    goldMatched,
     examplesUsed,
+    goldExamplesUsed,
+    goldLoadedCount: goldExamples.length,
     geometry: geo,
     text_features: textF,
     meta,
