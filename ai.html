@@ -1,0 +1,1885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Training Studio — Operation Sequences</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --bg: #f1f5f9; --surface: #fff; --surface-2: #f8fafc;
+    --border: #e2e8f0; --border-strong: #cbd5e1;
+    --text: #0f172a; --text-muted: #64748b;
+    --primary: #2563eb; --primary-hover: #1d4ed8;
+    --danger: #dc2626; --success: #16a34a; --warning: #d97706;
+    --indigo: #6366f1; --purple: #a855f7; --cyan: #06b6d4;
+    --radius: 10px; --shadow: 0 1px 3px rgba(0,0,0,.06);
+  }
+  body {
+    margin: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5;
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 18px; background: var(--surface); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 30;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-orb {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--indigo), var(--purple) 55%, var(--cyan));
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 16px; flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(99,102,241,.35);
+  }
+  .brand-text { font-size: 15px; font-weight: 800; }
+  .brand-sub { font-size: 11.5px; color: var(--text-muted); }
+  .top-stats { display: flex; gap: 6px; flex-wrap: wrap; }
+  .stat-pill {
+    padding: 4px 10px; border-radius: 999px; background: var(--surface-2);
+    border: 1px solid var(--border); font-size: 11.5px; font-weight: 600; color: var(--text-muted);
+  }
+  .stat-pill b { color: var(--text); font-weight: 800; }
+
+  .tabs {
+    display: flex; gap: 2px; padding: 0 18px; background: var(--surface);
+    border-bottom: 1px solid var(--border); overflow-x: auto;
+    position: sticky; top: 58px; z-index: 25;
+  }
+  .tab {
+    padding: 11px 14px; font-size: 13px; font-weight: 700; color: var(--text-muted);
+    border: none; background: none; cursor: pointer; white-space: nowrap;
+    border-bottom: 2px solid transparent; transition: all .12s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+  .tab .badge {
+    display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px;
+    background: #e0e7ff; color: #3730a3; font-size: 10.5px; font-weight: 800;
+  }
+
+  .main { padding: 20px 18px 80px; max-width: 1200px; margin: 0 auto; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); margin-bottom: 14px;
+  }
+  .card-title {
+    margin: 0 0 12px 0; font-size: 11.5px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted);
+  }
+
+  .banner {
+    padding: 12px 14px; border-radius: var(--radius); margin-bottom: 14px;
+    background: linear-gradient(135deg, rgba(99,102,241,.08), rgba(168,85,247,.05));
+    border: 1px solid #c7d2fe; font-size: 13px; color: #1e293b;
+  }
+  .banner b { color: #3730a3; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px; box-shadow: var(--shadow);
+  }
+  .stat-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+  .stat-value { font-size: 24px; font-weight: 800; color: var(--text); margin-top: 2px; }
+  .stat-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+
+  .bar-row { display: grid; grid-template-columns: 110px 1fr 40px; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 12.5px; }
+  .bar-label { font-weight: 600; color: #334155; }
+  .bar-track { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--indigo), var(--purple)); border-radius: 999px; transition: width .4s; }
+  .bar-score { font-weight: 700; color: var(--text); text-align: right; }
+
+  .toolbar {
+    display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: center;
+  }
+  .input, select {
+    height: 38px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface-2); font-size: 13px; color: var(--text); font-family: inherit;
+  }
+  .input:focus, select:focus {
+    outline: none; border-color: var(--primary); background: #fff;
+    box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+  }
+  .search { flex: 1; min-width: 200px; }
+
+  .btn {
+    height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-weight: 600; font-size: 13px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: all .12s; white-space: nowrap; font-family: inherit;
+  }
+  .btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+  .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+  .btn-danger { color: var(--danger); border-color: #fee2e2; }
+  .btn-danger:hover { background: #fef2f2; border-color: #fecaca; }
+  .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
+  .btn-success:hover { background: #15803d; border-color: #15803d; }
+  .btn-ai {
+    border: none; color: #fff; font-weight: 700;
+    background: linear-gradient(135deg, var(--indigo), var(--purple) 55%, var(--cyan));
+    box-shadow: 0 4px 14px rgba(99,102,241,.28);
+  }
+  .btn-ai:hover { filter: brightness(1.06); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-sm { height: 32px; padding: 0 10px; font-size: 12px; }
+  .btn-icon {
+    width: 30px; height: 30px; padding: 0; justify-content: center;
+    border: 1px solid var(--border); background: var(--surface); border-radius: 8px;
+    color: var(--text-muted); cursor: pointer;
+  }
+  .btn-icon:hover { background: var(--surface-2); color: var(--text); }
+  .btn-icon.danger:hover { background: #fef2f2; color: var(--danger); }
+
+  .example-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .ex-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px;
+  }
+  .ex-card.test { border-color: #86efac; background: linear-gradient(180deg, #f0fdf4, #fff); }
+  .ex-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .ex-title { font-size: 15px; font-weight: 700; color: var(--text); word-break: break-word; }
+  .ex-meta { font-size: 12px; color: var(--text-muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .pill {
+    display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; background: #eef2ff; color: #4338ca;
+  }
+  .pill.green { background: #dcfce7; color: #166534; }
+  .pill.amber { background: #fef3c7; color: #92400e; }
+  .pill.red { background: #fee2e2; color: #991b1b; }
+  .pill.slate { background: #f1f5f9; color: #475569; }
+  .stars { color: #f59e0b; letter-spacing: 1px; font-size: 13px; }
+  .ex-ops-preview { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+  .ex-actions { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+
+  .empty {
+    text-align: center; padding: 40px 20px; color: var(--text-muted);
+    border: 1px dashed var(--border-strong); border-radius: var(--radius); background: var(--surface);
+  }
+  .empty h3 { margin: 0 0 6px 0; color: var(--text); font-size: 16px; }
+  .empty p { margin: 0 0 12px 0; font-size: 13px; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,.55);
+    display: none; align-items: flex-start; justify-content: center;
+    padding: 20px; z-index: 100; overflow-y: auto;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    background: var(--surface); border-radius: 14px; max-width: 1000px; width: 100%;
+    padding: 0; box-shadow: 0 20px 60px rgba(0,0,0,.3); overflow: hidden;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 18px; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; background: var(--surface); z-index: 2;
+  }
+  .modal-title { font-size: 16px; font-weight: 800; }
+  .modal-body { padding: 18px; }
+  .modal-foot {
+    display: flex; justify-content: flex-end; gap: 8px; padding: 14px 18px;
+    border-top: 1px solid var(--border); background: var(--surface-2);
+    position: sticky; bottom: 0;
+  }
+  .close-btn {
+    width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); cursor: pointer; font-size: 16px; color: var(--text-muted);
+  }
+
+  .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 12px; margin-bottom: 16px; }
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .field label {
+    font-size: 11px; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: .03em;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface-2); font-size: 13px; color: var(--text); font-family: inherit;
+  }
+  .field input, .field select { height: 38px; }
+  .field textarea { height: 60px; padding: 8px 10px; resize: vertical; }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none; border-color: var(--primary); background: #fff;
+    box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+  }
+
+  .op-card {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; margin-bottom: 8px;
+  }
+  .op-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .op-num {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: #eff6ff; color: var(--primary); font-size: 12px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .op-grid { display: grid; grid-template-columns: 1.5fr 1fr .7fr .7fr; gap: 8px; }
+  .op-grid input { height: 34px; }
+  .op-notes { margin-top: 8px; }
+
+  .upload-zone {
+    border: 1.5px dashed #a5b4fc; border-radius: 10px; padding: 14px;
+    background: linear-gradient(180deg, rgba(99,102,241,.04), rgba(168,85,247,.03));
+    text-align: center; cursor: pointer; margin-bottom: 12px;
+  }
+  .upload-zone:hover { border-color: var(--indigo); background: linear-gradient(180deg, rgba(99,102,241,.09), rgba(168,85,247,.06)); }
+  .upload-zone.drag { border-color: var(--indigo); background: linear-gradient(180deg, rgba(99,102,241,.09), rgba(168,85,247,.06)); }
+  .upload-zone-title { font-size: 13px; font-weight: 700; color: #1e1b4b; }
+  .upload-zone-hint { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
+  .upload-status {
+    padding: 8px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+    background: #eef2ff; color: #3730a3; margin-bottom: 10px; display: none;
+  }
+  .upload-status.show { display: block; }
+  .upload-status.ok { background: #dcfce7; color: #166534; }
+  .upload-status.warn { background: #fef3c7; color: #92400e; }
+
+  .extracted-specs {
+    margin-bottom: 14px; padding: 10px 12px; border-radius: 8px;
+    background: #f8fafc; border: 1px solid #cbd5e1; display: none;
+  }
+  .extracted-specs.show { display: block; }
+  .extracted-specs-title {
+    font-size: 11px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: .04em; color: #334155; margin-bottom: 8px;
+  }
+  .extracted-specs-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    font-size: 12px;
+  }
+  .spec-item {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 6px;
+    padding: 4px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .spec-item b {
+    color: #475569; font-size: 10px; text-transform: uppercase;
+    display: block; letter-spacing: .02em; font-weight: 800;
+  }
+
+  .quality-picker { display: flex; gap: 4px; align-items: center; }
+  .quality-picker button {
+    width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); cursor: pointer; font-size: 16px; color: #cbd5e1;
+  }
+  .quality-picker button.on { color: #f59e0b; border-color: #f59e0b; background: #fffbeb; }
+  .quality-picker button:hover { border-color: #f59e0b; }
+
+  .test-row {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; margin-bottom: 8px;
+  }
+  .test-row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .test-row-title { font-weight: 700; font-size: 14px; }
+  .test-scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .test-score {
+    background: var(--surface-2); border-radius: 8px; padding: 8px 10px; text-align: center;
+  }
+  .test-score-label { font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+  .test-score-value { font-size: 18px; font-weight: 800; color: var(--text); margin-top: 2px; }
+  .test-score.ok .test-score-value { color: var(--success); }
+  .test-score.warn .test-score-value { color: var(--warning); }
+  .test-score.bad .test-score-value { color: var(--danger); }
+
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; padding: 12px 16px; border-radius: 10px;
+    background: #1e293b; color: #fff; font-size: 13px; font-weight: 500;
+    box-shadow: 0 10px 25px rgba(0,0,0,.15); transform: translateY(80px); opacity: 0;
+    transition: all .25s ease; z-index: 200; max-width: 360px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { background: var(--success); }
+  .toast.error { background: var(--danger); }
+  .toast.warn { background: var(--warning); }
+
+  .spinner {
+    display: inline-block; width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,.35); border-top-color: #fff;
+    border-radius: 50%; animation: spin .7s linear infinite; margin-right: 6px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 900px) {
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    .example-grid { grid-template-columns: 1fr; }
+    .form-grid { grid-template-columns: repeat(2, 1fr); }
+    .op-grid { grid-template-columns: 1fr 1fr; }
+    .test-scores { grid-template-columns: 1fr; }
+    .extracted-specs-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 600px) {
+    .main { padding: 14px 12px 60px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .stat-grid { grid-template-columns: 1fr; }
+    .tab { padding: 10px 11px; font-size: 12px; }
+    .top-stats { display: none; }
+    .modal-body { padding: 14px; }
+    .op-grid { grid-template-columns: 1fr; }
+    .extracted-specs-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="brand-orb">🧠</span>
+    <div>
+      <div class="brand-text">AI Training Studio</div>
+      <div class="brand-sub">Teach your operation-sequence generator</div>
+    </div>
+  </div>
+  <div class="top-stats" id="topStats"></div>
+</div>
+
+<nav class="tabs" id="tabsNav">
+  <button class="tab active" data-tab="dashboard">📊 Dashboard</button>
+  <button class="tab" data-tab="examples">📚 Training Examples <span class="badge" id="badgeExamples">0</span></button>
+  <button class="tab" data-tab="test">🧪 Test &amp; Evaluate</button>
+  <button class="tab" data-tab="feedback">📝 Feedback Queue <span class="badge" id="badgeFeedback">0</span></button>
+  <button class="tab" data-tab="export">📤 Export / Settings</button>
+</nav>
+
+<main class="main">
+
+  <!-- Dashboard -->
+  <div class="panel active" id="panel-dashboard">
+    <div class="banner" id="dashBanner"></div>
+    <div class="stat-grid" id="dashStats"></div>
+
+    <div class="card">
+      <h3 class="card-title">Part Type Coverage</h3>
+      <div id="dashBreakdown"></div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Quick Actions</h3>
+      <div class="toolbar">
+        <button class="btn" id="btnSeedFromSeq">↓ Seed from Existing Sequences</button>
+        <button class="btn btn-primary" id="btnDashNewExample">+ Add Training Example</button>
+        <button class="btn" id="btnDashRunTest">🧪 Run Evaluation</button>
+        <button class="btn btn-ai" id="btnDashPush">🚀 Push Gold to Backend</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--text-muted);margin:8px 0 0 0;">
+        <b>Seed</b> pulls saved operation sequences from <code>/api/process-sequences</code> as quality-3 drafts. Review and raise to ≥4★ to use them as gold training data. <b>Push</b> sends ≥4★ examples to your backend so <code>ai-sequence.js</code> can use them on every generation.
+      </p>
+    </div>
+  </div>
+
+  <!-- Examples -->
+  <div class="panel" id="panel-examples">
+    <div class="toolbar">
+      <input class="input search" id="exSearch" placeholder="Search part name, material, operations…" />
+      <select class="input" id="exFilterType"><option value="">All part types</option></select>
+      <select class="input" id="exFilterQuality">
+        <option value="">All qualities</option>
+        <option value="5">★★★★★ (5)</option>
+        <option value="4">≥ ★★★★ (4+)</option>
+        <option value="3">≥ ★★★ (3+)</option>
+        <option value="low">&lt; ★★★ (needs review)</option>
+      </select>
+      <button class="btn btn-primary" id="btnNewExample">+ New Example</button>
+    </div>
+    <div id="examplesList"></div>
+  </div>
+
+  <!-- Test & Evaluate -->
+  <div class="panel" id="panel-test">
+    <div class="card">
+      <h3 class="card-title">How evaluation works</h3>
+      <p style="font-size:13px;color:var(--text-muted);margin:0 0 10px 0;">
+        Mark examples as <b>Test</b> (in the Examples tab → toggle "Mark as test"), then click <b>Run Evaluation</b>.
+        For each test example, the studio calls your AI endpoint with the example's input and compares the returned operations against the gold operations.
+      </p>
+      <ul style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px 18px;">
+        <li><b>Op-name Recall</b> — fraction of gold operations matched by AI (fuzzy via token overlap)</li>
+        <li><b>Time MAE</b> — mean absolute error in minutes across all operations</li>
+        <li><b>Count Diff</b> — |gold count − AI count|</li>
+      </ul>
+      <div class="toolbar">
+        <button class="btn btn-ai" id="btnRunTest"><span id="testBtnLabel">🧪 Run Evaluation on Test Set</span></button>
+        <button class="btn" id="btnClearTests">Clear Test Set</button>
+      </div>
+    </div>
+
+    <div id="testResults"></div>
+
+    <div class="card">
+      <h3 class="card-title">Evaluation History</h3>
+      <div id="evalHistory"></div>
+    </div>
+  </div>
+
+  <!-- Feedback -->
+  <div class="panel" id="panel-feedback">
+    <div class="card">
+      <h3 class="card-title">How feedback becomes training data</h3>
+      <p style="font-size:13px;color:var(--text-muted);margin:0 0 10px 0;">
+        Your main app POSTs <code>/api/ai/feedback</code> when engineers save a sequence that started from an AI draft. Entries with <b>edit_count = 0</b> are gold — the engineer accepted the AI output untouched. <b>Promote</b> these to your training library with one click.
+      </p>
+      <div class="toolbar">
+        <button class="btn btn-ai" id="btnSyncFeedback">⟳ Sync Feedback from Server</button>
+        <span style="font-size:12.5px;color:var(--text-muted);" id="feedbackStat"></span>
+      </div>
+    </div>
+    <div id="feedbackList"></div>
+  </div>
+
+  <!-- Export -->
+  <div class="panel" id="panel-export">
+    <div class="card" style="border:1.5px solid #c7d2fe;background:linear-gradient(180deg,#f5f7ff,#fff);">
+      <h3 class="card-title" style="color:#3730a3;">🚀 Push Gold Examples to AI Backend</h3>
+      <p style="font-size:13px;color:#334155;margin:0 0 10px 0;">
+        Send all <b>≥4★</b> examples to your backend's <code>/api/training-examples</code> endpoint.
+        <code>ai-sequence.js</code> will load them on every <code>/api/ai/generate-sequence</code> call as <b>authoritative few-shot examples</b> — the model follows their operation names, departments, and times.
+      </p>
+      <div class="toolbar">
+        <button class="btn btn-ai" id="btnPushToBackend">🚀 Push Gold Examples to Backend</button>
+      </div>
+      <div id="pushStatus" style="font-size:12.5px;font-weight:600;color:var(--text-muted);min-height:18px;"></div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">System Prompt (used for few-shot generation &amp; fine-tuning)</h3>
+      <textarea id="systemPromptInput" style="width:100%;height:220px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);font-family:monospace;font-size:12px;resize:vertical;"></textarea>
+      <p style="font-size:12px;color:var(--text-muted);margin:8px 0 0 0;">
+        Embedded in the JSONL export and should match what your backend uses.
+      </p>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Export</h3>
+      <div class="toolbar">
+        <button class="btn btn-primary" id="btnExportJsonl">📤 Export Fine-tune JSONL</button>
+        <button class="btn" id="btnExportBackup">💾 Export Backup JSON</button>
+        <label class="btn" style="cursor:pointer;">
+          📥 Import Backup JSON
+          <input type="file" id="fileImportBackup" accept=".json" hidden />
+        </label>
+      </div>
+      <p style="font-size:12px;color:var(--text-muted);margin:8px 0 0 0;">
+        JSONL export: only <b>≥4★</b> examples, <b>excluding test set</b> (test examples must never leak into training). Format: OpenAI chat fine-tuning. Aim for <b>500+ examples</b> before fine-tuning.
+      </p>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">API Settings</h3>
+      <div class="form-grid">
+        <div class="field">
+          <label>Base API URL</label>
+          <input id="apiBaseInput" placeholder="e.g. http://localhost:3000" />
+        </div>
+        <div class="field">
+          <label>Generate endpoint</label>
+          <input id="apiGenPathInput" placeholder="/api/ai/generate-sequence" />
+        </div>
+        <div class="field">
+          <label>Sequences endpoint</label>
+          <input id="apiSeqPathInput" placeholder="/api/process-sequences" />
+        </div>
+        <div class="field">
+          <label>Training examples endpoint</label>
+          <input id="apiTrainPathInput" placeholder="/api/training-examples" />
+        </div>
+      </div>
+      <button class="btn btn-primary" id="btnSaveApiSettings">💾 Save Settings</button>
+    </div>
+
+    <div class="card" style="border-color:#fecaca;background:#fff5f5;">
+      <h3 class="card-title" style="color:#991b1b;">Danger Zone</h3>
+      <p style="font-size:12.5px;color:#991b1b;margin:0 0 10px 0;">
+        Clears all examples, feedback, evaluation history, and settings from this browser. Cannot be undone. Export a backup first.
+      </p>
+      <button class="btn btn-danger" id="btnWipeAll">🗑 Wipe All Local Data</button>
+    </div>
+  </div>
+
+</main>
+
+<!-- Example Editor Modal -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="modalTitle">New Training Example</div>
+      <button class="close-btn" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot">
+      <button class="btn" id="modalCancel">Cancel</button>
+      <button class="btn btn-primary" id="modalSave">💾 Save Example</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  /* ══════════════════════════════════════════════════════════════
+     STORAGE
+     ══════════════════════════════════════════════════════════════ */
+  const STORAGE_KEY = 'ai_trainer_v2';
+  const SETTINGS_KEY = 'ai_trainer_settings_v2';
+
+  function defaultSystemPrompt() {
+    return `You are a manufacturing process planner for AMIMTDE (Amhara Metal Industry & Machine Tech' Dev' Enterprise).
+Given an engineering drawing's extracted details, produce a complete operation sequence.
+
+WORKSHOP CONVENTIONS
+Departments: machine shop, fabrication, assembling, forging, foundry, finishing, heat treatment, testing lab, packaging, other
+Standard operation names: Stock Cutting, Facing & Centering, Rough Turning, Finish Turning, Step Turning, Threading, Drilling, Tapping, Reaming, Boring, Milling (Slot/Keyway), Milling (Face), Grinding, Chamfering, Welding, Bending, Shearing, Heat Treatment, Deburring & Final Inspection
+
+TIME RULES (minutes)
+Stock Cutting:      op 5-15,  setup 2-5
+Facing & Centering: op 10-20, setup 5
+Rough Turning:      op 20-40, setup 10
+Finish Turning:     op 15-30, setup 5
+Step Turning:       op 20-35, setup 10
+Milling Slot:       op 15-35, setup 10-15
+Drilling:           op 5-15,  setup 5
+Grinding:           op 10-20, setup 5
+Chamfering:         op 5-15,  setup 5
+Deburring & Inspect: op 5-15, setup 0
+
+MATERIAL FLOW
+- MS (Round bar) + shaft/axle/pin: Stock Cutting → Facing & Centering → Rough Turning → Step Turning → [Milling Slot if drawing has slots/keyways] → Chamfering → Deburring & Final Inspection
+- Plate/Block: Stock Cutting → Facing → Milling → Drilling → Deburring
+- Sheet: Shearing → Bending → Welding → Deburring
+- Casting: Facing → Boring/Turning → Drilling → Deburring
+- Forging: Facing → Turning → Grinding → Heat Treatment → Deburring
+
+OUTPUT
+Return ONLY valid JSON with keys: meta, operations (array), confidence, reasoning.`;
+  }
+
+  const state = {
+    tab: 'dashboard',
+    examples: [],
+    feedback: [],
+    evaluations: [],
+    settings: {
+      apiBase: '',
+      apiGenPath: '/api/ai/generate-sequence',
+      apiSeqPath: '/api/process-sequences',
+      apiTrainPath: '/api/training-examples',
+      systemPrompt: defaultSystemPrompt(),
+    },
+    ui: {
+      editingExample: null,
+      editingIsNew: false,
+      drawingText: '',
+      drawingSpecs: {},
+    },
+    test: {
+      running: false,
+      results: [],
+    }
+  };
+
+  function loadStore() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        state.examples = d.examples || [];
+        state.feedback = d.feedback || [];
+        state.evaluations = d.evaluations || [];
+      }
+      const s = localStorage.getItem(SETTINGS_KEY);
+      if (s) Object.assign(state.settings, JSON.parse(s));
+      if (!state.settings.apiTrainPath) state.settings.apiTrainPath = '/api/training-examples';
+    } catch (e) { console.warn('load error', e); }
+  }
+  function saveStore() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        examples: state.examples,
+        feedback: state.feedback,
+        evaluations: state.evaluations,
+      }));
+    } catch (e) { toast('Storage full — export backup and prune examples', 'error'); }
+  }
+  function saveSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings)); } catch {}
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     UTILS
+     ══════════════════════════════════════════════════════════════ */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+  function norm(s) { return String(s == null ? '' : s).trim().toLowerCase(); }
+  function uid() { return 'ex_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7); }
+  function toast(msg, kind = '') {
+    const n = $('#toast');
+    n.textContent = msg;
+    n.className = 'toast show ' + kind;
+    clearTimeout(n._t);
+    n._t = setTimeout(() => n.classList.remove('show'), 3400);
+  }
+
+  const STOPWORDS = new Set(['the','and','for','with','from','that','this','into','onto','over','under','about','above','below','between','through','during','before','after','again','further','then','once','here','there','when','where','why','how','all','any','both','each','few','more','most','other','some','such','only','own','same','than','too','very','just','also','not','but','can','will','would','could','should','may','might','must','shall','have','has','had','having','been','being','was','were','are','is','am','do','does','did','doing','done','if','as','of','to','at','by','on','in','out','up','down','off','or','a','an','be','it','its','their','they','them','his','her','him','she','he','we','us','our','you','your','my','me']);
+  function tokenize(s) {
+    return String(s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)
+      .filter(w => w.length >= 3 && !STOPWORDS.has(w));
+  }
+  function similarity(a, b) {
+    const ta = new Set(tokenize(a)), tb = new Set(tokenize(b));
+    if (!ta.size || !tb.size) return 0;
+    let inter = 0;
+    for (const t of ta) if (tb.has(t)) inter++;
+    return inter / Math.sqrt(ta.size * tb.size);
+  }
+
+  function apiUrl(path) {
+    if (!path) return '';
+    if (/^https?:\/\//i.test(path)) return path;
+    const base = (state.settings.apiBase || '').replace(/\/+$/, '');
+    return base ? base + path : path;
+  }
+  async function api(path, opts = {}) {
+    const url = apiUrl(path);
+    const o = { headers: { 'Content-Type': 'application/json' }, ...opts };
+    if (o.body && typeof o.body !== 'string') o.body = JSON.stringify(o.body);
+    const res = await fetch(url, o);
+    if (res.status === 204) return null;
+    const text = await res.text();
+    let data;
+    try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+    if (!res.ok) throw new Error((data && data.error) || `HTTP ${res.status}`);
+    return data;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     DRAWING OCR
+     ══════════════════════════════════════════════════════════════ */
+  function loadScriptOnce(src) {
+    return new Promise((res, rej) => {
+      if (document.querySelector(`script[src="${src}"]`)) return res();
+      const s = document.createElement('script');
+      s.src = src; s.onload = () => res(); s.onerror = () => rej(new Error('Failed to load ' + src));
+      document.head.appendChild(s);
+    });
+  }
+  async function ensureTesseract() {
+    if (window.Tesseract) return window.Tesseract;
+    await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+    if (!window.Tesseract) throw new Error('OCR engine failed to load');
+    return window.Tesseract;
+  }
+  async function ensurePdfJs() {
+    if (window.pdfjsLib) return window.pdfjsLib;
+    await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+    if (!window.pdfjsLib) throw new Error('PDF engine failed to load');
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    return window.pdfjsLib;
+  }
+  async function extractPdfText(file) {
+    const pdfjs = await ensurePdfJs();
+    const data = new Uint8Array(await file.arrayBuffer());
+    const pdf = await pdfjs.getDocument({ data }).promise;
+    let text = '';
+    const maxPages = Math.min(pdf.numPages, 8);
+    for (let p = 1; p <= maxPages; p++) {
+      const page = await pdf.getPage(p);
+      const tc = await page.getTextContent();
+      const items = (tc.items || []).filter(it => it.str && it.str.trim());
+      items.sort((a, b) => {
+        const ya = a.transform ? a.transform[5] : 0, yb = b.transform ? b.transform[5] : 0;
+        if (Math.abs(ya - yb) > 2) return yb - ya;
+        return (a.transform ? a.transform[4] : 0) - (b.transform ? b.transform[4] : 0);
+      });
+      text += items.map(it => it.str || '').join(' ') + '\n';
+    }
+    return text;
+  }
+  async function ocrCanvas(canvas) {
+    const T = await ensureTesseract();
+    const { data: { text } } = await T.recognize(canvas, 'eng');
+    return text || '';
+  }
+  async function ocrPdfPages(file) {
+    const pdfjs = await ensurePdfJs();
+    const data = new Uint8Array(await file.arrayBuffer());
+    const pdf = await pdfjs.getDocument({ data }).promise;
+    let text = '';
+    const maxPages = Math.min(pdf.numPages, 3);
+    for (let p = 1; p <= maxPages; p++) {
+      const page = await pdf.getPage(p);
+      const vp1 = page.getViewport({ scale: 1 });
+      const scale = Math.min(3, 2200 / Math.max(vp1.width, vp1.height));
+      const vp = page.getViewport({ scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+      text += await ocrCanvas(canvas) + '\n';
+      try {
+        const cropH = Math.round(canvas.height * 0.42);
+        const cropY = canvas.height - cropH;
+        const c2 = document.createElement('canvas');
+        c2.width = canvas.width; c2.height = cropH;
+        c2.getContext('2d').drawImage(canvas, 0, cropY, canvas.width, cropH, 0, 0, canvas.width, cropH);
+        text += '\n' + await ocrCanvas(c2) + '\n';
+      } catch {}
+    }
+    return text;
+  }
+  async function ocrImageFile(file) {
+    const dataUrl = await new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(r.result); r.onerror = () => rej(new Error('read failed'));
+      r.readAsDataURL(file);
+    });
+    const img = await new Promise((res, rej) => {
+      const im = new Image();
+      im.onload = () => res(im); im.onerror = () => rej(new Error('img load failed'));
+      im.src = dataUrl;
+    });
+    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    const scale = Math.min(2, 2200 / Math.max(iw, ih));
+    const fw = Math.max(1, Math.round(iw * scale)), fh = Math.max(1, Math.round(ih * scale));
+    const fullCanvas = document.createElement('canvas');
+    fullCanvas.width = fw; fullCanvas.height = fh;
+    fullCanvas.getContext('2d').drawImage(img, 0, 0, fw, fh);
+    let text = await ocrCanvas(fullCanvas);
+    try {
+      const cropH = Math.round(fh * 0.42), cropY = fh - cropH;
+      const c2 = document.createElement('canvas');
+      c2.width = fw; c2.height = cropH;
+      c2.getContext('2d').drawImage(fullCanvas, 0, cropY, fw, cropH, 0, 0, fw, cropH);
+      const up = Math.min(1.8, 2400 / Math.max(c2.width, c2.height));
+      if (up > 1.05) {
+        const c3 = document.createElement('canvas');
+        c3.width = Math.round(c2.width * up); c3.height = Math.round(c2.height * up);
+        c3.getContext('2d').drawImage(c2, 0, 0, c3.width, c3.height);
+        text = (await ocrCanvas(c3)) + '\n' + text;
+      } else {
+        text = (await ocrCanvas(c2)) + '\n' + text;
+      }
+    } catch {}
+    return text;
+  }
+
+  const STOP_LABELS_SRC = '(?:CLIENT\\s*NAME|TITLE|PART\\s*NAME|DWG\\s*NO\\.?|FLF\\s*NAME|ITEM\\s*REF|MATERIAL|WEIGHT(?:\\s*\\(\\s*g\\s*\\))?|QTY|QUANTITY|SCALE|JOB\\s*ORDER|OVERALL\\s*SIZE|SHEET|Responsible\\s*depart\\w*|DRAWN\\s*BY|CHK[\\\'\\.]?D?\\s*BY|APPV[\\\'\\.]?D?\\s*BY|REMARK|UNLESS\\s*OTHERWISE|DIMENSIONS|SIGTURE|SIGNATURE|\\bDATE\\b|\\bNAME\\b|TOLERANCES)';
+  function cleanExtracted(s) {
+    return String(s || '').replace(/[|_]+/g, ' ').replace(/\s+/g, ' ').replace(/^[\s:\-]+|[\s:\-]+$/g, '').trim();
+  }
+  function extractField(text, labelPattern) {
+    const re = new RegExp(labelPattern + '\\s*[:\\-]?\\s*([\\s\\S]*?)(?=' + STOP_LABELS_SRC + '|[\\r\\n]|$)', 'i');
+    const m = text.match(re);
+    return m ? cleanExtracted(m[1]) : '';
+  }
+  function parseTitleBlock(text) {
+    const specs = {};
+    const raw = String(text || '').replace(/\r/g, '\n');
+    const put = (k, v) => { v = cleanExtracted(v); if (v) specs[k] = v; };
+
+    let client = extractField(raw, 'CLIENT\\s*NAME').replace(/\bNAME\b.*$/i, '').trim();
+    if (!client || client.length > 60) {
+      const m = raw.match(/AMIMTDE|Amhara\s+metal\s+Industry[^\n]*/i);
+      if (m) client = cleanExtracted(m[0]);
+    }
+    put('Client', client);
+    put('Title', extractField(raw, 'TITLE'));
+    put('Part Name', extractField(raw, 'PART\\s*NAME'));
+
+    let dwg = extractField(raw, 'DWG\\s*NO\\.?');
+    if (dwg) {
+      dwg = dwg.replace(/\s*([-\/])\s*/g, '$1').replace(/[^A-Za-z0-9\-\/\._]/g, '');
+      if (/^[l1]-03-/i.test(dwg)) dwg = 'I' + dwg.slice(1);
+      put('DWG No', dwg);
+    }
+
+    const dept = extractField(raw, 'Responsible\\s*depart\\w*');
+    put('Responsible Dept', dept);
+    put('FLF Name', extractField(raw, 'FLF\\s*NAME'));
+    put('Item Ref', extractField(raw, 'ITEM\\s*REF'));
+    put('Material', extractField(raw, 'MATERIAL'));
+    put('QTY', extractField(raw, 'QTY') || extractField(raw, 'QUANTITY'));
+    put('Weight', extractField(raw, 'WEIGHT(?:\\s*\\(\\s*g\\s*\\))?'));
+    put('Overall Size', extractField(raw, 'OVERALL\\s*SIZE'));
+    put('Scale', extractField(raw, 'SCALE'));
+    put('Sheet Size', extractField(raw, 'SHEET\\s*SIZE'));
+    put('Sheet No', extractField(raw, 'SHEET\\s*No\\.?'));
+    put('Remark', extractField(raw, 'REMARK'));
+    put('Drawn By', extractField(raw, 'DRAWN\\s*BY'));
+    put('Checked By', extractField(raw, 'CHK[\\\'\\.]?D?\\s*BY'));
+    put('Approved By', extractField(raw, 'APPV[\\\'\\.]?D?\\s*BY'));
+
+    if (/REMOVE\s+BURS/i.test(raw)) specs['Finish'] = 'REMOVE BURS AND SHARP EDGES';
+    if (/UNLESS\s+OTHERWISE\s+SPECIFIED/i.test(raw)) specs['Tolerance'] = 'General per drawing (mm)';
+
+    const dims = [];
+    const dias = raw.match(/[Ø⌀]\s*\d+(?:\.\d+)?/g);
+    if (dias) Array.from(new Set(dias.map(d => d.replace(/\s+/g, '')))).forEach(d => dims.push(d));
+    if (/\b370\b/.test(raw)) dims.push('L=370mm');
+    if (/\bR8\b/.test(raw)) dims.push('R8');
+    if (/45\s*°/i.test(raw)) dims.push('2×45° Chamfer');
+    if (dims.length) specs['Dimensions'] = Array.from(new Set(dims)).join(', ');
+
+    return specs;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     EXAMPLE OPERATIONS
+     ══════════════════════════════════════════════════════════════ */
+  function guessPartType(partName, material) {
+    const s = ((partName || '') + ' ' + (material || '')).toLowerCase();
+    if (/shaft|axle|pin/.test(s) || /round bar/.test(s)) return 'shaft';
+    if (/plate|bracket/.test(s)) return 'plate';
+    if (/sheet/.test(s)) return 'sheet';
+    if (/gear|sprocket/.test(s)) return 'gear';
+    if (/bushing|sleeve|ring/.test(s)) return 'bushing';
+    if (/housing|casing/.test(s)) return 'housing';
+    if (/weld/.test(s)) return 'assembly';
+    return 'auto';
+  }
+
+  async function seedFromSequences() {
+    try {
+      const rows = await api(state.settings.apiSeqPath);
+      if (!Array.isArray(rows)) throw new Error('Invalid response');
+      const groups = new Map();
+      for (const r of rows) {
+        const key = r.process_type || r.part_name || 'Unnamed';
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(r);
+      }
+      let added = 0;
+      for (const [type, list] of groups) {
+        if (state.examples.some(e => norm(e.input.part_name) === norm(type))) continue;
+        list.sort((a, b) => (a.sequence_order || 0) - (b.sequence_order || 0));
+        const first = list[0] || {};
+        const ex = {
+          id: uid(),
+          part_type: guessPartType(first.part_name || type, ''),
+          input: {
+            part_name: first.part_name || type,
+            material: '',
+            overall_size: '',
+            dimensions: '',
+            tolerance: '',
+            finish: '',
+            quantity: first.quantity || '',
+            ocr_text: '',
+            drawing_specs: {
+              Client: first.client_name || '',
+              Title: first.project_name || '',
+              'DWG No': first.part_drawing || '',
+              'Responsible Dept': first.sub_assembly_name || '',
+            },
+          },
+          output: {
+            operations: list.map(r => ({
+              operation_name: r.operation_name || '',
+              department: r.department || '',
+              operational_time: r.operational_time || '',
+              setup_time: r.setup_time || '',
+              notes: r.notes || '',
+            })),
+          },
+          quality_score: 3,
+          source: 'imported',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          is_test: false,
+          tags: [],
+        };
+        state.examples.push(ex);
+        added++;
+      }
+      saveStore();
+      renderAll();
+      toast(added ? `Imported ${added} examples ✓` : 'No new sequences to import', added ? 'success' : 'warn');
+    } catch (e) {
+      toast('Seed failed: ' + e.message, 'error');
+    }
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     EVALUATION
+     ══════════════════════════════════════════════════════════════ */
+  function matchOpNames(goldList, aiList) {
+    const golds = goldList.map(o => norm(o.operation_name));
+    const ais = aiList.map(o => norm(o.operation_name));
+    let matched = 0;
+    for (const g of golds) {
+      if (!g) continue;
+      const hit = ais.find(a => a && (a.includes(g) || g.includes(a) || similarity(a, g) > 0.5));
+      if (hit) matched++;
+    }
+    return { matched, recall: golds.length ? matched / golds.length : 1 };
+  }
+  function timeMAE(goldList, aiList) {
+    const g = goldList.map(o => parseFloat(o.operational_time) || 0);
+    const a = aiList.map(o => parseFloat(o.operational_time) || 0);
+    const len = Math.max(g.length, a.length, 1);
+    let sum = 0;
+    for (let i = 0; i < len; i++) sum += Math.abs((g[i] || 0) - (a[i] || 0));
+    return sum / len;
+  }
+  function evalResult(gold, ai) {
+    const goldOps = gold.output.operations || [];
+    const aiOps = (ai && ai.operations) || [];
+    const { recall, matched } = matchOpNames(goldOps, aiOps);
+    const mae = timeMAE(goldOps, aiOps);
+    const countDiff = Math.abs(goldOps.length - aiOps.length);
+    const pass = recall >= 0.85 && mae <= 5 && countDiff <= 1;
+    return {
+      part: gold.input.part_name,
+      partType: gold.part_type,
+      goldCount: goldOps.length,
+      aiCount: aiOps.length,
+      recall,
+      matched,
+      mae,
+      countDiff,
+      pass,
+      aiOps,
+    };
+  }
+
+  async function runEvaluation() {
+    if (state.test.running) return;
+    const testSet = state.examples.filter(e => e.is_test);
+    if (!testSet.length) {
+      toast('Mark at least one example as "Test" first', 'warn');
+      return;
+    }
+    state.test.running = true;
+    state.test.results = [];
+    renderTestTab();
+
+    let passCount = 0, recallSum = 0, maeSum = 0, errorCount = 0;
+    for (const ex of testSet) {
+      try {
+        const body = {
+          partType: ex.part_type,
+          userSpecs: {
+            material: ex.input.material,
+            quantity: ex.input.quantity,
+            stockType: 'auto',
+            toleranceLevel: 'auto',
+            heatTreatment: false,
+            welding: false,
+          },
+          cad: null,
+          drawing: {
+            filename: ex.input.part_name + '.pdf',
+            kind: 'pdf',
+            ocrText: ex.input.ocr_text || '',
+            dataBase64: '',
+          },
+          extractedMeta: {
+            part_name: ex.input.part_name,
+            project_name: ex.input.drawing_specs?.Title || '',
+            client_name: ex.input.drawing_specs?.Client || '',
+            part_drawing: ex.input.drawing_specs?.['DWG No'] || '',
+            quantity: ex.input.quantity,
+          },
+          extractedSpecs: ex.input.drawing_specs || {},
+          extractedMaterial: ex.input.material || '',
+        };
+        const ai = await api(state.settings.apiGenPath, { method: 'POST', body });
+        const res = evalResult(ex, ai);
+        res.exampleId = ex.id;
+        state.test.results.push(res);
+        if (res.pass) passCount++;
+        recallSum += res.recall;
+        maeSum += res.mae;
+      } catch (e) {
+        errorCount++;
+        state.test.results.push({
+          part: ex.input.part_name, partType: ex.part_type,
+          error: e.message, exampleId: ex.id,
+        });
+      }
+    }
+    const n = state.test.results.length;
+    const summary = {
+      ranAt: new Date().toISOString(),
+      total: n,
+      errorCount,
+      passCount,
+      passRate: n ? passCount / n : 0,
+      avgRecall: n ? recallSum / n : 0,
+      avgMAE: n ? maeSum / n : 0,
+    };
+    state.evaluations.unshift(summary);
+    state.evaluations = state.evaluations.slice(0, 20);
+    saveStore();
+    state.test.running = false;
+    renderTestTab();
+    toast(`Evaluation done — ${(summary.passRate*100).toFixed(0)}% pass`, summary.passRate >= 0.8 ? 'success' : 'warn');
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     EXPORT & PUSH
+     ══════════════════════════════════════════════════════════════ */
+  function exampleToUserPrompt(ex) {
+    const i = ex.input;
+    const s = i.drawing_specs || {};
+    return `INPUT:
+  Part: ${i.part_name}
+  Project: ${s.Title || ''}
+  Client: ${s.Client || ''}
+  DWG No: ${s['DWG No'] || ''}
+  Material: ${i.material || s.Material || ''}
+  Overall Size: ${i.overall_size || s['Overall Size'] || ''}
+  Dimensions: ${i.dimensions || s.Dimensions || ''}
+  Tolerance: ${i.tolerance || s.Tolerance || ''}
+  Finish: ${i.finish || s.Finish || ''}
+  Quantity: ${i.quantity || s.QTY || ''}
+  Drawing OCR (raw): ${(i.ocr_text || '').slice(0, 2000)}`;
+  }
+  function exampleToAssistantJson(ex) {
+    return JSON.stringify({
+      operations: (ex.output.operations || []).map(o => ({
+        operation_name: o.operation_name,
+        department: o.department,
+        operational_time: parseFloat(o.operational_time) || 0,
+        setup_time: parseFloat(o.setup_time) || 0,
+        notes: o.notes || '',
+      })),
+      meta: {
+        part_name: ex.input.part_name,
+        client_name: ex.input.drawing_specs?.Client || '',
+        project_name: ex.input.drawing_specs?.Title || '',
+        part_drawing: ex.input.drawing_specs?.['DWG No'] || '',
+        quantity: ex.input.quantity || '',
+      },
+    });
+  }
+  function exportJsonl() {
+    const pool = state.examples.filter(e => e.quality_score >= 4 && !e.is_test);
+    if (!pool.length) { toast('No quality ≥ 4 non-test examples to export', 'warn'); return; }
+    const lines = pool.map(ex => JSON.stringify({
+      messages: [
+        { role: 'system', content: state.settings.systemPrompt },
+        { role: 'user', content: exampleToUserPrompt(ex) },
+        { role: 'assistant', content: exampleToAssistantJson(ex) },
+      ]
+    }));
+    const blob = new Blob([lines.join('\n') + '\n'], { type: 'application/jsonl' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `training-${pool.length}-examples-${new Date().toISOString().slice(0,10)}.jsonl`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast(`Exported ${pool.length} examples ✓`, 'success');
+  }
+  function exportBackup() {
+    const data = {
+      exportedAt: new Date().toISOString(),
+      examples: state.examples,
+      feedback: state.feedback,
+      evaluations: state.evaluations,
+      settings: state.settings,
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ai-trainer-backup-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+  function importBackup(file) {
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const d = JSON.parse(r.result);
+        if (d.examples) state.examples = d.examples;
+        if (d.feedback) state.feedback = d.feedback;
+        if (d.evaluations) state.evaluations = d.evaluations;
+        if (d.settings) Object.assign(state.settings, d.settings);
+        if (!state.settings.apiTrainPath) state.settings.apiTrainPath = '/api/training-examples';
+        saveStore(); saveSettings();
+        renderAll();
+        toast('Backup imported ✓', 'success');
+      } catch (e) { toast('Import failed: ' + e.message, 'error'); }
+    };
+    r.readAsText(file);
+  }
+
+  async function pushGoldToBackend() {
+    const gold = state.examples.filter(e => e.quality_score >= 4);
+    if (!gold.length) { toast('No gold (≥4★) examples to push', 'warn'); return; }
+    const btn = $('#btnPushToBackend');
+    const status = $('#pushStatus');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Pushing…';
+    if (status) { status.textContent = `Pushing ${gold.length} examples…`; status.style.color = 'var(--text-muted)'; }
+
+    try {
+      const payload = gold.map(ex => ({
+        id: ex.id,
+        part_type: ex.part_type,
+        input: {
+          part_name: ex.input.part_name,
+          material: ex.input.material,
+          overall_size: ex.input.overall_size,
+          dimensions: ex.input.dimensions,
+          tolerance: ex.input.tolerance,
+          finish: ex.input.finish,
+          quantity: ex.input.quantity,
+          ocr_text: (ex.input.ocr_text || '').slice(0, 4000),
+          drawing_specs: ex.input.drawing_specs || {},
+        },
+        output: { operations: ex.output.operations || [] },
+        quality_score: ex.quality_score,
+        updated_at: ex.updated_at,
+      }));
+
+      const url = apiUrl(state.settings.apiTrainPath || '/api/training-examples');
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ examples: payload, pushedAt: new Date().toISOString() })
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(errText || 'HTTP ' + res.status);
+      }
+      const j = await res.json();
+      const count = j.count || payload.length;
+      if (status) {
+        status.textContent = `✓ Pushed ${count} gold examples at ${new Date().toLocaleTimeString()}`;
+        status.style.color = 'var(--success)';
+      }
+      toast(`Pushed ${count} gold examples ✓`, 'success');
+    } catch (e) {
+      if (status) {
+        status.textContent = '✗ Push failed: ' + e.message;
+        status.style.color = 'var(--danger)';
+      }
+      toast('Push failed: ' + e.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '🚀 Push Gold Examples to Backend';
+    }
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     RENDERING — TOP / DASHBOARD
+     ══════════════════════════════════════════════════════════════ */
+  function renderTopStats() {
+    const approved = state.examples.filter(e => e.quality_score >= 4 && !e.is_test).length;
+    const tests = state.examples.filter(e => e.is_test).length;
+    const avgQ = state.examples.length
+      ? (state.examples.reduce((s, e) => s + (e.quality_score || 0), 0) / state.examples.length).toFixed(1)
+      : '—';
+    $('#topStats').innerHTML = `
+      <span class="stat-pill">Examples <b>${state.examples.length}</b></span>
+      <span class="stat-pill">Gold (≥4★) <b>${approved}</b></span>
+      <span class="stat-pill">Test set <b>${tests}</b></span>
+      <span class="stat-pill">Avg quality <b>${avgQ}</b></span>
+    `;
+    $('#badgeExamples').textContent = state.examples.length;
+    $('#badgeFeedback').textContent = state.feedback.length;
+  }
+
+  function renderDashboard() {
+    const total = state.examples.length;
+    const approved = state.examples.filter(e => e.quality_score >= 4 && !e.is_test).length;
+    const tests = state.examples.filter(e => e.is_test).length;
+    const avgQ = total
+      ? (state.examples.reduce((s, e) => s + (e.quality_score || 0), 0) / total).toFixed(1)
+      : '—';
+
+    $('#dashBanner').innerHTML = total === 0
+      ? `<b>Getting started:</b> Click <b>Seed from Existing Sequences</b> to import your saved sequences, or <b>Add Training Example</b> to upload your first drawing.`
+      : approved === 0
+      ? `<b>Next step:</b> Review your ${total} imported examples and rate the good ones with ≥4★ so they can be used as gold examples.`
+      : tests === 0
+      ? `<b>Next step:</b> Mark 5–10 examples as <b>Test</b> to create a held-out evaluation set, then run your first evaluation.`
+      : `<b>Ready!</b> You have ${approved} gold examples and ${tests} test examples. <b>Push Gold to Backend</b> to activate them in <code>ai-sequence.js</code>, then run evaluations after prompt changes.`;
+
+    $('#dashStats').innerHTML = `
+      <div class="stat-card"><div class="stat-label">Total Examples</div><div class="stat-value">${total}</div><div class="stat-sub">${approved} gold (≥4★, non-test)</div></div>
+      <div class="stat-card"><div class="stat-label">Test Set</div><div class="stat-value">${tests}</div><div class="stat-sub">held out for evaluation</div></div>
+      <div class="stat-card"><div class="stat-label">Avg Quality</div><div class="stat-value">${avgQ}</div><div class="stat-sub">out of 5</div></div>
+      <div class="stat-card"><div class="stat-label">Feedback Pending</div><div class="stat-value">${state.feedback.length}</div><div class="stat-sub">from engineers</div></div>
+    `;
+
+    const groups = new Map();
+    for (const ex of state.examples) {
+      const k = ex.part_type || 'auto';
+      if (!groups.has(k)) groups.set(k, { total: 0, approved: 0 });
+      groups.get(k).total++;
+      if (ex.quality_score >= 4 && !ex.is_test) groups.get(k).approved++;
+    }
+    const maxTotal = Math.max(1, ...Array.from(groups.values()).map(v => v.total));
+    const bd = Array.from(groups.entries()).sort((a, b) => b[1].total - a[1].total).map(([k, v]) => `
+      <div class="bar-row">
+        <div class="bar-label">${esc(k)}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${(v.total/maxTotal)*100}%"></div></div>
+        <div class="bar-score">${v.total}</div>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);margin:-4px 0 8px 120px;">${v.approved}/${v.total} gold</div>
+    `).join('');
+    $('#dashBreakdown').innerHTML = bd || `<p style="font-size:13px;color:var(--text-muted);margin:0;">No examples yet.</p>`;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     RENDERING — EXAMPLES
+     ══════════════════════════════════════════════════════════════ */
+  function renderExamples() {
+    const typeSel = $('#exFilterType');
+    const curType = typeSel.value;
+    const types = Array.from(new Set(state.examples.map(e => e.part_type || 'auto'))).sort();
+    typeSel.innerHTML = '<option value="">All part types</option>' + types.map(t => `<option value="${esc(t)}"${t===curType?' selected':''}>${esc(t)}</option>`).join('');
+
+    const q = norm($('#exSearch').value);
+    const filterType = $('#exFilterType').value;
+    const filterQ = $('#exFilterQuality').value;
+
+    let list = state.examples.filter(ex => {
+      if (filterType && (ex.part_type || 'auto') !== filterType) return false;
+      if (filterQ === '5' && ex.quality_score !== 5) return false;
+      if (filterQ === '4' && ex.quality_score < 4) return false;
+      if (filterQ === '3' && ex.quality_score < 3) return false;
+      if (filterQ === 'low' && ex.quality_score >= 3) return false;
+      if (q) {
+        const hay = [ex.input.part_name, ex.input.material, (ex.output.operations || []).map(o => o.operation_name).join(' ')].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    list.sort((a, b) => (b.quality_score || 0) - (a.quality_score || 0) || (b.updated_at || '').localeCompare(a.updated_at || ''));
+
+    const box = $('#examplesList');
+    if (!list.length) {
+      box.innerHTML = `<div class="empty">
+        <h3>${state.examples.length ? 'No matching examples' : 'No training examples yet'}</h3>
+        <p>${state.examples.length ? 'Try different filters.' : 'Click "Seed from Existing Sequences" or "+ New Example" to get started.'}</p>
+      </div>`;
+      return;
+    }
+    box.innerHTML = `<div class="example-grid">${list.map(ex => {
+      const ops = ex.output.operations || [];
+      const preview = ops.slice(0, 3).map((o, i) => `${i+1}. ${esc(o.operation_name)}`).join(' · ') + (ops.length > 3 ? ` … +${ops.length - 3}` : '');
+      const stars = '★'.repeat(ex.quality_score || 0) + '☆'.repeat(5 - (ex.quality_score || 0));
+      const qClass = ex.quality_score >= 4 ? 'green' : ex.quality_score === 3 ? 'amber' : 'red';
+      return `<div class="ex-card${ex.is_test ? ' test' : ''}">
+        <div class="ex-head">
+          <div>
+            <div class="ex-title">${esc(ex.input.part_name || '(untitled)')}</div>
+            <div class="ex-meta">
+              <span class="pill">${esc(ex.part_type || 'auto')}</span>
+              <span class="pill ${qClass}">${stars}</span>
+              ${ex.is_test ? `<span class="pill green">TEST</span>` : ''}
+              <span class="pill slate">${ops.length} ops</span>
+            </div>
+          </div>
+        </div>
+        ${ex.input.material ? `<div style="font-size:12px;color:var(--text-muted);">Material: <b>${esc(ex.input.material)}</b></div>` : ''}
+        <div class="ex-ops-preview">${preview}</div>
+        <div class="ex-actions">
+          <button class="btn btn-sm" data-act="edit" data-id="${ex.id}">✏ Edit</button>
+          <button class="btn btn-sm" data-act="toggle-test" data-id="${ex.id}">${ex.is_test ? '✓ Remove from test' : '🧪 Mark as test'}</button>
+          <button class="btn btn-sm btn-danger" data-act="delete" data-id="${ex.id}">🗑</button>
+        </div>
+      </div>`;
+    }).join('')}</div>`;
+
+    box.querySelectorAll('[data-act]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+        const act = btn.dataset.act;
+        if (act === 'edit') openExampleEditor(state.examples.find(e => e.id === id));
+        else if (act === 'toggle-test') {
+          const ex = state.examples.find(e => e.id === id);
+          ex.is_test = !ex.is_test;
+          ex.updated_at = new Date().toISOString();
+          saveStore(); renderAll();
+        } else if (act === 'delete') {
+          if (!confirm('Delete this example permanently?')) return;
+          state.examples = state.examples.filter(e => e.id !== id);
+          saveStore(); renderAll();
+        }
+      });
+    });
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     EXAMPLE EDITOR MODAL
+     ══════════════════════════════════════════════════════════════ */
+  function openExampleEditor(ex) {
+    state.ui.editingIsNew = !ex;
+    state.ui.editingExample = ex ? JSON.parse(JSON.stringify(ex)) : {
+      id: uid(),
+      part_type: 'auto',
+      input: {
+        part_name: '', material: '', overall_size: '', dimensions: '', tolerance: '', finish: '', quantity: '',
+        ocr_text: '', drawing_specs: {},
+      },
+      output: { operations: [] },
+      quality_score: 3,
+      source: 'manual',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      is_test: false,
+      tags: [],
+    };
+    state.ui.drawingText = state.ui.editingExample.input.ocr_text || '';
+    state.ui.drawingSpecs = state.ui.editingExample.input.drawing_specs || {};
+
+    $('#modalTitle').textContent = state.ui.editingIsNew ? 'New Training Example' : 'Edit Training Example';
+    renderExampleEditor();
+    $('#modalBackdrop').classList.add('show');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeExampleEditor() {
+    $('#modalBackdrop').classList.remove('show');
+    document.body.style.overflow = '';
+    state.ui.editingExample = null;
+  }
+  function renderExampleEditor() {
+    const ex = state.ui.editingExample;
+    if (!ex) return;
+    const body = $('#modalBody');
+    body.innerHTML = `
+      <div class="upload-zone" id="drawingZone">
+        <div class="upload-zone-title">📄 Upload Drawing (PDF / PNG / JPG)</div>
+        <div class="upload-zone-hint">Auto-parses title block → fills Client, Title, Part Name, DWG No, Material, QTY, Weight, Overall Size…</div>
+        <input type="file" id="drawingInput" accept=".pdf,.png,.jpg,.jpeg" hidden />
+      </div>
+      <div class="upload-status" id="uploadStatus"></div>
+      <div class="extracted-specs" id="extractedSpecsPreview"></div>
+
+      <h3 class="card-title" style="margin-top:16px;">Input Details</h3>
+      <div class="form-grid">
+        <div class="field">
+          <label>Part Name *</label>
+          <input id="f-part_name" value="${esc(ex.input.part_name)}" placeholder="e.g. wharm wheel shaft" />
+        </div>
+        <div class="field">
+          <label>Part Type</label>
+          <select id="f-part_type">
+            ${['auto','shaft','plate','sheet','assembly','fastener','complex','gear','bushing','housing'].map(t =>
+              `<option value="${t}"${ex.part_type === t ? ' selected' : ''}>${t}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label>Material</label>
+          <input id="f-material" value="${esc(ex.input.material)}" placeholder="e.g. MS (Round bar)" />
+        </div>
+        <div class="field">
+          <label>Overall Size</label>
+          <input id="f-overall_size" value="${esc(ex.input.overall_size)}" placeholder="e.g. dia 60x370" />
+        </div>
+        <div class="field">
+          <label>Dimensions</label>
+          <input id="f-dimensions" value="${esc(ex.input.dimensions)}" placeholder="Ø60, Ø50, L=370…" />
+        </div>
+        <div class="field">
+          <label>Tolerance</label>
+          <input id="f-tolerance" value="${esc(ex.input.tolerance)}" placeholder="X±1, X.X±0.1…" />
+        </div>
+        <div class="field">
+          <label>Finish</label>
+          <input id="f-finish" value="${esc(ex.input.finish)}" placeholder="REMOVE BURS AND SHARP EDGES" />
+        </div>
+        <div class="field">
+          <label>Quantity</label>
+          <input id="f-quantity" type="number" min="1" value="${esc(ex.input.quantity)}" />
+        </div>
+      </div>
+
+      <h3 class="card-title" style="margin-top:16px;">Output Operations (gold)</h3>
+      <div id="opsEditor"></div>
+      <button class="btn btn-sm" id="btnAddOp">+ Add Operation</button>
+
+      <h3 class="card-title" style="margin-top:16px;">Quality &amp; Flags</h3>
+      <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:4px;">Quality Score</div>
+          <div class="quality-picker" id="qualityPicker">
+            ${[1,2,3,4,5].map(n => `<button data-n="${n}" class="${n <= (ex.quality_score||0) ? 'on' : ''}">★</button>`).join('')}
+          </div>
+        </div>
+        <div>
+          <label style="display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;cursor:pointer;">
+            <input type="checkbox" id="f-is_test" ${ex.is_test ? 'checked' : ''} />
+            Include in Test Set (held out for evaluation)
+          </label>
+        </div>
+      </div>
+      <p style="font-size:12px;color:var(--text-muted);margin:8px 0 0 0;">
+        Only examples with quality <b>≥4</b> and <b>not in test set</b> are exported for fine-tuning and pushed to the backend.
+      </p>
+    `;
+    renderOpsEditor();
+    wireEditorEvents();
+    if (Object.keys(state.ui.drawingSpecs || {}).length) {
+      setTimeout(() => showExtractedSpecs(state.ui.drawingSpecs), 0);
+    }
+  }
+  function showExtractedSpecs(specs) {
+    const el = $('#extractedSpecsPreview');
+    if (!el) return;
+    const entries = Object.entries(specs || {}).filter(([,v]) => v && String(v).trim());
+    if (!entries.length) { el.classList.remove('show'); el.innerHTML = ''; return; }
+    el.classList.add('show');
+    el.innerHTML = `
+      <div class="extracted-specs-title">📋 All Extracted Title Block Fields</div>
+      <div class="extracted-specs-grid">
+        ${entries.map(([k,v]) => `<div class="spec-item" title="${esc(v)}"><b>${esc(k)}</b>${esc(v)}</div>`).join('')}
+      </div>
+    `;
+  }
+  function renderOpsEditor() {
+    const ex = state.ui.editingExample;
+    const box = $('#opsEditor');
+    const ops = ex.output.operations || [];
+    if (!ops.length) {
+      box.innerHTML = `<div class="empty" style="padding:20px;"><p style="margin:0;font-size:13px;">No operations yet. Click "Add Operation" to add gold operations manually.</p></div>`;
+      return;
+    }
+    box.innerHTML = ops.map((op, i) => `
+      <div class="op-card">
+        <div class="op-head">
+          <span class="op-num">${i + 1}</span>
+          <span style="font-size:12.5px;font-weight:700;color:var(--text-muted);">Operation ${i + 1}</span>
+          <button class="btn-icon" data-op-act="up" data-i="${i}" ${i === 0 ? 'disabled' : ''} title="Move up">↑</button>
+          <button class="btn-icon" data-op-act="down" data-i="${i}" ${i === ops.length - 1 ? 'disabled' : ''} title="Move down">↓</button>
+          <button class="btn-icon danger" data-op-act="del" data-i="${i}" title="Delete">✕</button>
+        </div>
+        <div class="op-grid">
+          <div class="field">
+            <label>Operation Name *</label>
+            <input data-op-i="${i}" data-op-field="operation_name" value="${esc(op.operation_name || '')}" placeholder="e.g. Rough Turning" />
+          </div>
+          <div class="field">
+            <label>Department</label>
+            <input data-op-i="${i}" data-op-field="department" value="${esc(op.department || '')}" placeholder="machine shop" />
+          </div>
+          <div class="field">
+            <label>Op Time (min)</label>
+            <input data-op-i="${i}" data-op-field="operational_time" type="number" step="0.1" min="0" value="${esc(op.operational_time || '')}" />
+          </div>
+          <div class="field">
+            <label>Setup (min)</label>
+            <input data-op-i="${i}" data-op-field="setup_time" type="number" step="0.1" min="0" value="${esc(op.setup_time || '')}" />
+          </div>
+        </div>
+        <div class="field op-notes">
+          <label>Notes</label>
+          <input data-op-i="${i}" data-op-field="notes" value="${esc(op.notes || '')}" placeholder="optional" />
+        </div>
+      </div>
+    `).join('');
+
+    box.querySelectorAll('[data-op-field]').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const i = +inp.dataset.opI, f = inp.dataset.opField;
+        state.ui.editingExample.output.operations[i][f] = inp.value;
+      });
+    });
+    box.querySelectorAll('[data-op-act]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const i = +btn.dataset.i;
+        const ops = state.ui.editingExample.output.operations;
+        if (btn.dataset.opAct === 'up' && i > 0) { [ops[i-1], ops[i]] = [ops[i], ops[i-1]]; }
+        else if (btn.dataset.opAct === 'down' && i < ops.length - 1) { [ops[i+1], ops[i]] = [ops[i], ops[i+1]]; }
+        else if (btn.dataset.opAct === 'del') { ops.splice(i, 1); }
+        renderOpsEditor();
+      });
+    });
+  }
+  function wireEditorEvents() {
+    const ex = state.ui.editingExample;
+    const zone = $('#drawingZone');
+    const input = $('#drawingInput');
+    zone.addEventListener('click', () => input.click());
+    input.addEventListener('change', () => {
+      const f = input.files && input.files[0];
+      input.value = '';
+      if (f) handleDrawingUpload(f);
+    });
+    ['dragover','dragenter'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.add('drag'); }));
+    ['dragleave','drop'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.remove('drag'); }));
+    zone.addEventListener('drop', e => {
+      const f = e.dataTransfer?.files?.[0];
+      if (f) handleDrawingUpload(f);
+    });
+
+    const bindField = (sel, key) => {
+      const el = $(sel);
+      el.addEventListener('input', () => { ex.input[key] = el.value; });
+    };
+    bindField('#f-part_name', 'part_name');
+    bindField('#f-material', 'material');
+    bindField('#f-overall_size', 'overall_size');
+    bindField('#f-dimensions', 'dimensions');
+    bindField('#f-tolerance', 'tolerance');
+    bindField('#f-finish', 'finish');
+    bindField('#f-quantity', 'quantity');
+    $('#f-part_type').addEventListener('change', e => { ex.part_type = e.target.value; });
+    $('#f-is_test').addEventListener('change', e => { ex.is_test = e.target.checked; });
+
+    $$('#qualityPicker button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const n = +btn.dataset.n;
+        ex.quality_score = n;
+        $$('#qualityPicker button').forEach(b => b.classList.toggle('on', +b.dataset.n <= n));
+      });
+    });
+
+    $('#btnAddOp').addEventListener('click', () => {
+      ex.output.operations.push({ operation_name: '', department: 'machine shop', operational_time: '', setup_time: '', notes: '' });
+      renderOpsEditor();
+    });
+  }
+  async function handleDrawingUpload(file) {
+    const status = $('#uploadStatus');
+    status.className = 'upload-status show';
+    status.textContent = '⏳ Reading drawing (OCR / PDF extraction)…';
+    try {
+      const lower = file.name.toLowerCase();
+      const isPdf = /\.pdf$/i.test(lower);
+      let text = '';
+      if (isPdf) {
+        text = await extractPdfText(file);
+        if (!text.trim() || text.trim().length < 20 || !/PART\s*NAME|CLIENT\s*NAME|DWG\s*NO/i.test(text)) {
+          text = (text + '\n' + await ocrPdfPages(file)).trim();
+        }
+      } else {
+        text = await ocrImageFile(file);
+      }
+      const specs = parseTitleBlock(text);
+      state.ui.drawingText = text;
+      state.ui.drawingSpecs = specs;
+      state.ui.editingExample.input.ocr_text = text.slice(0, 8000);
+      state.ui.editingExample.input.drawing_specs = specs;
+
+      // Auto-fill visible fields if empty
+      const ex = state.ui.editingExample;
+      if (!ex.input.part_name && specs['Part Name']) ex.input.part_name = specs['Part Name'];
+      if (!ex.input.material && specs['Material']) ex.input.material = specs['Material'];
+      if (!ex.input.overall_size && specs['Overall Size']) ex.input.overall_size = specs['Overall Size'];
+      if (!ex.input.dimensions && specs['Dimensions']) ex.input.dimensions = specs['Dimensions'];
+      if (!ex.input.tolerance && specs['Tolerance']) ex.input.tolerance = specs['Tolerance'];
+      if (!ex.input.finish && specs['Finish']) ex.input.finish = specs['Finish'];
+      if (!ex.input.quantity && specs['QTY']) ex.input.quantity = (specs['QTY'].match(/\d+/) || [''])[0];
+      if (ex.part_type === 'auto' && (ex.input.part_name || ex.input.material)) {
+        ex.part_type = guessPartType(ex.input.part_name, ex.input.material);
+      }
+
+      renderExampleEditor();
+      const s2 = $('#uploadStatus');
+      s2.className = 'upload-status show ok';
+      const filled = Object.keys(specs).filter(k => specs[k]);
+      s2.textContent = filled.length
+        ? `✓ Extracted ${filled.length} fields: ${filled.join(', ')}`
+        : '⚠ Read file but no title block fields found — please fill manually';
+      toast('Drawing parsed ✓', 'success');
+    } catch (e) {
+      const s2 = $('#uploadStatus');
+      s2.className = 'upload-status show warn';
+      s2.textContent = '⚠ ' + e.message;
+      toast('OCR failed: ' + e.message, 'error');
+    }
+  }
+  function saveExample() {
+    const ex = state.ui.editingExample;
+    if (!ex || !ex.input.part_name || !ex.input.part_name.trim()) { toast('Part Name is required', 'warn'); return; }
+    if (!ex.output.operations.length) {
+      if (!confirm('This example has no operations. Save anyway?')) return;
+    }
+    ex.input.part_name = ex.input.part_name.trim();
+    ex.updated_at = new Date().toISOString();
+    if (state.ui.editingIsNew) {
+      state.examples.push(ex);
+    } else {
+      const idx = state.examples.findIndex(e => e.id === ex.id);
+      if (idx >= 0) state.examples[idx] = ex;
+      else state.examples.push(ex);
+    }
+    saveStore();
+    closeExampleEditor();
+    renderAll();
+    toast('Example saved ✓', 'success');
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     RENDERING — TEST TAB
+     ══════════════════════════════════════════════════════════════ */
+  function renderTestTab() {
+    const box = $('#testResults');
+    const results = state.test.results;
+    if (!results.length) {
+      box.innerHTML = '';
+    } else {
+      box.innerHTML = `<div class="card">
+        <h3 class="card-title">Latest Run Results</h3>
+        ${results.map(r => {
+          if (r.error) {
+            return `<div class="test-row" style="border-color:#fecaca;background:#fff5f5;">
+              <div class="test-row-head">
+                <div class="test-row-title">${esc(r.part)}</div>
+                <span class="pill red">ERROR</span>
+              </div>
+              <div style="font-size:12.5px;color:#991b1b;">${esc(r.error)}</div>
+            </div>`;
+          }
+          const recallCls = r.recall >= 0.85 ? 'ok' : r.recall >= 0.6 ? 'warn' : 'bad';
+          const maeCls = r.mae <= 5 ? 'ok' : r.mae <= 15 ? 'warn' : 'bad';
+          const cntCls = r.countDiff <= 1 ? 'ok' : r.countDiff <= 2 ? 'warn' : 'bad';
+          return `<div class="test-row">
+            <div class="test-row-head">
+              <div class="test-row-title">${esc(r.part)} <span class="pill">${esc(r.partType)}</span></div>
+              <span class="pill ${r.pass ? 'green' : 'red'}">${r.pass ? '✓ PASS' : '✗ FAIL'}</span>
+            </div>
+            <div class="test-scores">
+              <div class="test-score ${recallCls}">
+                <div class="test-score-label">Op-name Recall</div>
+                <div class="test-score-value">${(r.recall*100).toFixed(0)}%</div>
+                <div style="font-size:11px;color:var(--text-muted);">${r.matched}/${r.goldCount}</div>
+              </div>
+              <div class="test-score ${maeCls}">
+                <div class="test-score-label">Time MAE</div>
+                <div class="test-score-value">${r.mae.toFixed(1)}m</div>
+                <div style="font-size:11px;color:var(--text-muted);">target ≤ 5m</div>
+              </div>
+              <div class="test-score ${cntCls}">
+                <div class="test-score-label">Count Diff</div>
+                <div class="test-score-value">${r.countDiff}</div>
+                <div style="font-size:11px;color:var(--text-muted);">${r.goldCount} vs ${r.aiCount}</div>
+              </div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>`;
+    }
+
+    const hist = state.evaluations;
+    $('#evalHistory').innerHTML = hist.length ? hist.map(e => `
+      <div class="test-row">
+        <div class="test-row-head">
+          <div class="test-row-title">${new Date(e.ranAt).toLocaleString()}</div>
+          <span class="pill ${e.passRate >= 0.8 ? 'green' : e.passRate >= 0.5 ? 'amber' : 'red'}">${(e.passRate*100).toFixed(0)}% pass</span>
+        </div>
+        <div style="font-size:12.5px;color:var(--text-muted);">
+          ${e.total} examples${e.errorCount ? ` (${e.errorCount} errors)` : ''} · avg recall ${(e.avgRecall*100).toFixed(0)}% · avg MAE ${e.avgMAE.toFixed(1)}m
+        </div>
+      </div>
+    `).join('') : `<p style="font-size:13px;color:var(--text-muted);margin:0;">No evaluation history yet.</p>`;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     RENDERING — FEEDBACK TAB
+     ══════════════════════════════════════════════════════════════ */
+  async function syncFeedback() {
+    try {
+      const data = await api('/api/ai/feedback');
+      // Defensive: handle array or {feedback:[...]} or {items:[...]}
+      const list = Array.isArray(data) ? data : (data && (data.feedback || data.items)) || [];
+      if (!list.length) { toast('No feedback on server', 'warn'); return; }
+      const sig = (f) => `${f.part_name}|${f.created_at || ''}|${(f.ai_draft||[]).length}|${(f.final||[]).length}`;
+      const existing = new Set(state.feedback.map(sig));
+      let added = 0;
+      for (const f of list) {
+        if (!existing.has(sig(f))) {
+          state.feedback.push({ ...f, _sig: sig(f) });
+          added++;
+        }
+      }
+      saveStore();
+      renderAll();
+      toast(added ? `Synced ${added} feedback entries ✓` : 'No new feedback', added ? 'success' : 'warn');
+    } catch (e) {
+      toast('Sync failed: ' + e.message, 'error');
+    }
+  }
+  function renderFeedback() {
+    const list = state.feedback;
+    const accepted = list.filter(f => (f.edit_count || 0) === 0).length;
+    $('#feedbackStat').textContent = list.length
+      ? `${accepted}/${list.length} accepted with zero edits (${(accepted/list.length*100).toFixed(0)}%)`
+      : '';
+    const box = $('#feedbackList');
+    if (!list.length) {
+      box.innerHTML = `<div class="empty">
+        <h3>No feedback yet</h3>
+        <p>Your main app needs to POST to <code>/api/ai/feedback</code> when engineers save AI-assisted sequences. Then click "Sync Feedback from Server".</p>
+      </div>`;
+      return;
+    }
+    box.innerHTML = list.map((f, i) => {
+      const edits = f.edit_count || 0;
+      const isGold = edits === 0;
+      return `<div class="test-row" style="${isGold ? 'border-color:#86efac;background:#f0fdf4;' : ''}">
+        <div class="test-row-head">
+          <div class="test-row-title">${esc(f.part_name || '(untitled)')}</div>
+          <span class="pill ${isGold ? 'green' : 'amber'}">${isGold ? '✓ GOLD' : edits + ' edits'}</span>
+        </div>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:8px;">
+          AI draft: ${(f.ai_draft||[]).length} ops → Human final: ${(f.final||[]).length} ops
+          ${f.created_at ? '· ' + new Date(f.created_at).toLocaleString() : ''}
+        </div>
+        <div class="ex-actions">
+          <button class="btn btn-sm btn-success" data-fb-act="promote" data-i="${i}">↑ Promote to Training Example</button>
+          <button class="btn btn-sm btn-danger" data-fb-act="dismiss" data-i="${i}">Dismiss</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    box.querySelectorAll('[data-fb-act]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const i = +btn.dataset.i;
+        const f = state.feedback[i];
+        if (btn.dataset.fbAct === 'dismiss') {
+          state.feedback.splice(i, 1);
+          saveStore(); renderAll();
+        } else if (btn.dataset.fbAct === 'promote') {
+          const ops = (f.final || []).map(o => ({
+            operation_name: o.operation_name || '',
+            department: o.department || '',
+            operational_time: o.operational_time != null ? String(o.operational_time) : '',
+            setup_time: o.setup_time != null ? String(o.setup_time) : '',
+            notes: o.notes || '',
+          }));
+          const ex = {
+            id: uid(),
+            part_type: guessPartType(f.part_name || '', ''),
+            input: {
+              part_name: f.part_name || '',
+              material: f.material || '',
+              overall_size: '', dimensions: '', tolerance: '', finish: '',
+              quantity: '', ocr_text: '', drawing_specs: {},
+            },
+            output: { operations: ops },
+            quality_score: (f.edit_count || 0) === 0 ? 5 : 4,
+            source: 'feedback',
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            is_test: false,
+            tags: [],
+          };
+          state.examples.push(ex);
+          state.feedback.splice(i, 1);
+          saveStore(); renderAll();
+          toast('Promoted to training example ✓', 'success');
+        }
+      });
+    });
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     EXPORT TAB
+     ══════════════════════════════════════════════════════════════ */
+  function renderExportTab() {
+    $('#systemPromptInput').value = state.settings.systemPrompt || '';
+    $('#apiBaseInput').value = state.settings.apiBase || '';
+    $('#apiGenPathInput').value = state.settings.apiGenPath || '/api/ai/generate-sequence';
+    $('#apiSeqPathInput').value = state.settings.apiSeqPath || '/api/process-sequences';
+    $('#apiTrainPathInput').value = state.settings.apiTrainPath || '/api/training-examples';
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     RENDER ALL
+     ══════════════════════════════════════════════════════════════ */
+  function renderAll() {
+    renderTopStats();
+    if (state.tab === 'dashboard') renderDashboard();
+    else if (state.tab === 'examples') renderExamples();
+    else if (state.tab === 'test') renderTestTab();
+    else if (state.tab === 'feedback') renderFeedback();
+    else if (state.tab === 'export') renderExportTab();
+  }
+  function switchTab(tab) {
+    state.tab = tab;
+    $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+    $$('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tab));
+    renderAll();
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     EVENT BINDING
+     ══════════════════════════════════════════════════════════════ */
+  $$('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+  $('#btnSeedFromSeq').addEventListener('click', seedFromSequences);
+  $('#btnDashNewExample').addEventListener('click', () => openExampleEditor(null));
+  $('#btnDashRunTest').addEventListener('click', () => switchTab('test'));
+  $('#btnDashPush').addEventListener('click', pushGoldToBackend);
+  $('#btnNewExample').addEventListener('click', () => openExampleEditor(null));
+  $('#exSearch').addEventListener('input', renderExamples);
+  $('#exFilterType').addEventListener('change', renderExamples);
+  $('#exFilterQuality').addEventListener('change', renderExamples);
+  $('#btnRunTest').addEventListener('click', runEvaluation);
+  $('#btnClearTests').addEventListener('click', () => {
+    if (!confirm('Remove "test" flag from all examples?')) return;
+    state.examples.forEach(e => { e.is_test = false; });
+    saveStore(); renderAll();
+  });
+  $('#btnSyncFeedback').addEventListener('click', syncFeedback);
+  $('#btnExportJsonl').addEventListener('click', exportJsonl);
+  $('#btnExportBackup').addEventListener('click', exportBackup);
+  $('#btnPushToBackend').addEventListener('click', pushGoldToBackend);
+  $('#fileImportBackup').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (f) importBackup(f);
+    e.target.value = '';
+  });
+  $('#btnSaveApiSettings').addEventListener('click', () => {
+    state.settings.apiBase = $('#apiBaseInput').value.trim();
+    state.settings.apiGenPath = $('#apiGenPathInput').value.trim() || '/api/ai/generate-sequence';
+    state.settings.apiSeqPath = $('#apiSeqPathInput').value.trim() || '/api/process-sequences';
+    state.settings.apiTrainPath = $('#apiTrainPathInput').value.trim() || '/api/training-examples';
+    state.settings.systemPrompt = $('#systemPromptInput').value;
+    saveSettings();
+    toast('Settings saved ✓', 'success');
+  });
+  $('#systemPromptInput').addEventListener('input', () => {
+    state.settings.systemPrompt = $('#systemPromptInput').value;
+    saveSettings();
+  });
+  $('#btnWipeAll').addEventListener('click', () => {
+    if (!confirm('Delete ALL local data? This cannot be undone.')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(SETTINGS_KEY);
+    state.examples = []; state.feedback = []; state.evaluations = [];
+    state.settings = {
+      apiBase: '',
+      apiGenPath: '/api/ai/generate-sequence',
+      apiSeqPath: '/api/process-sequences',
+      apiTrainPath: '/api/training-examples',
+      systemPrompt: defaultSystemPrompt()
+    };
+    renderAll();
+    toast('All data wiped', 'warn');
+  });
+
+  // Modal
+  $('#modalClose').addEventListener('click', closeExampleEditor);
+  $('#modalCancel').addEventListener('click', closeExampleEditor);
+  $('#modalSave').addEventListener('click', saveExample);
+  $('#modalBackdrop').addEventListener('click', e => {
+    if (e.target.id === 'modalBackdrop') closeExampleEditor();
+  });
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && $('#modalBackdrop').classList.contains('show')) closeExampleEditor();
+  });
+
+  /* ══════════════════════════════════════════════════════════════
+     INIT
+     ══════════════════════════════════════════════════════════════ */
+  loadStore();
+  renderAll();
+})();
+</script>
+</body>
+</html>
