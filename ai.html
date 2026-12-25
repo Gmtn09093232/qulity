@@ -418,7 +418,7 @@
     <div class="card">
       <h3 class="card-title">How feedback becomes training data</h3>
       <p style="font-size:13px;color:var(--text-muted);margin:0 0 10px 0;">
-        Your server has no <code>/api/ai/feedback</code> route by default, so this tab offers a fallback: it scans saved sequences from <code>/api/process-sequences</code> so you can promote approved sequences directly into Training Examples. If you later add <code>/api/ai/feedback</code>, clicking Sync will pull those entries too.
+        <b>Sync Feedback from Server</b> tries <code>/api/ai/feedback</code>; if that route isn't on your server it automatically falls back to scanning saved sequences from <code>/api/process-sequences</code>. Either way, approved sequences appear here so you can promote them into Training Examples with one click.
       </p>
       <div class="toolbar">
         <button class="btn btn-ai" id="btnSyncFeedback">⟳ Sync Feedback from Server</button>
@@ -520,8 +520,8 @@
   /* ══════════════════════════════════════════════════════════════
      STORAGE
      ══════════════════════════════════════════════════════════════ */
-  const STORAGE_KEY = 'ai_trainer_v4';
-  const SETTINGS_KEY = 'ai_trainer_settings_v4';
+  const STORAGE_KEY = 'ai_trainer_v5';
+  const SETTINGS_KEY = 'ai_trainer_settings_v5';
 
   function defaultSystemPrompt() {
     return `You are a manufacturing process planner for AMIMTDE (Amhara Metal Industry & Machine Tech' Dev' Enterprise).
@@ -1172,7 +1172,6 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
 
   /* ══════════════════════════════════════════════════════════════
      PUSH GOLD TO BACKEND — uses ONLY PUT /api/process-sequences/:part
-     (the endpoint that server.js actually exposes)
      ══════════════════════════════════════════════════════════════ */
   async function pushGoldToBackend() {
     const gold = state.examples.filter(e => e.quality_score >= 4 && !e.is_test);
@@ -1814,7 +1813,8 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
       renderAll();
       toast(added ? `Synced ${added} feedback entries ✓` : 'No new feedback', added ? 'success' : 'warn');
     } catch (e) {
-      toast('Feedback endpoint unavailable (' + e.message + ') — using Scan Saved Sequences instead', 'warn');
+      // /api/ai/feedback not present on this server → silently fall back to scanning saved sequences
+      await scanSequencesAsFeedback();
     }
   }
   async function scanSequencesAsFeedback() {
@@ -1871,7 +1871,7 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     if (!list.length) {
       box.innerHTML = `<div class="empty">
         <h3>No feedback yet</h3>
-        <p>Click <b>Scan Saved Sequences</b> to pull sequences from <code>/api/process-sequences</code> and promote them into training examples, or sync from <code>/api/ai/feedback</code> if you add that route.</p>
+        <p>Click <b>Sync Feedback</b> or <b>Scan Saved Sequences</b> to pull sequences from <code>/api/process-sequences</code> and promote them into training examples.</p>
       </div>`;
       return;
     }
