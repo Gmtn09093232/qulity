@@ -566,7 +566,7 @@ app.post('/api/ai/generate-sequence', async (req, res) => {
       return res.status(500).json({ error: 'ai-sequence.js is not installed on the server' });
     }
 
-    // Load saved sequences so the AI can match this workshop's naming & times
+    // Load saved workshop sequences once for the whole request
     let workshopExamples = [];
     try {
       const { data: rows, error } = await supabase
@@ -599,6 +599,33 @@ app.post('/api/ai/generate-sequence', async (req, res) => {
       console.warn('Workshop examples fetch failed:', e.message);
     }
 
+    // ── BATCH MODE: req.body.items is an array of requests ──
+    if (Array.isArray(req.body.items) && req.body.items.length) {
+      const results = [];
+      for (let i = 0; i < req.body.items.length; i++) {
+        const item = req.body.items[i] || {};
+        try {
+          const result = await _aiGenerateSequence({
+            ...item,
+            workshopExamples
+          });
+          results.push({
+            ...result,
+            part_name: result?.meta?.part_name || item?.extractedMeta?.part_name || item?.filename || `Part ${i + 1}`,
+            ok: true
+          });
+        } catch (err) {
+          results.push({
+            error: err.message || 'AI generation failed',
+            part_name: item?.extractedMeta?.part_name || item?.filename || `Part ${i + 1}`,
+            ok: false
+          });
+        }
+      }
+      return res.json({ ok: true, batch: true, count: results.length, results });
+    }
+
+    // ── SINGLE MODE (existing behavior) ──
     const result = await _aiGenerateSequence({
       ...(req.body || {}),
       workshopExamples
