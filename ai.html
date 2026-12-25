@@ -364,7 +364,7 @@
         <button class="btn btn-ai" id="btnDashPush">🚀 Push Gold to Backend</button>
       </div>
       <p style="font-size:12.5px;color:var(--text-muted);margin:8px 0 0 0;">
-        <b>Seed</b> pulls saved operation sequences from <code>/api/process-sequences</code> as quality-3 drafts. Review and raise to ≥4★ to use them as gold training data. <b>Push</b> sends ≥4★ examples to your backend so <code>ai-sequence.js</code> can use them on every generation.
+        <b>Seed</b> pulls saved operation sequences from <code>/api/process-sequences</code> as quality-3 drafts. Review and raise to ≥4★ to use them as gold training data. <b>Push</b> saves ≥4★ examples into Supabase <code>process_sequences</code> via <code>PUT /api/process-sequences/:part_name</code>, where <code>/api/ai/generate-sequence</code> automatically loads them as workshop examples.
       </p>
     </div>
   </div>
@@ -418,10 +418,11 @@
     <div class="card">
       <h3 class="card-title">How feedback becomes training data</h3>
       <p style="font-size:13px;color:var(--text-muted);margin:0 0 10px 0;">
-        Your main app POSTs <code>/api/ai/feedback</code> when engineers save a sequence that started from an AI draft. Entries with <b>edit_count = 0</b> are gold — the engineer accepted the AI output untouched. <b>Promote</b> these to your training library with one click.
+        Your server has no <code>/api/ai/feedback</code> route by default, so this tab offers a fallback: it scans saved sequences from <code>/api/process-sequences</code> so you can promote approved sequences directly into Training Examples. If you later add <code>/api/ai/feedback</code>, clicking Sync will pull those entries too.
       </p>
       <div class="toolbar">
         <button class="btn btn-ai" id="btnSyncFeedback">⟳ Sync Feedback from Server</button>
+        <button class="btn" id="btnScanSequences">📋 Scan Saved Sequences</button>
         <span style="font-size:12.5px;color:var(--text-muted);" id="feedbackStat"></span>
       </div>
     </div>
@@ -433,11 +434,11 @@
     <div class="card" style="border:1.5px solid #c7d2fe;background:linear-gradient(180deg,#f5f7ff,#fff);">
       <h3 class="card-title" style="color:#3730a3;">🚀 Push Gold Examples to AI Backend</h3>
       <p style="font-size:13px;color:#334155;margin:0 0 10px 0;">
-        Send all <b>≥4★</b> examples to your backend's <code>/api/training-examples</code> endpoint.
-        <code>ai-sequence.js</code> will load them on every <code>/api/ai/generate-sequence</code> call as <b>authoritative few-shot examples</b> — the model follows their operation names, departments, and times.
+        Gold (≥4★, non-test) examples are saved via <code>PUT /api/process-sequences/:part_name</code> into Supabase <code>process_sequences</code>. The next <code>/api/ai/generate-sequence</code> call automatically loads them as <b>workshopExamples</b> so the AI follows their operation names, departments and times.
       </p>
       <div class="toolbar">
         <button class="btn btn-ai" id="btnPushToBackend">🚀 Push Gold Examples to Backend</button>
+        <button class="btn" id="btnDownloadGoldJson">💾 Download training-examples.json</button>
       </div>
       <div id="pushStatus" style="font-size:12.5px;font-weight:600;color:var(--text-muted);min-height:18px;"></div>
     </div>
@@ -461,7 +462,7 @@
         </label>
       </div>
       <p style="font-size:12px;color:var(--text-muted);margin:8px 0 0 0;">
-        JSONL export: only <b>≥4★</b> examples, <b>excluding test set</b> (test examples must never leak into training). Format: OpenAI chat fine-tuning. Aim for <b>500+ examples</b> before fine-tuning.
+        JSONL export: only <b>≥4★</b> examples, <b>excluding test set</b>. Format: OpenAI chat fine-tuning. Aim for <b>500+ examples</b> before fine-tuning.
       </p>
     </div>
 
@@ -470,7 +471,7 @@
       <div class="form-grid">
         <div class="field">
           <label>Base API URL</label>
-          <input id="apiBaseInput" placeholder="e.g. http://localhost:3000" />
+          <input id="apiBaseInput" placeholder="leave empty for same origin, or http://localhost:3000" />
         </div>
         <div class="field">
           <label>Generate endpoint</label>
@@ -479,10 +480,6 @@
         <div class="field">
           <label>Sequences endpoint</label>
           <input id="apiSeqPathInput" placeholder="/api/process-sequences" />
-        </div>
-        <div class="field">
-          <label>Training examples endpoint</label>
-          <input id="apiTrainPathInput" placeholder="/api/training-examples" />
         </div>
       </div>
       <button class="btn btn-primary" id="btnSaveApiSettings">💾 Save Settings</button>
@@ -523,8 +520,8 @@
   /* ══════════════════════════════════════════════════════════════
      STORAGE
      ══════════════════════════════════════════════════════════════ */
-  const STORAGE_KEY = 'ai_trainer_v2';
-  const SETTINGS_KEY = 'ai_trainer_settings_v2';
+  const STORAGE_KEY = 'ai_trainer_v4';
+  const SETTINGS_KEY = 'ai_trainer_settings_v4';
 
   function defaultSystemPrompt() {
     return `You are a manufacturing process planner for AMIMTDE (Amhara Metal Industry & Machine Tech' Dev' Enterprise).
@@ -557,16 +554,22 @@ OUTPUT
 Return ONLY valid JSON with keys: meta, operations (array), confidence, reasoning.`;
   }
 
+  function defaultApiBase() {
+    if (typeof location !== 'undefined' && /^https?:/i.test(location.protocol)) {
+      return '';
+    }
+    return 'http://localhost:3000';
+  }
+
   const state = {
     tab: 'dashboard',
     examples: [],
     feedback: [],
     evaluations: [],
     settings: {
-      apiBase: '',
+      apiBase: defaultApiBase(),
       apiGenPath: '/api/ai/generate-sequence',
       apiSeqPath: '/api/process-sequences',
-      apiTrainPath: '/api/training-examples',
       systemPrompt: defaultSystemPrompt(),
     },
     ui: {
@@ -592,7 +595,10 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
       }
       const s = localStorage.getItem(SETTINGS_KEY);
       if (s) Object.assign(state.settings, JSON.parse(s));
-      if (!state.settings.apiTrainPath) state.settings.apiTrainPath = '/api/training-examples';
+      if (typeof location !== 'undefined' && /^https?:/i.test(location.protocol)) {
+        const savedBase = localStorage.getItem(SETTINGS_KEY);
+        if (!savedBase) state.settings.apiBase = '';
+      }
     } catch (e) { console.warn('load error', e); }
   }
   function saveStore() {
@@ -656,7 +662,11 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     const text = await res.text();
     let data;
     try { data = text ? JSON.parse(text) : null; } catch { data = text; }
-    if (!res.ok) throw new Error((data && data.error) || `HTTP ${res.status}`);
+    if (!res.ok) {
+      const err = new Error((data && data.error) || `HTTP ${res.status}`);
+      err.status = res.status;
+      throw err;
+    }
     return data;
   }
 
@@ -870,21 +880,24 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
             dimensions: '',
             tolerance: '',
             finish: '',
-            quantity: first.quantity || '',
+            quantity: first.quantity != null ? String(first.quantity) : '',
             ocr_text: '',
             drawing_specs: {
               Client: first.client_name || '',
               Title: first.project_name || '',
               'DWG No': first.part_drawing || '',
               'Responsible Dept': first.sub_assembly_name || '',
+              'Item Ref': first.tag_no || '',
+              'Overall Size': '',
+              'Location': first.location || '',
             },
           },
           output: {
             operations: list.map(r => ({
               operation_name: r.operation_name || '',
               department: r.department || '',
-              operational_time: r.operational_time || '',
-              setup_time: r.setup_time || '',
+              operational_time: r.operational_time != null ? String(r.operational_time) : '',
+              setup_time: r.setup_time != null ? String(r.setup_time) : '',
               notes: r.notes || '',
             })),
           },
@@ -949,6 +962,26 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     };
   }
 
+  function buildSyntheticOcr(ex) {
+    const i = ex.input || {};
+    const s = i.drawing_specs || {};
+    const lines = [];
+    if (i.ocr_text && i.ocr_text.trim()) return i.ocr_text;
+    if (s.Client || i.client_name) lines.push('CLIENT NAME: ' + (s.Client || i.client_name));
+    if (s.Title || i.project_name) lines.push('TITLE: ' + (s.Title || i.project_name));
+    if (s['Responsible Dept'] || i.sub_assembly_name) lines.push('Responsible Department: ' + (s['Responsible Dept'] || i.sub_assembly_name));
+    if (i.part_name) lines.push('PART NAME: ' + i.part_name);
+    if (s['DWG No'] || i.part_drawing) lines.push('DWG NO: ' + (s['DWG No'] || i.part_drawing));
+    if (s['Item Ref'] || i.tag_no) lines.push('ITEM REF: ' + (s['Item Ref'] || i.tag_no));
+    if (i.material || s.Material) lines.push('MATERIAL: ' + (i.material || s.Material));
+    if (i.overall_size || s['Overall Size']) lines.push('OVERALL SIZE: ' + (i.overall_size || s['Overall Size']));
+    if (i.dimensions || s.Dimensions) lines.push('DIMENSIONS: ' + (i.dimensions || s.Dimensions));
+    if (i.tolerance || s.Tolerance) lines.push('TOLERANCES: ' + (i.tolerance || s.Tolerance));
+    if (i.finish || s.Finish) lines.push(i.finish || s.Finish);
+    if (i.quantity || s.QTY) lines.push('QTY: ' + (i.quantity || s.QTY));
+    return lines.join('\n');
+  }
+
   async function runEvaluation() {
     if (state.test.running) return;
     const testSet = state.examples.filter(e => e.is_test);
@@ -963,11 +996,13 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     let passCount = 0, recallSum = 0, maeSum = 0, errorCount = 0;
     for (const ex of testSet) {
       try {
+        const s = ex.input.drawing_specs || {};
+        const syntheticOcr = buildSyntheticOcr(ex);
         const body = {
           partType: ex.part_type,
           userSpecs: {
-            material: ex.input.material,
-            quantity: ex.input.quantity,
+            material: ex.input.material || s.Material || '',
+            quantity: ex.input.quantity || '',
             stockType: 'auto',
             toleranceLevel: 'auto',
             heatTreatment: false,
@@ -975,20 +1010,21 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
           },
           cad: null,
           drawing: {
-            filename: ex.input.part_name + '.pdf',
+            filename: (ex.input.part_name || 'part') + '.pdf',
             kind: 'pdf',
-            ocrText: ex.input.ocr_text || '',
+            ocrText: syntheticOcr,
             dataBase64: '',
           },
+          filename: (ex.input.part_name || 'part') + '.pdf',
           extractedMeta: {
             part_name: ex.input.part_name,
-            project_name: ex.input.drawing_specs?.Title || '',
-            client_name: ex.input.drawing_specs?.Client || '',
-            part_drawing: ex.input.drawing_specs?.['DWG No'] || '',
-            quantity: ex.input.quantity,
+            project_name: s.Title || '',
+            client_name: s.Client || '',
+            part_drawing: s['DWG No'] || '',
+            quantity: ex.input.quantity || '',
           },
-          extractedSpecs: ex.input.drawing_specs || {},
-          extractedMaterial: ex.input.material || '',
+          extractedSpecs: s,
+          extractedMaterial: ex.input.material || s.Material || '',
         };
         const ai = await api(state.settings.apiGenPath, { method: 'POST', body });
         const res = evalResult(ex, ai);
@@ -1024,7 +1060,7 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
   }
 
   /* ══════════════════════════════════════════════════════════════
-     EXPORT & PUSH
+     EXPORT & PUSH TO BACKEND
      ══════════════════════════════════════════════════════════════ */
   function exampleToUserPrompt(ex) {
     const i = ex.input;
@@ -1095,6 +1131,28 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     a.click();
     URL.revokeObjectURL(url);
   }
+  function downloadGoldJson() {
+    const gold = state.examples.filter(e => e.quality_score >= 4 && !e.is_test);
+    if (!gold.length) { toast('No gold (≥4★) examples to download', 'warn'); return; }
+    const payload = {
+      updatedAt: new Date().toISOString(),
+      examples: gold.map(ex => ({
+        id: ex.id,
+        part_type: ex.part_type,
+        input: ex.input,
+        output: ex.output,
+        quality_score: ex.quality_score,
+      }))
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'training-examples.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    toast(`Downloaded training-examples.json (${gold.length} gold) ✓`, 'success');
+  }
   function importBackup(file) {
     const r = new FileReader();
     r.onload = () => {
@@ -1104,7 +1162,6 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
         if (d.feedback) state.feedback = d.feedback;
         if (d.evaluations) state.evaluations = d.evaluations;
         if (d.settings) Object.assign(state.settings, d.settings);
-        if (!state.settings.apiTrainPath) state.settings.apiTrainPath = '/api/training-examples';
         saveStore(); saveSettings();
         renderAll();
         toast('Backup imported ✓', 'success');
@@ -1113,62 +1170,120 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     r.readAsText(file);
   }
 
+  /* ══════════════════════════════════════════════════════════════
+     PUSH GOLD TO BACKEND — uses ONLY PUT /api/process-sequences/:part
+     (the endpoint that server.js actually exposes)
+     ══════════════════════════════════════════════════════════════ */
   async function pushGoldToBackend() {
-    const gold = state.examples.filter(e => e.quality_score >= 4);
-    if (!gold.length) { toast('No gold (≥4★) examples to push', 'warn'); return; }
+    const gold = state.examples.filter(e => e.quality_score >= 4 && !e.is_test);
+    if (!gold.length) { toast('No gold (≥4★, non-test) examples to push', 'warn'); return; }
     const btn = $('#btnPushToBackend');
     const status = $('#pushStatus');
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner"></span> Pushing…';
-    if (status) { status.textContent = `Pushing ${gold.length} examples…`; status.style.color = 'var(--text-muted)'; }
+    if (status) { status.textContent = `Pushing ${gold.length} gold examples…`; status.style.color = 'var(--text-muted)'; }
 
-    try {
-      const payload = gold.map(ex => ({
-        id: ex.id,
-        part_type: ex.part_type,
-        input: {
-          part_name: ex.input.part_name,
-          material: ex.input.material,
-          overall_size: ex.input.overall_size,
-          dimensions: ex.input.dimensions,
-          tolerance: ex.input.tolerance,
-          finish: ex.input.finish,
-          quantity: ex.input.quantity,
-          ocr_text: (ex.input.ocr_text || '').slice(0, 4000),
-          drawing_specs: ex.input.drawing_specs || {},
-        },
-        output: { operations: ex.output.operations || [] },
-        quality_score: ex.quality_score,
-        updated_at: ex.updated_at,
-      }));
+    let saved = 0, failed = 0;
+    const errors = [];
 
-      const url = apiUrl(state.settings.apiTrainPath || '/api/training-examples');
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ examples: payload, pushedAt: new Date().toISOString() })
-      });
-      if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(errText || 'HTTP ' + res.status);
+    for (const ex of gold) {
+      try {
+        const i = ex.input || {};
+        const s = i.drawing_specs || {};
+        const dept = s['Responsible Dept'] || i.sub_assembly_name || 'machine shop';
+        const dl = String(dept).toLowerCase();
+        let ws = 'machine shop';
+        if (dl.includes('fab')) ws = 'fabrication';
+        else if (dl.includes('assembl')) ws = 'assembling';
+        else if (dl.includes('found')) ws = 'foundry';
+        else if (dl.includes('forg')) ws = 'forging';
+        else if (dl.includes('finish')) ws = 'finishing';
+        else if (dl.includes('heat')) ws = 'heat treatment';
+        else if (dl.includes('test')) ws = 'testing lab';
+        else if (dl.includes('pack')) ws = 'packaging';
+
+        const partName = (i.part_name || '').trim();
+        if (!partName) { failed++; errors.push('(no part name)'); continue; }
+
+        const operations = (ex.output.operations || [])
+          .map(o => ({
+            operation_name: o.operation_name || '',
+            department: o.department || '',
+            operational_time: parseFloat(o.operational_time) || 0,
+            setup_time: parseFloat(o.setup_time) || 0,
+            operator_name: o.operator_name || '',
+            notes: o.notes || ''
+          }))
+          .filter(o => o.operation_name);
+        if (!operations.length) { failed++; errors.push(partName + ' — no operations'); continue; }
+
+        const meta = {
+          client_name: s.Client || i.client_name || '',
+          project_name: s.Title || i.project_name || '',
+          sub_assembly_name: dept,
+          sub_sub_assembly_name: i.sub_sub_assembly_name || '',
+          part_name: partName,
+          part_drawing: s['DWG No'] || i.part_drawing || '',
+          tag_no: s['Item Ref'] || i.tag_no || '',
+          work_station: ws,
+          location: i.location || '',
+          quantity: i.quantity || s.QTY || ''
+        };
+
+        const url = apiUrl(state.settings.apiSeqPath + '/' + encodeURIComponent(partName));
+        const res = await fetch(url, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ meta, operations })
+        });
+
+        if (!res.ok) {
+          let msg = 'HTTP ' + res.status;
+          try {
+            const txt = await res.text();
+            try {
+              const j = JSON.parse(txt);
+              if (j.error) msg += ' — ' + j.error;
+            } catch {
+              const m = txt.match(/<pre>([^<]+)<\/pre>/i);
+              if (m) msg += ' — ' + m[1];
+            }
+          } catch {}
+          throw new Error(msg);
+        }
+
+        const data = await res.json();
+        if (!data || data.ok !== true) throw new Error('server did not return ok');
+        saved++;
+      } catch (e) {
+        failed++;
+        errors.push((ex.input?.part_name || '?') + ' — ' + e.message);
       }
-      const j = await res.json();
-      const count = j.count || payload.length;
-      if (status) {
-        status.textContent = `✓ Pushed ${count} gold examples at ${new Date().toLocaleTimeString()}`;
-        status.style.color = 'var(--success)';
-      }
-      toast(`Pushed ${count} gold examples ✓`, 'success');
-    } catch (e) {
-      if (status) {
-        status.textContent = '✗ Push failed: ' + e.message;
-        status.style.color = 'var(--danger)';
-      }
-      toast('Push failed: ' + e.message, 'error');
-    } finally {
-      btn.disabled = false;
-      btn.innerHTML = '🚀 Push Gold Examples to Backend';
     }
+
+    const parts = [];
+    if (saved) parts.push(`✓ Saved ${saved} gold sequence(s) to process_sequences`);
+    if (failed) parts.push(`⚠ ${failed} failed`);
+    if (errors.length) parts.push(errors.slice(0, 3).join(' · '));
+
+    if (status) {
+      status.textContent = parts.join(' · ');
+      status.style.color =
+        failed === 0 && saved > 0 ? 'var(--success)'
+        : saved > 0 ? 'var(--warning)'
+        : 'var(--danger)';
+    }
+
+    if (saved > 0 && failed === 0) {
+      toast(`Pushed ${saved} gold sequences to backend ✓`, 'success');
+    } else if (saved > 0) {
+      toast(`Pushed ${saved}, ${failed} failed — see status`, 'warn');
+    } else {
+      toast('Push failed — ' + (errors[0] || 'unknown error'), 'error');
+    }
+
+    btn.disabled = false;
+    btn.innerHTML = '🚀 Push Gold Examples to Backend';
   }
 
   /* ══════════════════════════════════════════════════════════════
@@ -1204,13 +1319,13 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
       ? `<b>Next step:</b> Review your ${total} imported examples and rate the good ones with ≥4★ so they can be used as gold examples.`
       : tests === 0
       ? `<b>Next step:</b> Mark 5–10 examples as <b>Test</b> to create a held-out evaluation set, then run your first evaluation.`
-      : `<b>Ready!</b> You have ${approved} gold examples and ${tests} test examples. <b>Push Gold to Backend</b> to activate them in <code>ai-sequence.js</code>, then run evaluations after prompt changes.`;
+      : `<b>Ready!</b> You have ${approved} gold examples and ${tests} test examples. <b>Push Gold to Backend</b> activates them for <code>/api/ai/generate-sequence</code>, then run evaluations after prompt changes.`;
 
     $('#dashStats').innerHTML = `
       <div class="stat-card"><div class="stat-label">Total Examples</div><div class="stat-value">${total}</div><div class="stat-sub">${approved} gold (≥4★, non-test)</div></div>
       <div class="stat-card"><div class="stat-label">Test Set</div><div class="stat-value">${tests}</div><div class="stat-sub">held out for evaluation</div></div>
       <div class="stat-card"><div class="stat-label">Avg Quality</div><div class="stat-value">${avgQ}</div><div class="stat-sub">out of 5</div></div>
-      <div class="stat-card"><div class="stat-label">Feedback Pending</div><div class="stat-value">${state.feedback.length}</div><div class="stat-sub">from engineers</div></div>
+      <div class="stat-card"><div class="stat-label">Feedback Pending</div><div class="stat-value">${state.feedback.length}</div><div class="stat-sub">from engineers / sequences</div></div>
     `;
 
     const groups = new Map();
@@ -1418,7 +1533,7 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
         </div>
       </div>
       <p style="font-size:12px;color:var(--text-muted);margin:8px 0 0 0;">
-        Only examples with quality <b>≥4</b> and <b>not in test set</b> are exported for fine-tuning and pushed to the backend.
+        Only examples with quality <b>≥4</b> and <b>not in test set</b> are pushed to backend / exported for fine-tuning.
       </p>
     `;
     renderOpsEditor();
@@ -1565,7 +1680,6 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
       state.ui.editingExample.input.ocr_text = text.slice(0, 8000);
       state.ui.editingExample.input.drawing_specs = specs;
 
-      // Auto-fill visible fields if empty
       const ex = state.ui.editingExample;
       if (!ex.input.part_name && specs['Part Name']) ex.input.part_name = specs['Part Name'];
       if (!ex.input.material && specs['Material']) ex.input.material = specs['Material'];
@@ -1685,7 +1799,6 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
   async function syncFeedback() {
     try {
       const data = await api('/api/ai/feedback');
-      // Defensive: handle array or {feedback:[...]} or {items:[...]}
       const list = Array.isArray(data) ? data : (data && (data.feedback || data.items)) || [];
       if (!list.length) { toast('No feedback on server', 'warn'); return; }
       const sig = (f) => `${f.part_name}|${f.created_at || ''}|${(f.ai_draft||[]).length}|${(f.final||[]).length}`;
@@ -1693,7 +1806,7 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
       let added = 0;
       for (const f of list) {
         if (!existing.has(sig(f))) {
-          state.feedback.push({ ...f, _sig: sig(f) });
+          state.feedback.push({ ...f, _sig: sig(f), _source: 'server' });
           added++;
         }
       }
@@ -1701,20 +1814,64 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
       renderAll();
       toast(added ? `Synced ${added} feedback entries ✓` : 'No new feedback', added ? 'success' : 'warn');
     } catch (e) {
-      toast('Sync failed: ' + e.message, 'error');
+      toast('Feedback endpoint unavailable (' + e.message + ') — using Scan Saved Sequences instead', 'warn');
+    }
+  }
+  async function scanSequencesAsFeedback() {
+    try {
+      const rows = await api(state.settings.apiSeqPath);
+      if (!Array.isArray(rows) || !rows.length) { toast('No saved sequences found', 'warn'); return; }
+      const map = new Map();
+      for (const r of rows) {
+        const key = r.process_type || r.part_name || 'Unnamed';
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(r);
+      }
+      let added = 0;
+      for (const [part, list] of map) {
+        const exists = state.examples.some(e => norm(e.input.part_name) === norm(part));
+        if (exists) continue;
+        const alreadyQueued = state.feedback.some(f => norm(f.part_name) === norm(part));
+        if (alreadyQueued) continue;
+        list.sort((a, b) => (a.sequence_order || 0) - (b.sequence_order || 0));
+        const first = list[0] || {};
+        const ops = list.map(r => ({
+          operation_name: r.operation_name || '',
+          department: r.department || '',
+          operational_time: r.operational_time != null ? String(r.operational_time) : '',
+          setup_time: r.setup_time != null ? String(r.setup_time) : '',
+          notes: r.notes || ''
+        }));
+        state.feedback.push({
+          part_name: part,
+          material: first.material || '',
+          edit_count: 0,
+          ai_draft: ops,
+          final: ops,
+          created_at: first.created_at || new Date().toISOString(),
+          _source: 'sequence',
+          _saved: first
+        });
+        added++;
+      }
+      saveStore();
+      renderAll();
+      toast(added ? `Found ${added} saved sequences you can promote` : 'No new sequences found', added ? 'success' : 'warn');
+    } catch (e) {
+      toast('Scan failed: ' + e.message, 'error');
     }
   }
   function renderFeedback() {
     const list = state.feedback;
     const accepted = list.filter(f => (f.edit_count || 0) === 0).length;
     $('#feedbackStat').textContent = list.length
-      ? `${accepted}/${list.length} accepted with zero edits (${(accepted/list.length*100).toFixed(0)}%)`
+      ? `${accepted}/${list.length} zero-edit (${(accepted/list.length*100).toFixed(0)}%)`
       : '';
     const box = $('#feedbackList');
     if (!list.length) {
       box.innerHTML = `<div class="empty">
         <h3>No feedback yet</h3>
-        <p>Your main app needs to POST to <code>/api/ai/feedback</code> when engineers save AI-assisted sequences. Then click "Sync Feedback from Server".</p>
+        <p>Click <b>Scan Saved Sequences</b> to pull sequences from <code>/api/process-sequences</code> and promote them into training examples, or sync from <code>/api/ai/feedback</code> if you add that route.</p>
       </div>`;
       return;
     }
@@ -1729,6 +1886,7 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
         <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:8px;">
           AI draft: ${(f.ai_draft||[]).length} ops → Human final: ${(f.final||[]).length} ops
           ${f.created_at ? '· ' + new Date(f.created_at).toLocaleString() : ''}
+          ${f._source === 'sequence' ? '· from saved sequence' : ''}
         </div>
         <div class="ex-actions">
           <button class="btn btn-sm btn-success" data-fb-act="promote" data-i="${i}">↑ Promote to Training Example</button>
@@ -1752,18 +1910,30 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
             setup_time: o.setup_time != null ? String(o.setup_time) : '',
             notes: o.notes || '',
           }));
+          const src = f._saved || {};
           const ex = {
             id: uid(),
-            part_type: guessPartType(f.part_name || '', ''),
+            part_type: guessPartType(f.part_name || '', f.material || ''),
             input: {
               part_name: f.part_name || '',
-              material: f.material || '',
-              overall_size: '', dimensions: '', tolerance: '', finish: '',
-              quantity: '', ocr_text: '', drawing_specs: {},
+              material: f.material || src.material || '',
+              overall_size: '',
+              dimensions: '',
+              tolerance: '',
+              finish: '',
+              quantity: src.quantity != null ? String(src.quantity) : '',
+              ocr_text: '',
+              drawing_specs: {
+                Client: src.client_name || '',
+                Title: src.project_name || '',
+                'DWG No': src.part_drawing || '',
+                'Responsible Dept': src.sub_assembly_name || '',
+                'Item Ref': src.tag_no || '',
+              },
             },
             output: { operations: ops },
             quality_score: (f.edit_count || 0) === 0 ? 5 : 4,
-            source: 'feedback',
+            source: f._source || 'feedback',
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
             is_test: false,
@@ -1786,7 +1956,6 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     $('#apiBaseInput').value = state.settings.apiBase || '';
     $('#apiGenPathInput').value = state.settings.apiGenPath || '/api/ai/generate-sequence';
     $('#apiSeqPathInput').value = state.settings.apiSeqPath || '/api/process-sequences';
-    $('#apiTrainPathInput').value = state.settings.apiTrainPath || '/api/training-examples';
   }
 
   /* ══════════════════════════════════════════════════════════════
@@ -1826,9 +1995,11 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     saveStore(); renderAll();
   });
   $('#btnSyncFeedback').addEventListener('click', syncFeedback);
+  $('#btnScanSequences').addEventListener('click', scanSequencesAsFeedback);
   $('#btnExportJsonl').addEventListener('click', exportJsonl);
   $('#btnExportBackup').addEventListener('click', exportBackup);
   $('#btnPushToBackend').addEventListener('click', pushGoldToBackend);
+  $('#btnDownloadGoldJson').addEventListener('click', downloadGoldJson);
   $('#fileImportBackup').addEventListener('change', e => {
     const f = e.target.files && e.target.files[0];
     if (f) importBackup(f);
@@ -1838,7 +2009,6 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     state.settings.apiBase = $('#apiBaseInput').value.trim();
     state.settings.apiGenPath = $('#apiGenPathInput').value.trim() || '/api/ai/generate-sequence';
     state.settings.apiSeqPath = $('#apiSeqPathInput').value.trim() || '/api/process-sequences';
-    state.settings.apiTrainPath = $('#apiTrainPathInput').value.trim() || '/api/training-examples';
     state.settings.systemPrompt = $('#systemPromptInput').value;
     saveSettings();
     toast('Settings saved ✓', 'success');
@@ -1853,10 +2023,9 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     localStorage.removeItem(SETTINGS_KEY);
     state.examples = []; state.feedback = []; state.evaluations = [];
     state.settings = {
-      apiBase: '',
+      apiBase: defaultApiBase(),
       apiGenPath: '/api/ai/generate-sequence',
       apiSeqPath: '/api/process-sequences',
-      apiTrainPath: '/api/training-examples',
       systemPrompt: defaultSystemPrompt()
     };
     renderAll();
