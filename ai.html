@@ -222,13 +222,13 @@
   .op-notes { margin-top: 8px; }
 
   .upload-zone {
-    border: 1.5px dashed #a5b4fc; border-radius: 10px; padding: 14px;
+    border: 1.5px dashed #a5b4fc; border-radius: 10px; padding: 18px;
     background: linear-gradient(180deg, rgba(99,102,241,.04), rgba(168,85,247,.03));
     text-align: center; cursor: pointer; margin-bottom: 12px;
   }
   .upload-zone:hover { border-color: var(--indigo); background: linear-gradient(180deg, rgba(99,102,241,.09), rgba(168,85,247,.06)); }
   .upload-zone.drag { border-color: var(--indigo); background: linear-gradient(180deg, rgba(99,102,241,.09), rgba(168,85,247,.06)); }
-  .upload-zone-title { font-size: 13px; font-weight: 700; color: #1e1b4b; }
+  .upload-zone-title { font-size: 14px; font-weight: 800; color: #1e1b4b; }
   .upload-zone-hint { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
   .upload-status {
     padding: 8px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
@@ -284,6 +284,29 @@
   .test-score.warn .test-score-value { color: var(--warning); }
   .test-score.bad .test-score-value { color: var(--danger); }
 
+  /* Batch generator queue/result cards */
+  .batch-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .batch-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px; box-shadow: var(--shadow);
+  }
+  .batch-card.done { border-color: #86efac; }
+  .batch-card.error { border-color: #fecaca; background: #fff5f5; }
+  .batch-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+  .batch-card-title { font-size: 15px; font-weight: 800; }
+  .batch-meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0; font-size: 12px; }
+  .batch-meta-item { background: var(--surface-2); border: 1px solid var(--border); padding: 5px 8px; border-radius: 6px; }
+  .batch-meta-item b { display: block; font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
+  .batch-ops-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+  .batch-ops-table th, .batch-ops-table td { border: 1px solid var(--border); padding: 5px 8px; text-align: left; }
+  .batch-ops-table th { background: var(--surface-2); font-size: 11px; text-transform: uppercase; color: var(--text-muted); }
+  .batch-item-chip {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface-2); margin-bottom: 6px; font-size: 12.5px;
+  }
+  .batch-item-chip .rm { border: none; background: #fee2e2; color: #b91c1c; border-radius: 6px; padding: 3px 8px; cursor: pointer; font-weight: 700; }
+
   .toast {
     position: fixed; bottom: 20px; right: 20px; padding: 12px 16px; border-radius: 10px;
     background: #1e293b; color: #fff; font-size: 13px; font-weight: 500;
@@ -309,6 +332,7 @@
     .op-grid { grid-template-columns: 1fr 1fr; }
     .test-scores { grid-template-columns: 1fr; }
     .extracted-specs-grid { grid-template-columns: repeat(2, 1fr); }
+    .batch-meta-grid { grid-template-columns: repeat(2, 1fr); }
   }
   @media (max-width: 600px) {
     .main { padding: 14px 12px 60px; }
@@ -319,6 +343,7 @@
     .modal-body { padding: 14px; }
     .op-grid { grid-template-columns: 1fr; }
     .extracted-specs-grid { grid-template-columns: 1fr; }
+    .batch-meta-grid { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -329,7 +354,7 @@
     <span class="brand-orb">🧠</span>
     <div>
       <div class="brand-text">AI Training Studio</div>
-      <div class="brand-sub">Teach your operation-sequence generator</div>
+      <div class="brand-sub">Teach your operation-sequence generator · Batch multi-part supported</div>
     </div>
   </div>
   <div class="top-stats" id="topStats"></div>
@@ -337,6 +362,7 @@
 
 <nav class="tabs" id="tabsNav">
   <button class="tab active" data-tab="dashboard">📊 Dashboard</button>
+  <button class="tab" data-tab="batch">✨ Batch AI Generator <span class="badge" id="badgeBatch">0</span></button>
   <button class="tab" data-tab="examples">📚 Training Examples <span class="badge" id="badgeExamples">0</span></button>
   <button class="tab" data-tab="test">🧪 Test &amp; Evaluate</button>
   <button class="tab" data-tab="feedback">📝 Feedback Queue <span class="badge" id="badgeFeedback">0</span></button>
@@ -358,14 +384,71 @@
     <div class="card">
       <h3 class="card-title">Quick Actions</h3>
       <div class="toolbar">
+        <button class="btn btn-ai" id="btnDashBatch">✨ Open Batch AI Generator</button>
         <button class="btn" id="btnSeedFromSeq">↓ Seed from Existing Sequences</button>
         <button class="btn btn-primary" id="btnDashNewExample">+ Add Training Example</button>
         <button class="btn" id="btnDashRunTest">🧪 Run Evaluation</button>
         <button class="btn btn-ai" id="btnDashPush">🚀 Push Gold to Backend</button>
       </div>
       <p style="font-size:12.5px;color:var(--text-muted);margin:8px 0 0 0;">
-        <b>Seed</b> pulls saved operation sequences from <code>/api/process-sequences</code> as quality-3 drafts. Review and raise to ≥4★ to use them as gold training data. <b>Push</b> saves ≥4★ examples into Supabase <code>process_sequences</code> via <code>PUT /api/process-sequences/:part_name</code>, where <code>/api/ai/generate-sequence</code> automatically loads them as workshop examples.
+        Use <b>Batch AI Generator</b> to upload multiple drawings (PDF/PNG/JPG) and generate operation sequences for all parts in a single request. Then save all generated sequences to <code>process_sequences</code> with one click.
       </p>
+    </div>
+  </div>
+
+  <!-- Batch AI Generator -->
+  <div class="panel" id="panel-batch">
+    <div class="card" style="border:1.5px solid #c7d2fe;background:linear-gradient(180deg,#f5f7ff,#fff);">
+      <h3 class="card-title" style="color:#3730a3;">✨ Batch AI Sequence Generator — Multiple Parts at Once</h3>
+      <p style="font-size:13px;color:#334155;margin:0 0 10px 0;">
+        Upload multiple drawings at once. Each drawing's title block is parsed, combined into a single batch request to <code>/api/ai/generate-sequence</code>, and all results are shown below. You can then <b>Save All to process_sequences</b> or add them to your Training Examples.
+      </p>
+
+      <div class="upload-zone" id="batchDropZone">
+        <div class="upload-zone-title">📄 Upload Multiple Drawings (PDF / PNG / JPG) — select many files at once</div>
+        <div class="upload-zone-hint">Each file becomes one part in the batch. Title block fields (Client, Title, Part Name, DWG No, Material, QTY, Overall Size…) are parsed automatically.</div>
+        <input type="file" id="batchFileInput" accept=".pdf,.png,.jpg,.jpeg" multiple hidden />
+      </div>
+
+      <div class="toolbar">
+        <button class="btn" id="btnBatchPickFiles">+ Add Files</button>
+        <select class="input" id="batchPartTypeHint">
+          <option value="auto">Part Type: Auto-detect</option>
+          <option value="shaft">Shaft / Axle / Pin</option>
+          <option value="plate">Plate / Block / Bracket</option>
+          <option value="sheet">Sheet Metal</option>
+          <option value="assembly">Welded Assembly</option>
+          <option value="gear">Gear / Sprocket</option>
+          <option value="bushing">Bushing / Sleeve</option>
+          <option value="housing">Housing / Casing</option>
+        </select>
+        <input class="input" id="batchMaterialInput" placeholder="Optional material override (e.g. MS Round bar)" />
+        <button class="btn btn-ai" id="btnBatchGenerate" disabled>✨ Generate All Parts in One Batch</button>
+        <button class="btn btn-success" id="btnBatchSaveAll" style="display:none" disabled>💾 Save All to process_sequences</button>
+        <button class="btn" id="btnBatchAddExamples" style="display:none" disabled>+ Add All to Training Examples</button>
+        <button class="btn btn-danger" id="btnBatchClear" style="display:none">✕ Clear Queue</button>
+      </div>
+
+      <div class="upload-status" id="batchStatus"></div>
+
+      <div id="batchQueueSection" style="display:none;margin-top:12px;">
+        <h4 style="margin:0 0 8px 0;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);">
+          Queue (<span id="batchQueueCount">0</span> parts)
+        </h4>
+        <div id="batchQueueList"></div>
+      </div>
+
+      <div id="batchProgress" class="ai-progress" style="display:none;margin-top:12px;"></div>
+    </div>
+
+    <div id="batchResultsSection" style="display:none;">
+      <div class="card">
+        <h3 class="card-title">Batch Generation Results</h3>
+        <div class="toolbar">
+          <span id="batchSummaryLine" style="font-size:12.5px;color:var(--text-muted);"></span>
+        </div>
+        <div id="batchResults" class="batch-grid"></div>
+      </div>
     </div>
   </div>
 
@@ -520,8 +603,8 @@
   /* ══════════════════════════════════════════════════════════════
      STORAGE
      ══════════════════════════════════════════════════════════════ */
-  const STORAGE_KEY = 'ai_trainer_v5';
-  const SETTINGS_KEY = 'ai_trainer_settings_v5';
+  const STORAGE_KEY = 'ai_trainer_v6';
+  const SETTINGS_KEY = 'ai_trainer_settings_v6';
 
   function defaultSystemPrompt() {
     return `You are a manufacturing process planner for AMIMTDE (Amhara Metal Industry & Machine Tech' Dev' Enterprise).
@@ -542,13 +625,6 @@ Drilling:           op 5-15,  setup 5
 Grinding:           op 10-20, setup 5
 Chamfering:         op 5-15,  setup 5
 Deburring & Inspect: op 5-15, setup 0
-
-MATERIAL FLOW
-- MS (Round bar) + shaft/axle/pin: Stock Cutting → Facing & Centering → Rough Turning → Step Turning → [Milling Slot if drawing has slots/keyways] → Chamfering → Deburring & Final Inspection
-- Plate/Block: Stock Cutting → Facing → Milling → Drilling → Deburring
-- Sheet: Shearing → Bending → Welding → Deburring
-- Casting: Facing → Boring/Turning → Drilling → Deburring
-- Forging: Facing → Turning → Grinding → Heat Treatment → Deburring
 
 OUTPUT
 Return ONLY valid JSON with keys: meta, operations (array), confidence, reasoning.`;
@@ -581,6 +657,12 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     test: {
       running: false,
       results: [],
+    },
+    batch: {
+      queue: [],       // [{ id, file, name, ocrText, specs, meta }]
+      results: [],     // generated results per part
+      running: false,
+      saved: false,
     }
   };
 
@@ -841,7 +923,7 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
   }
 
   /* ══════════════════════════════════════════════════════════════
-     EXAMPLE OPERATIONS
+     PART TYPE GUESS
      ══════════════════════════════════════════════════════════════ */
   function guessPartType(partName, material) {
     const s = ((partName || '') + ' ' + (material || '')).toLowerCase();
@@ -855,6 +937,502 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     return 'auto';
   }
 
+  /* ══════════════════════════════════════════════════════════════
+     BATCH AI GENERATOR
+     ══════════════════════════════════════════════════════════════ */
+  function renderBatchTab() {
+    const drop = $('#batchDropZone');
+    const fileInput = $('#batchFileInput');
+    if (!drop) return;
+
+    if (!drop._wired) {
+      drop._wired = true;
+      drop.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', () => {
+        const files = Array.from(fileInput.files || []);
+        fileInput.value = '';
+        if (files.length) addFilesToBatch(files);
+      });
+      ['dragover','dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag'); }));
+      ['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('drag'); }));
+      drop.addEventListener('drop', e => {
+        const files = Array.from(e.dataTransfer?.files || []);
+        if (files.length) addFilesToBatch(files);
+      });
+      $('#btnBatchPickFiles').addEventListener('click', () => fileInput.click());
+      $('#btnBatchGenerate').addEventListener('click', runBatchGenerate);
+      $('#btnBatchSaveAll').addEventListener('click', saveAllBatchResults);
+      $('#btnBatchAddExamples').addEventListener('click', addAllBatchToExamples);
+      $('#btnBatchClear').addEventListener('click', () => {
+        state.batch.queue = [];
+        state.batch.results = [];
+        renderBatchTab();
+      });
+    }
+
+    // Queue
+    const qSec = $('#batchQueueSection');
+    const qList = $('#batchQueueList');
+    const qCount = $('#batchQueueCount');
+    const queue = state.batch.queue;
+
+    if (queue.length) {
+      qSec.style.display = '';
+      qCount.textContent = queue.length;
+      qList.innerHTML = queue.map((q, idx) => {
+        const m = q.meta || {};
+        const specs = q.specs || {};
+        return `<div class="batch-item-chip">
+          <div>
+            <b>${esc(m.part_name || q.name)}</b>
+            ${m.part_drawing ? ` · DWG: ${esc(m.part_drawing)}` : ''}
+            ${m.quantity ? ` · QTY: ${esc(m.quantity)}` : ''}
+            ${specs.Material ? ` · ${esc(specs.Material)}` : ''}
+          </div>
+          <button class="rm" data-batch-rm="${idx}">✕</button>
+        </div>`;
+      }).join('');
+      qList.querySelectorAll('[data-batch-rm]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.batch.queue.splice(+btn.dataset.batchRm, 1);
+          renderBatchTab();
+        });
+      });
+    } else {
+      qSec.style.display = 'none';
+      qList.innerHTML = '';
+    }
+
+    const hasQueue = queue.length > 0;
+    const btnGen = $('#btnBatchGenerate');
+    const btnSave = $('#btnBatchSaveAll');
+    const btnEx = $('#btnBatchAddExamples');
+    const btnClear = $('#btnBatchClear');
+
+    btnGen.disabled = state.batch.running || !hasQueue;
+    btnClear.style.display = hasQueue || state.batch.results.length ? '' : 'none';
+    btnSave.style.display = state.batch.results.length ? '' : 'none';
+    btnEx.style.display = state.batch.results.length ? '' : 'none';
+    btnSave.disabled = state.batch.running || !state.batch.results.length || state.batch.saved;
+    btnEx.disabled = state.batch.running || !state.batch.results.length;
+
+    // Results
+    const rSec = $('#batchResultsSection');
+    const rBox = $('#batchResults');
+    const rSum = $('#batchSummaryLine');
+    if (state.batch.results.length) {
+      rSec.style.display = '';
+      const okCount = state.batch.results.filter(r => !r.error).length;
+      const errCount = state.batch.results.length - okCount;
+      rSum.textContent = `${state.batch.results.length} parts processed · ${okCount} ok${errCount ? ` · ${errCount} errors` : ''}${state.batch.saved ? ' · saved ✓' : ''}`;
+      rBox.innerHTML = state.batch.results.map((r, idx) => {
+        if (r.error) {
+          return `<div class="batch-card error">
+            <div class="batch-card-head">
+              <div class="batch-card-title">❌ ${esc(r.part_name || r.name || 'Part')}</div>
+              <span class="pill red">ERROR</span>
+            </div>
+            <div style="font-size:12.5px;color:#991b1b;margin-top:6px;">${esc(r.error)}</div>
+          </div>`;
+        }
+        const m = r.meta || {};
+        const ops = r.operations || [];
+        return `<div class="batch-card done">
+          <div class="batch-card-head">
+            <div>
+              <div class="batch-card-title">${esc(m.part_name || r.part_name || 'Part')}</div>
+              <div class="ex-meta" style="margin-top:4px;">
+                <span class="pill">${esc(r.kindLabel || r.kind || 'auto')}</span>
+                <span class="pill green">Confidence ${r.confidence || 0}%</span>
+                <span class="pill slate">${ops.length} ops</span>
+              </div>
+            </div>
+            <div class="ex-actions">
+              <button class="btn btn-sm btn-success" data-batch-save="${idx}" ${state.batch.saved ? 'disabled' : ''}>💾 Save to DB</button>
+            </div>
+          </div>
+          <div class="batch-meta-grid">
+            <div class="batch-meta-item"><b>Client</b>${esc(m.client_name || '—')}</div>
+            <div class="batch-meta-item"><b>Project / Title</b>${esc(m.project_name || '—')}</div>
+            <div class="batch-meta-item"><b>DWG No</b>${esc(m.part_drawing || '—')}</div>
+            <div class="batch-meta-item"><b>Material</b>${esc(r.text_features?.material || m.material || '—')}</div>
+            <div class="batch-meta-item"><b>Quantity</b>${esc(m.quantity || '—')}</div>
+            <div class="batch-meta-item"><b>Work Station</b>${esc(m.work_station || '—')}</div>
+          </div>
+          <table class="batch-ops-table">
+            <thead><tr><th>#</th><th>Operation</th><th>Dept</th><th>Op (min)</th><th>Setup</th></tr></thead>
+            <tbody>
+              ${ops.map((o, i) => `<tr>
+                <td>${i + 1}</td>
+                <td>${esc(o.operation_name)}</td>
+                <td>${esc(o.department || '')}</td>
+                <td>${esc(o.operational_time || 0)}</td>
+                <td>${esc(o.setup_time || 0)}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+          ${r.summary ? `<div style="font-size:12px;color:var(--text-muted);margin-top:8px;">${esc(r.summary)}</div>` : ''}
+        </div>`;
+      }).join('');
+
+      rBox.querySelectorAll('[data-batch-save]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const idx = +btn.dataset.batchSave;
+          btn.disabled = true;
+          btn.innerHTML = '<span class="spinner"></span> Saving…';
+          try {
+            await saveSingleBatchResult(state.batch.results[idx]);
+            btn.textContent = '✓ Saved';
+            toast('Saved to process_sequences ✓', 'success');
+          } catch (e) {
+            btn.disabled = false;
+            btn.textContent = '💾 Save to DB';
+            toast('Save failed: ' + e.message, 'error');
+          }
+        });
+      });
+    } else {
+      rSec.style.display = 'none';
+      rBox.innerHTML = '';
+      rSum.textContent = '';
+    }
+  }
+
+  async function addFilesToBatch(files) {
+    const status = $('#batchStatus');
+    status.className = 'upload-status show';
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      status.textContent = `⏳ Reading ${i + 1}/${files.length}: ${file.name}…`;
+      try {
+        const lower = file.name.toLowerCase();
+        const isPdf = /\.pdf$/i.test(lower);
+        let text = '';
+        if (isPdf) {
+          text = await extractPdfText(file);
+          if (!text.trim() || text.trim().length < 20 || !/PART\s*NAME|CLIENT\s*NAME|DWG\s*NO/i.test(text)) {
+            text = (text + '\n' + await ocrPdfPages(file)).trim();
+          }
+        } else {
+          text = await ocrImageFile(file);
+        }
+        const specs = parseTitleBlock(text);
+        const partName = specs['Part Name'] || file.name.replace(/\.[^.]+$/, '');
+        const meta = {
+          part_name: partName,
+          client_name: specs.Client || '',
+          project_name: specs.Title || '',
+          sub_assembly_name: specs['Responsible Dept'] || '',
+          sub_sub_assembly_name: '',
+          part_drawing: specs['DWG No'] || '',
+          tag_no: specs['Item Ref'] || '',
+          quantity: specs.QTY ? (specs.QTY.match(/\d+/) || [''])[0] : '',
+          work_station: guessWorkStation(specs['Responsible Dept'] || ''),
+          material: specs.Material || '',
+          overall_size: specs['Overall Size'] || '',
+          dimensions: specs.Dimensions || '',
+          tolerance: specs.Tolerance || '',
+          finish: specs.Finish || '',
+        };
+        state.batch.queue.push({
+          id: uid(),
+          file,
+          name: file.name,
+          ocrText: text.slice(0, 8000),
+          specs,
+          meta,
+        });
+      } catch (e) {
+        toast(`Failed to read ${file.name}: ${e.message}`, 'warn');
+      }
+    }
+    status.className = 'upload-status show ok';
+    status.textContent = `✓ Added ${files.length} file(s) to batch queue (${state.batch.queue.length} total)`;
+    state.batch.saved = false;
+    saveStore();
+    renderAll();
+  }
+
+  function guessWorkStation(dept) {
+    const dl = String(dept || '').toLowerCase();
+    if (dl.includes('fab')) return 'fabrication';
+    if (dl.includes('assembl')) return 'assembling';
+    if (dl.includes('found')) return 'foundry';
+    if (dl.includes('forg')) return 'forging';
+    if (dl.includes('finish')) return 'finishing';
+    if (dl.includes('heat')) return 'heat treatment';
+    if (dl.includes('test')) return 'testing lab';
+    if (dl.includes('pack')) return 'packaging';
+    return 'machine shop';
+  }
+
+  async function runBatchGenerate() {
+    if (state.batch.running) return;
+    const queue = state.batch.queue;
+    if (!queue.length) { toast('Add at least one drawing first', 'warn'); return; }
+
+    state.batch.running = true;
+    state.batch.results = [];
+    state.batch.saved = false;
+
+    const typeHint = $('#batchPartTypeHint').value || 'auto';
+    const matOverride = ($('#batchMaterialInput').value || '').trim();
+
+    const prog = $('#batchProgress');
+    prog.style.display = 'flex';
+    prog.innerHTML = `<div class="step active"><span class="dot"></span><span>Preparing ${queue.length} part(s)…</span></div>`;
+    renderBatchTab();
+
+    // Build batch items
+    const items = queue.map(q => {
+      const m = q.meta || {};
+      const specs = q.specs || {};
+      const mat = matOverride || m.material || specs.Material || '';
+      const syntheticOcr = q.ocrText || buildOcrFromSpecs(specs, m);
+      const pt = typeHint !== 'auto' ? typeHint : guessPartType(m.part_name, mat);
+      return {
+        partType: pt,
+        filename: q.name,
+        userSpecs: {
+          material: mat,
+          quantity: m.quantity || '',
+          stockType: 'auto',
+          toleranceLevel: 'auto',
+          heatTreatment: false,
+          welding: false,
+        },
+        cad: null,
+        drawing: {
+          filename: q.name,
+          kind: /\.pdf$/i.test(q.name) ? 'pdf' : 'image',
+          ocrText: syntheticOcr,
+          dataBase64: '',
+        },
+        extractedMeta: m,
+        extractedSpecs: specs,
+        extractedMaterial: mat,
+        _queueId: q.id,
+      };
+    });
+
+    let batchResults = null;
+    try {
+      prog.innerHTML = `<div class="step active"><span class="dot"></span><span>Sending batch request for ${items.length} part(s) to /api/ai/generate-sequence…</span></div>`;
+      const resp = await fetch(apiUrl(state.settings.apiGenPath), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ batch: true, items })
+      });
+      const text = await resp.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+
+      if (resp.ok && data && Array.isArray(data.results)) {
+        batchResults = data.results.map((r, i) => {
+          const q = queue[i] || {};
+          return {
+            ...r,
+            _queueId: q.id,
+            part_name: r.part_name || r.meta?.part_name || q.meta?.part_name || q.name,
+            _item: items[i],
+            _queue: q,
+          };
+        });
+      } else {
+        // Server doesn't support batch yet (or returned single result) → fallback: sequential per-item calls
+        prog.innerHTML = `<div class="step active"><span class="dot"></span><span>Batch endpoint unavailable — generating ${items.length} parts sequentially…</span></div>`;
+        batchResults = [];
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          const q = queue[i];
+          prog.innerHTML = `<div class="step active"><span class="dot"></span><span>Generating ${i + 1}/${items.length}: ${esc(q.meta.part_name || q.name)}…</span></div>`;
+          try {
+            const singleResp = await fetch(apiUrl(state.settings.apiGenPath), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(it)
+            });
+            const stext = await singleResp.text();
+            let sdata = null;
+            try { sdata = stext ? JSON.parse(stext) : null; } catch {}
+            if (!singleResp.ok || !sdata) throw new Error((sdata && sdata.error) || 'HTTP ' + singleResp.status);
+            batchResults.push({
+              ...sdata,
+              _queueId: q.id,
+              part_name: sdata.meta?.part_name || q.meta.part_name || q.name,
+              _item: it,
+              _queue: q,
+            });
+          } catch (e) {
+            batchResults.push({
+              error: e.message,
+              part_name: q.meta.part_name || q.name,
+              name: q.name,
+              _queueId: q.id,
+              _item: it,
+              _queue: q,
+            });
+          }
+        }
+      }
+    } catch (e) {
+      batchResults = queue.map(q => ({
+        error: e.message,
+        part_name: q.meta.part_name || q.name,
+        name: q.name,
+        _queueId: q.id,
+        _queue: q,
+      }));
+    }
+
+    state.batch.results = batchResults || [];
+    state.batch.running = false;
+    prog.style.display = 'none';
+    prog.innerHTML = '';
+    renderBatchTab();
+
+    const ok = state.batch.results.filter(r => !r.error).length;
+    toast(`Batch generation finished — ${ok}/${state.batch.results.length} succeeded`, ok > 0 ? 'success' : 'warn');
+  }
+
+  function buildOcrFromSpecs(specs, meta) {
+    const lines = [];
+    if (meta.client_name || specs.Client) lines.push('CLIENT NAME: ' + (meta.client_name || specs.Client));
+    if (meta.project_name || specs.Title) lines.push('TITLE: ' + (meta.project_name || specs.Title));
+    if (meta.sub_assembly_name || specs['Responsible Dept']) lines.push('Responsible Department: ' + (meta.sub_assembly_name || specs['Responsible Dept']));
+    if (meta.part_name || specs['Part Name']) lines.push('PART NAME: ' + (meta.part_name || specs['Part Name']));
+    if (meta.part_drawing || specs['DWG No']) lines.push('DWG NO: ' + (meta.part_drawing || specs['DWG No']));
+    if (meta.tag_no || specs['Item Ref']) lines.push('ITEM REF: ' + (meta.tag_no || specs['Item Ref']));
+    if (meta.material || specs.Material) lines.push('MATERIAL: ' + (meta.material || specs.Material));
+    if (meta.overall_size || specs['Overall Size']) lines.push('OVERALL SIZE: ' + (meta.overall_size || specs['Overall Size']));
+    if (meta.dimensions || specs.Dimensions) lines.push('DIMENSIONS: ' + (meta.dimensions || specs.Dimensions));
+    if (meta.tolerance || specs.Tolerance) lines.push('TOLERANCES: ' + (meta.tolerance || specs.Tolerance));
+    if (meta.finish || specs.Finish) lines.push(meta.finish || specs.Finish);
+    if (meta.quantity || specs.QTY) lines.push('QTY: ' + (meta.quantity || specs.QTY));
+    return lines.join('\n');
+  }
+
+  async function saveSingleBatchResult(r) {
+    if (!r || r.error) throw new Error('Invalid result');
+    const m = r.meta || r._queue?.meta || {};
+    const specs = r._item?.extractedSpecs || r._queue?.specs || {};
+    const partName = (m.part_name || r.part_name || r._queue?.meta?.part_name || '').trim();
+    if (!partName) throw new Error('Missing part name');
+    const ops = (r.operations || []).map(o => ({
+      operation_name: o.operation_name || '',
+      department: o.department || '',
+      operational_time: parseFloat(o.operational_time) || 0,
+      setup_time: parseFloat(o.setup_time) || 0,
+      operator_name: o.operator_name || '',
+      notes: o.notes || ''
+    })).filter(o => o.operation_name);
+    if (!ops.length) throw new Error('No operations to save');
+
+    const dept = m.sub_assembly_name || specs['Responsible Dept'] || 'machine shop';
+    const meta = {
+      client_name: m.client_name || specs.Client || '',
+      project_name: m.project_name || specs.Title || '',
+      sub_assembly_name: dept,
+      sub_sub_assembly_name: m.sub_sub_assembly_name || '',
+      part_name: partName,
+      part_drawing: m.part_drawing || specs['DWG No'] || '',
+      tag_no: m.tag_no || specs['Item Ref'] || '',
+      work_station: m.work_station || guessWorkStation(dept),
+      location: m.location || '',
+      quantity: m.quantity || specs.QTY || ''
+    };
+    const url = apiUrl(state.settings.apiSeqPath + '/' + encodeURIComponent(partName));
+    const res = await fetch(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ meta, operations: ops })
+    });
+    if (!res.ok) {
+      const txt = await res.text();
+      let msg = 'HTTP ' + res.status;
+      try { const j = JSON.parse(txt); if (j.error) msg += ' — ' + j.error; } catch {}
+      throw new Error(msg);
+    }
+    const d = await res.json();
+    if (!d || d.ok !== true) throw new Error('Server did not return ok');
+    return d;
+  }
+
+  async function saveAllBatchResults() {
+    const results = state.batch.results.filter(r => !r.error);
+    if (!results.length) { toast('No valid results to save', 'warn'); return; }
+    const btn = $('#btnBatchSaveAll');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Saving all…';
+    let saved = 0, failed = 0;
+    for (const r of results) {
+      try {
+        await saveSingleBatchResult(r);
+        saved++;
+      } catch (e) {
+        failed++;
+        console.warn('Batch save failed:', e.message);
+      }
+    }
+    state.batch.saved = failed === 0;
+    btn.disabled = false;
+    btn.innerHTML = '💾 Save All to process_sequences';
+    renderBatchTab();
+    toast(saved > 0 ? `Saved ${saved}/${results.length} sequences to process_sequences ✓` : 'Save failed', saved > 0 ? (failed ? 'warn' : 'success') : 'error');
+  }
+
+  function addAllBatchToExamples() {
+    const results = state.batch.results.filter(r => !r.error);
+    if (!results.length) { toast('No valid results to add', 'warn'); return; }
+    let added = 0;
+    for (const r of results) {
+      const m = r.meta || r._queue?.meta || {};
+      const specs = r._item?.extractedSpecs || r._queue?.specs || {};
+      const partName = (m.part_name || r.part_name || r._queue?.meta?.part_name || '').trim();
+      if (!partName) continue;
+      const exists = state.examples.some(e => norm(e.input.part_name) === norm(partName));
+      if (exists) continue;
+      const ex = {
+        id: uid(),
+        part_type: r.partType || guessPartType(partName, m.material || specs.Material || ''),
+        input: {
+          part_name: partName,
+          material: m.material || specs.Material || '',
+          overall_size: m.overall_size || specs['Overall Size'] || '',
+          dimensions: m.dimensions || specs.Dimensions || '',
+          tolerance: m.tolerance || specs.Tolerance || '',
+          finish: m.finish || specs.Finish || '',
+          quantity: m.quantity || specs.QTY || '',
+          ocr_text: r._queue?.ocrText || r._item?.drawing?.ocrText || '',
+          drawing_specs: specs,
+        },
+        output: {
+          operations: (r.operations || []).map(o => ({
+            operation_name: o.operation_name || '',
+            department: o.department || '',
+            operational_time: o.operational_time != null ? String(o.operational_time) : '',
+            setup_time: o.setup_time != null ? String(o.setup_time) : '',
+            notes: o.notes || '',
+          }))
+        },
+        quality_score: 4,
+        source: 'batch-generated',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        is_test: false,
+        tags: [],
+      };
+      state.examples.push(ex);
+      added++;
+    }
+    saveStore();
+    renderAll();
+    toast(added ? `Added ${added} batch result(s) to Training Examples ✓` : 'All already in Training Examples', added ? 'success' : 'warn');
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     SEED / EXAMPLES / EVALUATION / FEEDBACK (existing features)
+     ══════════════════════════════════════════════════════════════ */
   async function seedFromSequences() {
     try {
       const rows = await api(state.settings.apiSeqPath);
@@ -919,9 +1497,6 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     }
   }
 
-  /* ══════════════════════════════════════════════════════════════
-     EVALUATION
-     ══════════════════════════════════════════════════════════════ */
   function matchOpNames(goldList, aiList) {
     const golds = goldList.map(o => norm(o.operation_name));
     const ais = aiList.map(o => norm(o.operation_name));
@@ -1059,9 +1634,6 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     toast(`Evaluation done — ${(summary.passRate*100).toFixed(0)}% pass`, summary.passRate >= 0.8 ? 'success' : 'warn');
   }
 
-  /* ══════════════════════════════════════════════════════════════
-     EXPORT & PUSH TO BACKEND
-     ══════════════════════════════════════════════════════════════ */
   function exampleToUserPrompt(ex) {
     const i = ex.input;
     const s = i.drawing_specs || {};
@@ -1170,9 +1742,6 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     r.readAsText(file);
   }
 
-  /* ══════════════════════════════════════════════════════════════
-     PUSH GOLD TO BACKEND — uses ONLY PUT /api/process-sequences/:part
-     ══════════════════════════════════════════════════════════════ */
   async function pushGoldToBackend() {
     const gold = state.examples.filter(e => e.quality_score >= 4 && !e.is_test);
     if (!gold.length) { toast('No gold (≥4★, non-test) examples to push', 'warn'); return; }
@@ -1190,17 +1759,6 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
         const i = ex.input || {};
         const s = i.drawing_specs || {};
         const dept = s['Responsible Dept'] || i.sub_assembly_name || 'machine shop';
-        const dl = String(dept).toLowerCase();
-        let ws = 'machine shop';
-        if (dl.includes('fab')) ws = 'fabrication';
-        else if (dl.includes('assembl')) ws = 'assembling';
-        else if (dl.includes('found')) ws = 'foundry';
-        else if (dl.includes('forg')) ws = 'forging';
-        else if (dl.includes('finish')) ws = 'finishing';
-        else if (dl.includes('heat')) ws = 'heat treatment';
-        else if (dl.includes('test')) ws = 'testing lab';
-        else if (dl.includes('pack')) ws = 'packaging';
-
         const partName = (i.part_name || '').trim();
         if (!partName) { failed++; errors.push('(no part name)'); continue; }
 
@@ -1224,7 +1782,7 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
           part_name: partName,
           part_drawing: s['DWG No'] || i.part_drawing || '',
           tag_no: s['Item Ref'] || i.tag_no || '',
-          work_station: ws,
+          work_station: guessWorkStation(dept),
           location: i.location || '',
           quantity: i.quantity || s.QTY || ''
         };
@@ -1240,17 +1798,10 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
           let msg = 'HTTP ' + res.status;
           try {
             const txt = await res.text();
-            try {
-              const j = JSON.parse(txt);
-              if (j.error) msg += ' — ' + j.error;
-            } catch {
-              const m = txt.match(/<pre>([^<]+)<\/pre>/i);
-              if (m) msg += ' — ' + m[1];
-            }
+            try { const j = JSON.parse(txt); if (j.error) msg += ' — ' + j.error; } catch {}
           } catch {}
           throw new Error(msg);
         }
-
         const data = await res.json();
         if (!data || data.ok !== true) throw new Error('server did not return ok');
         saved++;
@@ -1267,26 +1818,16 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
 
     if (status) {
       status.textContent = parts.join(' · ');
-      status.style.color =
-        failed === 0 && saved > 0 ? 'var(--success)'
-        : saved > 0 ? 'var(--warning)'
-        : 'var(--danger)';
+      status.style.color = failed === 0 && saved > 0 ? 'var(--success)' : saved > 0 ? 'var(--warning)' : 'var(--danger)';
     }
-
-    if (saved > 0 && failed === 0) {
-      toast(`Pushed ${saved} gold sequences to backend ✓`, 'success');
-    } else if (saved > 0) {
-      toast(`Pushed ${saved}, ${failed} failed — see status`, 'warn');
-    } else {
-      toast('Push failed — ' + (errors[0] || 'unknown error'), 'error');
-    }
+    toast(saved > 0 && failed === 0 ? `Pushed ${saved} gold sequences ✓` : (saved > 0 ? `Pushed ${saved}, ${failed} failed` : 'Push failed'), saved > 0 ? 'success' : 'error');
 
     btn.disabled = false;
     btn.innerHTML = '🚀 Push Gold Examples to Backend';
   }
 
   /* ══════════════════════════════════════════════════════════════
-     RENDERING — TOP / DASHBOARD
+     RENDERING
      ══════════════════════════════════════════════════════════════ */
   function renderTopStats() {
     const approved = state.examples.filter(e => e.quality_score >= 4 && !e.is_test).length;
@@ -1302,6 +1843,7 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     `;
     $('#badgeExamples').textContent = state.examples.length;
     $('#badgeFeedback').textContent = state.feedback.length;
+    $('#badgeBatch').textContent = state.batch.queue.length;
   }
 
   function renderDashboard() {
@@ -1313,18 +1855,16 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
       : '—';
 
     $('#dashBanner').innerHTML = total === 0
-      ? `<b>Getting started:</b> Click <b>Seed from Existing Sequences</b> to import your saved sequences, or <b>Add Training Example</b> to upload your first drawing.`
+      ? `<b>Getting started:</b> Open <b>✨ Batch AI Generator</b> to upload multiple drawings and generate all parts at once, or <b>Seed from Existing Sequences</b>.`
       : approved === 0
-      ? `<b>Next step:</b> Review your ${total} imported examples and rate the good ones with ≥4★ so they can be used as gold examples.`
-      : tests === 0
-      ? `<b>Next step:</b> Mark 5–10 examples as <b>Test</b> to create a held-out evaluation set, then run your first evaluation.`
-      : `<b>Ready!</b> You have ${approved} gold examples and ${tests} test examples. <b>Push Gold to Backend</b> activates them for <code>/api/ai/generate-sequence</code>, then run evaluations after prompt changes.`;
+      ? `<b>Next step:</b> Review your ${total} imported examples and rate the good ones with ≥4★.`
+      : `<b>Ready!</b> Use <b>Batch AI Generator</b> for multi-part generation, and <b>Push Gold to Backend</b> to activate gold examples.`;
 
     $('#dashStats').innerHTML = `
       <div class="stat-card"><div class="stat-label">Total Examples</div><div class="stat-value">${total}</div><div class="stat-sub">${approved} gold (≥4★, non-test)</div></div>
       <div class="stat-card"><div class="stat-label">Test Set</div><div class="stat-value">${tests}</div><div class="stat-sub">held out for evaluation</div></div>
       <div class="stat-card"><div class="stat-label">Avg Quality</div><div class="stat-value">${avgQ}</div><div class="stat-sub">out of 5</div></div>
-      <div class="stat-card"><div class="stat-label">Feedback Pending</div><div class="stat-value">${state.feedback.length}</div><div class="stat-sub">from engineers / sequences</div></div>
+      <div class="stat-card"><div class="stat-label">Batch Queue</div><div class="stat-value">${state.batch.queue.length}</div><div class="stat-sub">parts queued</div></div>
     `;
 
     const groups = new Map();
@@ -1346,9 +1886,6 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     $('#dashBreakdown').innerHTML = bd || `<p style="font-size:13px;color:var(--text-muted);margin:0;">No examples yet.</p>`;
   }
 
-  /* ══════════════════════════════════════════════════════════════
-     RENDERING — EXAMPLES
-     ══════════════════════════════════════════════════════════════ */
   function renderExamples() {
     const typeSel = $('#exFilterType');
     const curType = typeSel.value;
@@ -1427,9 +1964,6 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     });
   }
 
-  /* ══════════════════════════════════════════════════════════════
-     EXAMPLE EDITOR MODAL
-     ══════════════════════════════════════════════════════════════ */
   function openExampleEditor(ex) {
     state.ui.editingIsNew = !ex;
     state.ui.editingExample = ex ? JSON.parse(JSON.stringify(ex)) : {
@@ -1531,9 +2065,6 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
           </label>
         </div>
       </div>
-      <p style="font-size:12px;color:var(--text-muted);margin:8px 0 0 0;">
-        Only examples with quality <b>≥4</b> and <b>not in test set</b> are pushed to backend / exported for fine-tuning.
-      </p>
     `;
     renderOpsEditor();
     wireEditorEvents();
@@ -1727,9 +2258,6 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     toast('Example saved ✓', 'success');
   }
 
-  /* ══════════════════════════════════════════════════════════════
-     RENDERING — TEST TAB
-     ══════════════════════════════════════════════════════════════ */
   function renderTestTab() {
     const box = $('#testResults');
     const results = state.test.results;
@@ -1792,9 +2320,6 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     `).join('') : `<p style="font-size:13px;color:var(--text-muted);margin:0;">No evaluation history yet.</p>`;
   }
 
-  /* ══════════════════════════════════════════════════════════════
-     RENDERING — FEEDBACK TAB
-     ══════════════════════════════════════════════════════════════ */
   async function syncFeedback() {
     try {
       const data = await api('/api/ai/feedback');
@@ -1813,7 +2338,6 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
       renderAll();
       toast(added ? `Synced ${added} feedback entries ✓` : 'No new feedback', added ? 'success' : 'warn');
     } catch (e) {
-      // /api/ai/feedback not present on this server → silently fall back to scanning saved sequences
       await scanSequencesAsFeedback();
     }
   }
@@ -1948,9 +2472,6 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     });
   }
 
-  /* ══════════════════════════════════════════════════════════════
-     EXPORT TAB
-     ══════════════════════════════════════════════════════════════ */
   function renderExportTab() {
     $('#systemPromptInput').value = state.settings.systemPrompt || '';
     $('#apiBaseInput').value = state.settings.apiBase || '';
@@ -1958,12 +2479,10 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     $('#apiSeqPathInput').value = state.settings.apiSeqPath || '/api/process-sequences';
   }
 
-  /* ══════════════════════════════════════════════════════════════
-     RENDER ALL
-     ══════════════════════════════════════════════════════════════ */
   function renderAll() {
     renderTopStats();
     if (state.tab === 'dashboard') renderDashboard();
+    else if (state.tab === 'batch') renderBatchTab();
     else if (state.tab === 'examples') renderExamples();
     else if (state.tab === 'test') renderTestTab();
     else if (state.tab === 'feedback') renderFeedback();
@@ -1976,10 +2495,9 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     renderAll();
   }
 
-  /* ══════════════════════════════════════════════════════════════
-     EVENT BINDING
-     ══════════════════════════════════════════════════════════════ */
+  /* EVENT BINDING */
   $$('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+  $('#btnDashBatch').addEventListener('click', () => switchTab('batch'));
   $('#btnSeedFromSeq').addEventListener('click', seedFromSequences);
   $('#btnDashNewExample').addEventListener('click', () => openExampleEditor(null));
   $('#btnDashRunTest').addEventListener('click', () => switchTab('test'));
@@ -2021,7 +2539,7 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     if (!confirm('Delete ALL local data? This cannot be undone.')) return;
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(SETTINGS_KEY);
-    state.examples = []; state.feedback = []; state.evaluations = [];
+    state.examples = []; state.feedback = []; state.evaluations = []; state.batch.queue = []; state.batch.results = [];
     state.settings = {
       apiBase: defaultApiBase(),
       apiGenPath: '/api/ai/generate-sequence',
@@ -2043,9 +2561,6 @@ Return ONLY valid JSON with keys: meta, operations (array), confidence, reasonin
     if (e.key === 'Escape' && $('#modalBackdrop').classList.contains('show')) closeExampleEditor();
   });
 
-  /* ══════════════════════════════════════════════════════════════
-     INIT
-     ══════════════════════════════════════════════════════════════ */
   loadStore();
   renderAll();
 })();
