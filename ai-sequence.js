@@ -1420,3 +1420,19 @@ async function generateSequence(input = {}) {
 }
 
 module.exports = { generateSequence };
+
+async function generateSequencesBatch(inputs = [], opts = {}) {
+  const list = Array.isArray(inputs) ? inputs : [];
+  const results = [];
+  for (let i = 0; i < list.length; i++) {
+    try {
+      const r = await generateSequence(list[i] || {});
+      results.push({ ...r, ok: true, part_name: r?.meta?.part_name || list[i]?.extractedMeta?.part_name || list[i]?.filename || `Part ${i + 1}` });
+    } catch (err) {
+      results.push({ ok: false, error: err.message, part_name: list[i]?.extractedMeta?.part_name || list[i]?.filename || `Part ${i + 1}` });
+    }
+  }
+  return { ok: true, batch: true, count: results.length, results };
+}
+
+module.exports = { generateSequence, generateSequencesBatch };
